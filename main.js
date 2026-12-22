@@ -379,7 +379,8 @@ function setupStudioWalkthrough({ enabled, activateTab, canStart }) {
 
 document.addEventListener('DOMContentLoaded', async () => {
   setupAmplitudeConsent();
-  const isStudioHost = window.location.hostname === 'diy.invitestory.in'
+  const isStudioHost = window.location.hostname === 'newweddinginvite.amnasahmd.workers.dev'
+    || window.location.hostname === 'diy.invitestory.in'
     || window.location.hostname === 'localhost'
     || window.location.hostname === '127.0.0.1';
   const bootstrappedInvitation = window.__INVITESTORY_INVITATION__ || null;

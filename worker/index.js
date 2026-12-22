@@ -90,7 +90,7 @@ export default {
   },
 
   async scheduled(_controller, env, ctx) {
-    ctx.waitUntil(runScheduledMaintenance(env, ctx));
+    if (env.PROJECT_MODE !== 'standalone') ctx.waitUntil(runScheduledMaintenance(env, ctx));
   }
 };
 
@@ -112,6 +112,21 @@ async function serveOpening(request, env) {
 }
 
 async function routeRequest(request, env, ctx, url) {
+      // The new Workers.dev studio has no customer resources or payment credentials.
+      // Keep the catalogue and local editing usable until separate services exist.
+      if (env.PROJECT_MODE === 'standalone') {
+        if (request.method === 'GET' && url.pathname === '/api/public/config') return getPublicSiteConfig({});
+        if (request.method === 'GET' && url.pathname === '/api/settings') return getSettings({
+          PUBLIC_ROOT_DOMAIN: env.PUBLIC_ROOT_DOMAIN, INVITATION_PRICE_PAISE: env.INVITATION_PRICE_PAISE
+        }, request);
+        if (request.method === 'GET' && url.pathname === '/api/auth/me') return json({client:null});
+        if (url.pathname === '/api/public/current' || url.pathname.startsWith('/i/') || url.searchParams.has('invite')) {
+          return new Response('Invitation not found', {status:404});
+        }
+        if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/door-media/')) {
+          return json({error:'Cloud services are not configured for this project.'},503);
+        }
+      }
       if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method) && !['/api/webhooks/razorpay', '/api/webhooks/paypal'].includes(url.pathname)) {
         const origin = request.headers.get('origin');
         if (origin && origin !== url.origin) return json({ error: 'Cross-site request blocked.' }, 403);
@@ -410,6 +425,7 @@ const DEFAULT_BUSINESS_SETTINGS = {
 };
 
 async function readBusinessSettings(env) {
+  if (env.PROJECT_MODE === 'standalone') return DEFAULT_BUSINESS_SETTINGS;
   const row = await env.DB.prepare("SELECT value_json FROM admin_settings WHERE key = 'business'").first();
   let stored = {};
   try { stored = JSON.parse(row?.value_json || '{}'); } catch {}
@@ -789,6 +805,7 @@ async function serveInvitationHtml(request, env, slug) {
     .replace(/<img\s+id="doorPoster"(?:\s+src="[^"]*")?/i, `<img id="doorPoster" src="${posterAttribute}"`)
     .replace(/<video\s+id="doorVideo"[^>]*>/i, (tag) => tag.replace(/\s+poster="[^"]*"/i, '').replace(/^<video\s+id="doorVideo"/i, `<video id="doorVideo" poster="${posterAttribute}"`))
     .replace(/<source\s+id="videoSource"(?:\s+src="[^"]*")?/i, `<source id="videoSource" src="${videoAttribute}"`)
+    .replace(/<a href="[^"]*"(?=[^>]*class="attribution-link")/i, () => `<a href="https://${escapeAttribute(env.STUDIO_HOST || 'diy.' + env.PUBLIC_ROOT_DOMAIN)}/"`)
     .replace('</head>', `${socialMetaTags({ title, description, canonicalUrl, imageUrl, couple, occasionLabel: occasion.label })}<script>window.__INVITESTORY_INVITATION__=${bootPayload}</script></head>`)
     .replace(/<body(?:\s[^>]*)?>/i, '<body class="client-mode deliverable-mode">');
 
@@ -2271,7 +2288,7 @@ async function adminSaveSections(request, env) {
 /* --- Public site config consumed by index/main.js --- */
 
 async function getPublicSiteConfig(env) {
-  const rows = await env.DB.prepare('SELECT * FROM admin_doors ORDER BY sort_order, created_at').all();
+  const rows = env.DB ? await env.DB.prepare('SELECT * FROM admin_doors ORDER BY sort_order, created_at').all() : {results:[]};
   const byId = new Map(rows.results.map((row) => [row.id, row]));
   const doors = [];
   for (const builtin of BUILTIN_DOORS) {
@@ -2285,7 +2302,7 @@ async function getPublicSiteConfig(env) {
   for (const row of byId.values()) {
     if (row.enabled && row.poster_key && row.video_key) doors.push(doorRowToJson(row));
   }
-  const sections = await readSections(env);
+  const sections = env.DB ? await readSections(env) : defaultSections();
   return json({ doors, sections }, 200, { 'cache-control': 'public, max-age=60' });
 }
 

@@ -1,68 +1,54 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "invitestory",
+  "name": "newweddinginvite",
   "main": "worker/index.js",
   "compatibility_date": "2026-09-02",
-  "compatibility_flags": ["nodejs_compat"],
-  "workers_dev": true,
-  "routes": [
-    {
-      "pattern": "diy.invitestory.in/*",
-      "zone_name": "invitestory.in"
-    },
-    {
-      "pattern": "*.invitestory.in/*",
-      "zone_name": "invitestory.in"
-    }
+  "compatibility_flags": [
+    "nodejs_compat"
   ],
+  "workers_dev": true,
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
     "run_worker_first": true,
     "html_handling": "none"
   },
-  "d1_databases": [
-    {
-      "binding": "DB",
-      "database_name": "invitestory",
-      "database_id": "33431491-e191-48a8-afdc-c1c8fe1f557d",
-      "migrations_dir": "migrations"
-    }
-  ],
-  "r2_buckets": [
-    {
-      "binding": "MEDIA",
-      "bucket_name": "invitestory-media"
-    }
-  ],
-  "send_email": [
-    {
-      "name": "EMAIL",
-      "allowed_sender_addresses": ["invitations@invitestory.in"]
-    }
-  ],
   "vars": {
-    "PUBLIC_ROOT_DOMAIN": "invitestory.in",
-    "STUDIO_HOST": "diy.invitestory.in",
-    "EMAIL_FROM": "invitations@invitestory.in",
-    "ADMIN_EMAIL": "amnasahmd@gmail.com",
-    "MANAGER_EMAIL": "themelon.in@gmail.com",
-    "GOOGLE_CLIENT_ID": "193575835254-t4obl4cfi906lpb0fktnrso27b5g8chm.apps.googleusercontent.com",
-    "INVITATION_PRICE_PAISE": "99900",
-    "PAYPAL_ENVIRONMENT": "live",
-    "GEMINI_MODEL": "gemini-3.5-flash-lite",
-    "GEMINI_DAILY_LIMIT": "200",
-    "POSTHOG_HOST": "https://us.i.posthog.com",
-    "AMPLITUDE_REGION": "US",
-    "AMPLITUDE_ENABLED": "true",
-    "AMPLITUDE_SERVER_EVENTS_READY": "true",
-    "AMPLITUDE_PRIVACY_READY": "true"
+    "STUDIO_HOST": "newweddinginvite.amnasahmd.workers.dev",
+    "PUBLIC_ROOT_DOMAIN": "newweddinginvite.amnasahmd.workers.dev",
+    "PROJECT_MODE": "standalone",
+    "PAYPAL_ENVIRONMENT": "sandbox",
+    "INVITATION_PRICE_PAISE": "99900"
   },
   "triggers": {
-    "crons": ["*/30 * * * *"]
+    "crons": []
   },
   "observability": {
     "enabled": true,
     "head_sampling_rate": 1
+  },
+  "preview_urls": false,
+  "env": {
+    "local": {
+      "vars": {
+        "STUDIO_HOST": "127.0.0.1",
+        "PUBLIC_ROOT_DOMAIN": "localhost",
+        "PAYPAL_ENVIRONMENT": "sandbox"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "newweddinginvite-local",
+          "database_id": "00000000-0000-0000-0000-000000000001",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "r2_buckets": [
+        {
+          "binding": "MEDIA",
+          "bucket_name": "newweddinginvite-local-media"
+        }
+      ]
+    }
   }
 }

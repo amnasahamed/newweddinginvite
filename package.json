@@ -9,17 +9,17 @@
     "build": "vite build",
     "test:security": "node --test tests/security-hardening.test.mjs",
     "preview": "vite preview",
-    "cf:dev": "npm run build && wrangler dev",
+    "cf:dev": "npm run build && wrangler dev --env local --local",
     "cf:types": "wrangler types",
     "cf:deploy": "npm run build && wrangler deploy",
-    "db:local": "wrangler d1 migrations apply invitestory --local",
-    "db:remote": "wrangler d1 migrations apply invitestory --remote",
+    "db:local": "wrangler d1 migrations apply DB --env local --local",
+    "db:remote": "wrangler d1 migrations apply DB --remote",
     "electron:start": "electron .",
     "app:dev": "concurrently \"npm run dev\" \"wait-on http://localhost:3000 && NODE_ENV=development electron .\"",
     "app:dist": "npm run build && electron .",
     "package:mac": "npm run build && electron-builder --mac dir",
     "test": "node --test tests/*.test.mjs",
-    "local": "npm run db:local && npm run build && wrangler dev --local --ip 127.0.0.1 --port 8787"
+    "local": "npm run db:local && npm run build && wrangler dev --env local --local --ip 127.0.0.1 --port 8787"
   },
   "build": {
     "appId": "com.invitestory.studio",
