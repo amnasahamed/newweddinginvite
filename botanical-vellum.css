@@ -1,0 +1,382 @@
+/* Golden Heart, second edition. A separate layout keeps earlier purchases pixel-stable. */
+.vellum-monogram, .vellum-date-guide { display: none; }
+
+.invitation-card-container:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) {
+  --vellum-ink: #26372e;
+  --vellum-soft: #43574a;
+  --vellum-gilt: #77572e;
+  --vellum-undergold: #a77f43;
+  --vellum-hairline: #a77f4373;
+  --vellum-green: #23483b;
+  --vellum-serif: "Cormorant Garamond", Georgia, serif;
+}
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .invitation-overlay {
+  background: rgb(0 0 0 / 20%);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  isolation: isolate;
+}
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .invitation-overlay::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 48% 25%, #fff9e9f2 0%, #fcf7e8e4 30%, #ecefddca 63%, #b5c7a982 85%, #5475625c);
+}
+[data-layout="botanical-vellum"] .invitation-overlay::after {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: url("/assets/styles/botanical-vellum.webp") center / 100% 100% no-repeat;
+  /* Keep petals crisp at the edge and fade branches before they cross the letter. */
+  -webkit-mask-image: linear-gradient(90deg, #000 0 8%, #000c 17%, #0004 27%, transparent 38% 62%, #0004 73%, #000c 83%, #000 92% 100%);
+  mask-image: linear-gradient(90deg, #000 0 8%, #000c 17%, #0004 27%, transparent 38% 62%, #0004 73%, #000c 83%, #000 92% 100%);
+}
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]):has(.invitation-overlay.revealed) .floating-lanterns-container { opacity: 0; }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .content-scrollable {
+  position: relative;
+  z-index: 1;
+  padding: clamp(28px, 7%, 52px) clamp(21px, 10%, 58px) 27px;
+  scrollbar-width: thin;
+  scrollbar-color: #8768418c transparent;
+}
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .content-scrollable::-webkit-scrollbar-track { background: transparent; }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .content-scrollable::-webkit-scrollbar-thumb { background: #8768418c; }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .wedding-letter {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 390px;
+}
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .vellum-monogram:not(.vellum-empty) {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 83px;
+  height: 60px;
+  color: var(--vellum-undergold);
+  margin-bottom: 11px;
+}
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .vellum-monogram svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .vellum-monogram span {
+  font: italic 600 1.34rem/1 var(--vellum-serif);
+  letter-spacing: -.13em;
+  padding: 0 .13em 3px 0;
+}
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .invitation-header { margin: 0; }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .header-calligraphy {
+  color: var(--vellum-soft);
+  font: italic 600 1.04rem/1.2 var(--vellum-serif);
+  letter-spacing: .025em;
+  text-shadow: none;
+}
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .header-divider { display: none; }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .greeting-text {
+  color: var(--vellum-soft);
+  font: 600 .61rem/1.4 var(--font-sans);
+  letter-spacing: .115em;
+  margin: 5px 0 0;
+}
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .couple-names-block {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  column-gap: 7px;
+  row-gap: 1px;
+  margin: 11px 0 12px;
+  padding-inline: 3%;
+}
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) :is(.groom-name, .bride-name) {
+  margin: 0;
+  padding-inline: .06em;
+  background: none;
+  color: var(--vellum-gilt);
+  -webkit-text-fill-color: currentColor;
+  filter: none;
+  font-family: var(--vellum-serif);
+  font-size: clamp(2.3rem, 14cqi, 4.2rem);
+  font-style: italic;
+  font-weight: 500;
+  line-height: .99;
+  letter-spacing: -.045em;
+}
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) :is(.groom-name, .bride-name).name-long { font-size: clamp(1.95rem, 10.8cqi, 3.3rem); }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) :is(.groom-name, .bride-name).name-very-long { font-size: clamp(1.48rem, 8.3cqi, 2.45rem); }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .couple-names-block:has(.name-long, .name-very-long) { flex-direction: column; align-items: center; }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .ampersand-wrapper { margin: 0; }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .ampersand { font: italic 600 1.45rem/.9 var(--vellum-serif); color: var(--vellum-undergold); }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .invitation-tagline {
+  max-width: 35ch;
+  margin: 0;
+  color: var(--vellum-ink);
+  font: 600 1rem/1.29 var(--vellum-serif);
+  letter-spacing: .014em;
+  text-transform: none;
+  text-shadow: none;
+  text-wrap: balance;
+}
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .gold-separator {
+  position: relative;
+  width: 89px;
+  min-height: 1px;
+  margin: 20px 0 16px;
+  background: linear-gradient(90deg, transparent, var(--vellum-undergold) 44%, transparent 44% 56%, var(--vellum-undergold) 56%, transparent);
+}
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .gold-separator::after {
+  content: "";
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  left: calc(50% - 2.5px);
+  top: -2px;
+  transform: rotate(45deg);
+  background: var(--vellum-undergold);
+}
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .scratch-card-wrapper {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  max-width: 270px;
+  margin-bottom: 17px;
+  flex: 0 0 auto;
+  padding-block: 11px 0;
+}
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .scratch-card-wrapper::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 29px;
+  border: 1px solid #a77f4362;
+  border-radius: 4px;
+  background: linear-gradient(145deg, #fff8eae0, #f1e0b8b0 62%, #fff9e8b8);
+  box-shadow: 0 6px 16px #5d47252b, inset 0 0 0 3px #fff9e88c;
+  transform: rotate(-1deg);
+}
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .vellum-date-guide {
+  color: var(--vellum-gilt);
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  margin: 0 8px 5px;
+}
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .vellum-date-guide span { font: italic 600 1.55rem/1.02 var(--vellum-serif); }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .vellum-date-guide small { font: 600 .59rem/1.3 var(--font-sans); letter-spacing: .086em; text-transform: uppercase; }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .scratch-card-wrapper:has(.scratch-canvas.fade-out) .vellum-date-guide small { visibility: hidden; }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .scratch-card-container {
+  width: min(64%, 155px);
+  margin-inline: auto;
+  aspect-ratio: 100 / 90;
+  border: 0;
+  border-radius: 0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 90'%3E%3Cpath transform='translate(3.4 3.06) scale(.932)' d='M50 88 C20 66 0 47 0 27 C0 11 12 1 27 1 C38 1 46 7 50 16 C54 7 62 1 73 1 C88 1 100 11 100 27 C100 47 80 66 50 88 Z' fill='none' stroke='%23a77f43' stroke-width='.65'/%3E%3C/svg%3E") center / 100% 100% no-repeat,
+    radial-gradient(ellipse at 45% 40%, #fff9e9, #e7d1a1);
+  box-shadow: none;
+  backdrop-filter: none;
+  --heart-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 90' preserveAspectRatio='none'%3E%3Cpath d='M50 88 C20 66 0 47 0 27 C0 11 12 1 27 1 C38 1 46 7 50 16 C54 7 62 1 73 1 C88 1 100 11 100 27 C100 47 80 66 50 88 Z'/%3E%3C/svg%3E");
+  -webkit-mask: var(--heart-mask) center / 100% 100% no-repeat;
+  mask: var(--heart-mask) center / 100% 100% no-repeat;
+}
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .scratch-canvas { border-radius: 0; touch-action: none; }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .scratch-hint-badge { display: none; }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .date-time-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  padding: 3% 14% 11%;
+}
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .date-main {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  justify-content: center;
+  justify-items: center;
+  gap: 0 3px;
+  margin: 0;
+}
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .date-num {
+  grid-row: 1;
+  grid-column: 1 / -1;
+  color: var(--vellum-gilt);
+  font: 600 1.76rem/.9 var(--vellum-serif);
+}
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) :is(.date-day, .date-month, .date-year, .date-time) {
+  color: var(--vellum-ink);
+  font: 600 .56rem/1.2 var(--font-sans);
+  letter-spacing: .025em;
+  text-transform: none;
+}
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .date-time { margin: 3px 0 0; max-width: 11ch; }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .date-day { margin: 0 0 3px; }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .quick-reveal-btn {
+  min-height: 44px;
+  margin: 4px 0 0;
+  padding: 8px 15px;
+  color: #fff8e7;
+  background: var(--vellum-green);
+  border: 1px solid #a47c41;
+  border-radius: 28px;
+  box-shadow: inset 0 0 0 2px #dbb76755;
+  opacity: 1;
+  font-size: .68rem;
+  letter-spacing: .04em;
+}
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .wedding-details-sheet {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 370px;
+}
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .countdown-section[data-countdown-ended] { display: none; }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .countdown-section { margin: 0 0 16px; }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .countdown-grid { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 5px; }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .countdown-pill {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  justify-content: center;
+  padding: 2px;
+  border: 1px solid var(--vellum-hairline);
+  background: #fff8e4ad;
+  box-shadow: inset 0 0 0 2px #fffbedd9, inset 0 0 0 3px #ad855154;
+  backdrop-filter: none;
+}
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .countdown-num { color: var(--vellum-gilt); font: 600 1.15rem/.95 var(--vellum-serif); }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .countdown-unit { color: var(--vellum-ink); font-size: .48rem; letter-spacing: .02em; }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .wedding-details-sheet > :is(.venue-block, .itinerary-section, .quote-section) {
+  max-width: none;
+  width: 100%;
+  padding: 13px 8px;
+  margin: 0 0 12px;
+  border: 0;
+  border-block-start: 1px solid var(--vellum-hairline);
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+  backdrop-filter: none;
+  overflow-wrap: anywhere;
+}
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .venue-name { color: var(--vellum-ink); font: 600 1.65rem/1 var(--vellum-serif); }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .venue-location { color: var(--vellum-soft); margin-bottom: 0; }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) :is(.section-title, .timeline-time, .timeline-dot, .story-ref) { color: var(--vellum-gilt); }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) :is(.timeline-content h4, .timeline-content p, .story-quote) { color: var(--vellum-ink); }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .timeline-dot { text-shadow: none; }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .timeline-time { max-width: 5rem; overflow-wrap: anywhere; }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .wedding-details-sheet > .quote-section {
+  background: #fff9e4bf;
+  border: 1px solid var(--vellum-hairline);
+  box-shadow: inset 0 0 0 3px #fffaf034, inset 0 0 0 4px #b28b553f;
+  border-radius: 7px;
+  padding: 15px 12px;
+}
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .story-quote { font: italic 600 1.12rem/1.2 var(--vellum-serif); opacity: 1; }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .dress-code-badge:not(:has(#displayDressCode:not(:empty))) { display: none; }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .dress-code-badge { color: var(--vellum-ink); background: #fff8e4bd; border: 1px solid var(--vellum-hairline); backdrop-filter: none; }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .action-buttons-grid { gap: 7px; margin-bottom: 14px; }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .action-buttons-grid > :is(button, a) {
+  min-height: 44px;
+  padding: 7px 9px;
+  border-radius: 24px;
+  box-shadow: none;
+  font-size: .68rem;
+  line-height: 1.3;
+  letter-spacing: .025em;
+  overflow-wrap: anywhere;
+}
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .action-buttons-grid .primary-gold-btn {
+  grid-column: 1 / -1;
+  justify-self: center;
+  padding-inline: 17px;
+  color: #432d16;
+  background: linear-gradient(115deg, #d4b16b, #f1dfad 42%, #cdaa63);
+  border: 1px solid #a77f43;
+  box-shadow: inset 0 0 0 2px #fff3c86b;
+}
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .action-buttons-grid .secondary-glass-btn { flex-direction: row; color: var(--vellum-green); background: #fff8e7eb; border-color: var(--vellum-hairline); backdrop-filter: none; }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) :is(.invitation-footer .text-link-btn, .attribution-link, .music-credit) { color: #1d372c; }
+:is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) :is(button, a):focus-visible { outline: 2px solid #33582e; outline-offset: 2px; box-shadow: 0 0 0 2px #fffbec; }
+
+#tabInviteStyle .invite-style-featured .invite-style-preview.vellum {
+  background:
+    url("/assets/styles/botanical-vellum.webp") center / 100% 100% no-repeat,
+    linear-gradient(135deg,#fff7e2,#9aaf90);
+}
+#tabInviteStyle .invite-style-preview.vellum i {
+  border: 0;
+  border-radius: 0;
+  aspect-ratio: 100 / 90;
+  width: 62%;
+  background: linear-gradient(140deg,#ba8c46,#f2dfab 48%,#b48b49);
+  clip-path: path("M 16 28 C 10 22 1 17 1 9 C 1 0 12 -1 16 6 C 22 -2 32 0 32 9 C 32 17 23 23 16 28 Z");
+}
+body:not(.editing-paid) #tabInviteStyle .invite-style-featured[data-retired-style].active { width: 100%; }
+
+@media (prefers-reduced-motion: reduce) {
+  :is([data-layout="botanical-vellum"], [data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) :is(.invitation-overlay, .animate-element, .scratch-canvas) {
+    transition-duration: 0s;
+    transition-delay: 0s;
+  }
+}
+
+
+/* The neutral edition takes all of its scene artwork from the selected opening. */
+:is([data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .invitation-overlay::before {
+  background: radial-gradient(ellipse at 50% 36%, #fff7e6ed 0%, #f9eedbc2 44%, #eadbc66b 69%, transparent 100%);
+}
+:is([data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .vellum-monogram:not(.vellum-empty) {
+  width: 51px;
+  height: 51px;
+  border: 1px solid var(--vellum-hairline);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px #f7edda7a, inset 0 0 0 3px var(--vellum-hairline);
+}
+:is([data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .vellum-monogram svg { display: none; }
+:is([data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .vellum-monogram span { padding: 0 .13em 0 0; }
+:is([data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) :is(.venue-name, .venue-location, .timeline-content h4, .timeline-content p, .timeline-time, .section-title) {
+  text-shadow: 0 1px 4px #fff6e8e6, 0 0 12px #fff6e8aa;
+}
+:is([data-layout="golden-vellum"], [data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) :is(.invitation-footer .text-link-btn, .attribution-link, .music-credit) {
+  color: #2d261b;
+  text-shadow: 0 0 4px #fff6ea, 0 0 8px #fff6ea;
+}
+#tabInviteStyle .invite-style-featured .invite-style-preview.vellum-neutral {
+  background: radial-gradient(ellipse at 45% 32%, #fff4dc, #a9906d);
+}
+
+/* A larger seal for new drafts; paid invitations retain their saved edition. */
+:is([data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .scratch-card-wrapper {
+  max-width: 290px;
+}
+:is([data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .scratch-card-container {
+  width: min(88%, 242px);
+}
+:is([data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .date-time-card {
+  padding: 0 12% 6%;
+}
+:is([data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) :is(.date-day, .date-month, .date-year, .date-time) {
+  font-size: clamp(.68rem, 3.7cqi, .78rem);
+}
+:is([data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .date-num {
+  font-size: clamp(2.04rem, 11cqi, 2.58rem);
+  line-height: .92;
+  margin-block: 3px;
+}
+:is([data-layout="golden-vellum-large"], [data-layout="golden-vellum-seal"]) .date-time {
+  max-width: 87%;
+  margin-top: 5px;
+  text-wrap: balance;
+}
+
+/* Let the standalone heart sit directly over the opening's final frame. */
+[data-layout="golden-vellum-seal"] .scratch-card-wrapper::before {
+  content: none;
+}
+[data-layout="golden-vellum-seal"] .vellum-date-guide {
+  text-shadow: 0 1px 4px #fff7e3, 0 0 12px #fff7e3bb;
+}

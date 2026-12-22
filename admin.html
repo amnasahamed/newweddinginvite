@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>InviteStory Admin — sales, customers, partners & content</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/console.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="/admin" aria-label="InviteStory Admin home">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <span class="brand-text">InviteStory<small>Business admin</small></span>
+      </a>
+      <nav class="tabs hidden" id="adminTabs" aria-label="Admin sections">
+        <button class="active" data-tab="overview" type="button">Overview</button>
+        <button data-tab="purchases" type="button">Sales <span class="tab-count hidden" id="salesAttentionCount"></span></button>
+        <button data-tab="customers" type="button">Customers</button>
+        <button data-tab="coupons" type="button">Promotions</button>
+        <button data-tab="influencers" type="button">Partners</button>
+        <button data-tab="doors" type="button">Designs</button>
+        <button data-tab="sections" type="button">Sections</button>
+        <button data-tab="operations" type="button">Operations <span class="tab-count hidden" id="opsAttentionCount"></span></button>
+      </nav>
+      <div class="topbar-actions">
+        <a href="/" class="btn"><span class="hide-sm">Open Studio ↗</span><span class="show-sm" aria-hidden="true">Studio ↗</span></a>
+        <button id="logoutBtn" class="hidden" type="button">Sign out</button>
+        <span class="avatar hidden" id="adminAvatar" aria-hidden="true">A</span>
+      </div>
+    </header>
+
+    <!-- Login -->
+    <div class="card login-card" id="loginView">
+      <span class="brand-mark" aria-hidden="true">✦</span>
+      <h2>Admin sign in</h2>
+      <p id="loginHelp">Sign in with Google, or request a one-time code by email.</p>
+      <div class="google-group hidden" id="adminGoogleGroup" data-google-signin-group>
+        <div class="google-slot" id="adminGoogleBtn"></div>
+        <p class="login-divider"><span>or email me a code</span></p>
+      </div>
+      <form id="requestCodeForm">
+        <label for="adminEmail">Administrator email</label>
+        <input type="email" id="adminEmail" autocomplete="username" placeholder="you@example.com" required>
+        <button type="submit" class="btn-primary" id="requestCodeBtn">Email me a sign-in code</button>
+      </form>
+      <form id="verifyCodeForm" class="hidden">
+        <label for="adminCode">6-digit code</label>
+        <input class="otp-input" type="text" id="adminCode" placeholder="000000" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
+        <button type="submit" class="btn-primary" id="verifyCodeBtn">Verify and open admin</button>
+        <button type="button" class="login-secondary" id="requestAnotherCodeBtn">Send a new code</button>
+        <button type="button" class="login-secondary btn-ghost" id="changeAdminEmailBtn">Use a different email</button>
+      </form>
+      <p class="message" id="loginMessage" role="status" aria-live="polite"></p>
+    </div>
+
+    <main id="panelView" class="hidden">
+
+      <!-- ================= Overview ================= -->
+      <section id="tabOverview" aria-labelledby="overviewTitle">
+        <div class="overview-hero">
+          <div>
+            <h2 class="hero-label" id="overviewTitle">Revenue <span class="pill" id="overviewPeriodLabel">last 30 days</span> <span class="pill" id="overviewRevenueDelta"></span></h2>
+            <div class="hero-number num" id="overviewRevenue">—</div>
+            <p class="hero-sub" id="overviewRevenueSub">Loading…</p>
+          </div>
+          <div class="page-head" style="margin:0;align-items:center;">
+            <div class="segmented" id="overviewRange" role="group" aria-label="Period">
+              <button type="button" data-days="7">7 days</button>
+              <button type="button" data-days="30" class="active">30 days</button>
+              <button type="button" data-days="90">90 days</button>
+              <button type="button" data-days="365">1 year</button>
+            </div>
+            <button type="button" id="refreshOverviewBtn" class="icon-btn" aria-label="Refresh overview" title="Refresh">↻</button>
+          </div>
+        </div>
+
+        <div class="kpi-row">
+          <div class="card kpi clickable" data-goto="purchases" tabindex="0" role="button"><div class="kpi-top"><strong class="num" id="kpiSales">—</strong><span class="pill" id="kpiSalesDelta"></span></div><span class="label">Sales this period</span></div>
+          <div class="card kpi clickable" data-goto="customers" tabindex="0" role="button"><div class="kpi-top"><strong class="num" id="kpiCustomers">—</strong><span class="pill" id="kpiCustomersDelta"></span></div><span class="label">Paying customers</span></div>
+          <div class="card kpi"><div class="kpi-top"><strong class="num" id="kpiAverage">—</strong></div><span class="label">Average India order</span></div>
+          <div class="card kpi clickable" data-goto="influencers" tabindex="0" role="button"><div class="kpi-top"><strong class="num" id="kpiCouponShare">—</strong><span class="pill" id="kpiCouponCount"></span></div><span class="label">Sales with a coupon</span></div>
+        </div>
+
+        <div class="overview-grid">
+          <div>
+            <div class="card chart-card">
+              <div class="card-head">
+                <div><h3 class="card-title">Sales activity</h3><p id="chartCaption">Daily sales for the selected period</p></div>
+                <div class="segmented" id="chartMetric" role="group" aria-label="Chart value">
+                  <button type="button" data-metric="inrPaise" class="active">₹ Revenue</button>
+                  <button type="button" data-metric="sales">Orders</button>
+                </div>
+              </div>
+              <div class="chart-legend"><span><i style="background:#c9ccd3"></i>Below average</span><span><i style="background:var(--green)"></i>Above average</span><span id="chartPeak"></span></div>
+              <div class="chart-wrap" id="overviewChart"><div class="chart-empty">Loading…</div></div>
+              <div class="chart-axis" id="overviewChartAxis"></div>
+            </div>
+            <div class="split-two">
+              <div class="card"><div class="card-head"><div><h3 class="card-title">Top coupons</h3><p>By sales in this period</p></div><button type="button" class="btn-sm" data-goto="influencers">Partners</button></div><div class="mini-list" id="overviewTopCoupons"></div></div>
+              <div class="card"><div class="card-head"><div><h3 class="card-title">Latest purchases</h3><p>Newest first</p></div><button type="button" class="btn-sm" data-goto="purchases">All sales</button></div><div class="mini-list" id="overviewRecent"></div></div>
+            </div>
+          </div>
+          <div class="overview-side">
+            <div class="card card-dark">
+              <div class="card-head"><div><h3 class="card-title">Needs attention</h3><p class="hint">Click an item to open it.</p></div><span class="pill dark" id="attentionTotal">—</span></div>
+              <div class="attention-list" id="attentionList"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><div><h3 class="card-title">All time</h3><p>Every published invitation</p></div></div>
+              <div class="stat-strip" style="grid-template-columns:1fr 1fr;">
+                <div><span>Sales</span><strong class="num" id="lifetimeSales">—</strong></div>
+                <div><span>Customers</span><strong class="num" id="lifetimeCustomers">—</strong></div>
+                <div><span>India revenue</span><strong class="num" id="lifetimeInr">—</strong></div>
+                <div><span>International</span><strong class="num" id="lifetimeUsd">—</strong></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-head"><div><h3 class="card-title">Partner programme</h3><p id="partnerSummaryNote">Commission owed to partners</p></div><button type="button" class="btn-sm" data-goto="influencers">Manage</button></div>
+              <div class="stat-strip" style="grid-template-columns:1fr 1fr;">
+                <div><span>Active partners</span><strong class="num" id="partnerActive">—</strong></div>
+                <div><span>New this period</span><strong class="num" id="partnerNew">—</strong></div>
+                <div><span>Owed · India</span><strong class="num" id="partnerOwedInr">—</strong></div>
+                <div><span>Owed · International</span><strong class="num" id="partnerOwedUsd">—</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= Sales ================= -->
+      <section id="tabPurchases" class="hidden" aria-labelledby="salesTitle">
+        <div class="page-head">
+          <div><h2 id="salesTitle">Sales</h2><p>Every paid, published invitation. Search, filter, open a sale to manage support, refunds, or edit the live invitation.</p></div>
+          <div class="actions"><span class="sync-label" id="purchasesSyncedAt">Not refreshed yet</span><button type="button" id="refreshPurchasesBtn">↻ Refresh</button><button type="button" id="exportPurchasesBtn">Export CSV</button></div>
+        </div>
+
+        <div class="kpi-row" aria-label="Sales overview">
+          <div class="card kpi"><strong class="num" id="metricTotalSales">—</strong><span class="label">Total sales</span></div>
+          <div class="card kpi"><strong class="num" id="metricCustomers">—</strong><span class="label">Unique customers</span></div>
+          <div class="card kpi"><strong class="num" id="metricRevenue" style="font-size:1.25rem">—</strong><span class="label" id="metricRevenueNote">Recorded revenue</span></div>
+          <div class="card kpi"><strong class="num" id="metricLast30">—</strong><span class="label" id="metricMusicUsage">Last 30 days</span></div>
+        </div>
+
+        <form class="toolbar" id="purchaseFilters" role="search">
+          <div class="search"><label for="purchaseSearch" class="sr-only">Search sales</label><input type="search" id="purchaseSearch" maxlength="80" placeholder="Search email, names, link or payment ID"></div>
+          <label for="purchaseRange" class="sr-only">Published date</label>
+          <select id="purchaseRange"><option value="all">All time</option><option value="7d">Last 7 days</option><option value="30d">Last 30 days</option><option value="90d">Last 90 days</option></select>
+          <label for="purchaseCurrency" class="sr-only">Currency</label>
+          <select id="purchaseCurrency"><option value="">All currencies</option><option value="INR">India · ₹</option><option value="USD">International · $</option></select>
+          <label for="purchaseSort" class="sr-only">Sort</label>
+          <select id="purchaseSort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="amount_desc">Highest amount</option><option value="amount_asc">Lowest amount</option></select>
+          <button class="btn-primary" type="submit">Search</button>
+        </form>
+        <div class="chips" id="purchaseStatusChips" role="group" aria-label="Status">
+          <button type="button" data-status="all" class="active">All</button>
+          <button type="button" data-status="support">Support open</button>
+          <button type="button" data-status="refund">Refund pending</button>
+          <button type="button" data-status="refunded">Refunded</button>
+          <button type="button" data-status="archived">Archived</button>
+          <button type="button" data-status="coupon">Used a coupon</button>
+          <button type="button" data-status="music">With music</button>
+          <span class="filter-tag hidden" id="purchaseEmailTag"><span id="purchaseEmailTagText"></span><button type="button" id="clearPurchaseEmailBtn" aria-label="Clear customer filter">×</button></span>
+        </div>
+
+        <div class="card table-card">
+          <p class="table-status" id="purchasesMessage" role="status" aria-live="polite"></p>
+          <div class="table-wrap" id="purchaseTableWrap">
+            <table class="data">
+              <thead><tr><th>Customer</th><th>Invitation</th><th>Event</th><th class="right">Paid</th><th>Published</th><th class="right"><span class="sr-only">Actions</span></th></tr></thead>
+              <tbody id="purchaseRows"></tbody>
+            </table>
+          </div>
+          <div class="empty-state hidden" id="purchasesEmpty"><strong>No sales found</strong><span>Try a different search, filter or date range.</span></div>
+          <div class="pagination" id="purchasePager"></div>
+        </div>
+      </section>
+
+      <!-- ================= Customers ================= -->
+      <section id="tabCustomers" class="hidden" aria-labelledby="customersTitle">
+        <div class="page-head">
+          <div><h2 id="customersTitle">Customers</h2><p>One row per buyer email, with their orders and spend. Open a customer to see all their purchases.</p></div>
+          <div class="actions"><button type="button" id="refreshCustomersBtn">↻ Refresh</button><button type="button" id="exportCustomersBtn">Export CSV</button></div>
+        </div>
+        <form class="toolbar" id="customerFilters" role="search">
+          <div class="search"><label for="customerSearch" class="sr-only">Search customers</label><input type="search" id="customerSearch" maxlength="80" placeholder="Search by email"></div>
+          <label for="customerSort" class="sr-only">Sort</label>
+          <select id="customerSort"><option value="recent">Most recent purchase</option><option value="orders">Most orders</option><option value="spend">Highest spend</option><option value="email">Email A–Z</option></select>
+          <button class="btn-primary" type="submit">Search</button>
+        </form>
+        <div class="card table-card">
+          <p class="table-status" id="customersMessage" role="status" aria-live="polite"></p>
+          <div class="table-wrap" id="customerTableWrap">
+            <table class="data">
+              <thead><tr><th>Customer</th><th class="right">Orders</th><th class="right">Spent · India</th><th class="right">Spent · International</th><th>First purchase</th><th>Last purchase</th><th>Status</th><th class="right"><span class="sr-only">Actions</span></th></tr></thead>
+              <tbody id="customerRows"></tbody>
+            </table>
+          </div>
+          <div class="empty-state hidden" id="customersEmpty"><strong>No customers found</strong><span>Try a different search.</span></div>
+          <div class="pagination" id="customerPager"></div>
+        </div>
+      </section>
+
+      <!-- ================= Promotions ================= -->
+      <section id="tabCoupons" class="hidden" aria-labelledby="promotionsTitle">
+        <div class="page-head">
+          <div><h2 id="promotionsTitle">Promotion coupons</h2><p>Campaign codes for ads, events and offers. Codes are reusable and never expire; pause one to stop it.</p></div>
+          <div class="actions">
+            <label for="couponReportCurrency" class="sr-only">Report currency</label>
+            <select id="couponReportCurrency" style="width:auto;border-radius:999px"><option value="INR">Report in ₹ (India)</option><option value="USD">Report in $ (International)</option></select>
+            <button type="button" id="showBulkFormBtn">Generate a batch</button>
+            <button class="btn-primary" id="showPromotionFormBtn" type="button">+ Create coupon</button>
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <form class="card settings-form hidden" id="promotionCouponForm">
+            <div class="coupon-form-head"><div><h3 id="promotionFormTitle">Create one coupon</h3><p class="hint">Useful for ads, events and customer offers.</p></div><button id="cancelPromotionEdit" class="btn-sm" type="button">Close</button></div>
+            <div class="settings-fields">
+              <div><label for="promotionCode">Coupon code</label><input id="promotionCode" type="text" maxlength="24" placeholder="WEDDING10" required></div>
+              <div><label for="promotionDiscount">Customer discount %</label><input id="promotionDiscount" type="number" min="0" max="99" step="0.01" value="10" required></div>
+              <div><label for="promotionLimit">Successful-use limit</label><input id="promotionLimit" type="number" min="1" max="100000" step="1" placeholder="Unlimited"></div>
+              <div style="align-self:end;padding-bottom:10px"><label class="switch"><input id="promotionActive" type="checkbox" checked><span>Active immediately</span></label></div>
+              <div class="wide"><label for="promotionNotes">Private campaign notes</label><textarea id="promotionNotes" maxlength="1000" placeholder="Meta campaign, wedding expo, festive offer…"></textarea></div>
+            </div>
+            <div class="coupon-form-actions"><button class="btn-primary" type="submit" id="savePromotionBtn">Create coupon</button></div>
+          </form>
+          <form class="card settings-form hidden" id="bulkCouponForm">
+            <div class="coupon-form-head"><div><h3>Generate a random batch</h3><p class="hint">Secure, unguessable codes such as META-K7X4P9QW.</p></div><button id="cancelBulkForm" class="btn-sm" type="button">Close</button></div>
+            <div class="settings-fields">
+              <div><label for="bulkCouponPrefix">Code prefix</label><input id="bulkCouponPrefix" type="text" maxlength="18" placeholder="META" required></div>
+              <div><label for="bulkCouponCount">Number of coupons</label><input id="bulkCouponCount" type="number" min="1" max="100" value="10" required></div>
+              <div><label for="bulkCouponSuffixLength">Random code length</label><select id="bulkCouponSuffixLength"><option value="6">6 characters</option><option value="8" selected>8 characters — recommended</option><option value="10">10 characters</option></select></div>
+              <div><label for="bulkCouponDiscount">Customer discount %</label><input id="bulkCouponDiscount" type="number" min="0" max="99" step="0.01" value="10" required></div>
+              <div><label for="bulkCouponLimit">Limit per code</label><input id="bulkCouponLimit" type="number" min="1" max="100000" placeholder="Unlimited"></div>
+              <div style="align-self:end;padding-bottom:10px"><label class="switch"><input id="bulkCouponActive" type="checkbox" checked><span>Active immediately</span></label></div>
+              <div class="wide"><label for="bulkCouponNotes">Private batch notes</label><textarea id="bulkCouponNotes" maxlength="1000" placeholder="Campaign or distribution notes"></textarea></div>
+            </div>
+            <div class="coupon-form-actions"><button class="btn-primary" type="submit" id="bulkCouponSubmit">Generate coupons</button></div>
+          </form>
+        </div>
+        <p class="message" id="promotionCouponMessage" role="status" aria-live="polite"></p>
+        <div class="toolbar">
+          <div class="search"><label for="promotionSearch" class="sr-only">Search promotion coupons</label><input type="search" id="promotionSearch" placeholder="Search code or notes"></div>
+          <label for="promotionSort" class="sr-only">Sort</label>
+          <select id="promotionSort"><option value="newest">Newest first</option><option value="uses">Most used</option><option value="revenue">Highest revenue</option><option value="code">Code A–Z</option></select>
+        </div>
+        <div class="chips" id="promotionStatusChips" role="group" aria-label="Status"><button type="button" data-status="all" class="active">All</button><button type="button" data-status="active">Active</button><button type="button" data-status="paused">Paused</button></div>
+        <div class="card table-card">
+          <div class="table-wrap">
+            <table class="data">
+              <thead><tr><th>Code</th><th>Status</th><th class="right">Discount</th><th class="right">Uses</th><th class="right">Discount given</th><th class="right">Revenue</th><th class="right"><span class="sr-only">Actions</span></th></tr></thead>
+              <tbody id="promotionCouponList"></tbody>
+            </table>
+          </div>
+          <div class="empty-state hidden" id="promotionEmpty"><strong>No promotion coupons</strong><span>Create one, or generate a batch.</span></div>
+          <div class="pagination" id="promotionPager"></div>
+        </div>
+      </section>
+
+      <!-- ================= Partners ================= -->
+      <section id="tabInfluencers" class="hidden" aria-labelledby="partnersTitle">
+        <div class="page-head">
+          <div><h2 id="partnersTitle">Partners</h2><p>Creators who share a coupon and earn commission. Track sales, refunds and payouts, and send monthly statements.</p></div>
+          <div class="actions">
+            <label for="partnerReportCurrency" class="sr-only">Report currency</label>
+            <select id="partnerReportCurrency" style="width:auto;border-radius:999px"><option value="INR">Report in ₹ (India)</option><option value="USD">Report in $ (International)</option></select>
+            <a class="btn" href="/partners" target="_blank" rel="noopener">Partner page ↗</a>
+            <a class="btn" href="/manager" target="_blank" rel="noopener">Partner manager ↗</a>
+            <button class="btn-primary" id="showCouponFormBtn" type="button">+ Add partner</button>
+          </div>
+        </div>
+        <form class="card settings-form hidden form-card" id="couponForm">
+          <div class="coupon-form-head"><div><h3 id="couponFormTitle">Add a partner</h3><p class="hint">Coupon codes cannot be renamed after creation.</p></div><button id="cancelCouponEdit" class="btn-sm" type="button">Close</button></div>
+          <div class="settings-fields">
+            <div><label for="couponAdminCode">Coupon code</label><input id="couponAdminCode" type="text" maxlength="24" placeholder="CREATOR25" required></div>
+            <div><label for="couponInfluencerName">Partner name</label><input id="couponInfluencerName" type="text" maxlength="100" required></div>
+            <div><label for="couponInfluencerEmail">Partner email</label><input id="couponInfluencerEmail" type="email" maxlength="254" required></div>
+            <div><label for="couponInstagramId">Instagram ID</label><input id="couponInstagramId" type="text" maxlength="31" placeholder="@creatorname"></div>
+            <div><label for="couponUpiId">UPI ID</label><input id="couponUpiId" type="text" maxlength="100" placeholder="name@bank"></div>
+            <div><label for="couponDiscount">Customer discount %</label><input id="couponDiscount" type="number" min="0" max="99" step="0.01" value="25" required></div>
+            <div><label for="couponCommission">Partner commission %</label><input id="couponCommission" type="number" min="0" max="50" step="0.01" value="25" required></div>
+            <div style="align-self:end;padding-bottom:10px"><label class="switch"><input id="couponActive" type="checkbox" checked><span>Active</span></label></div>
+            <div class="wide"><label for="couponNotes">Agreement or private notes</label><textarea id="couponNotes" maxlength="1000" placeholder="Payment terms, contact preference, or campaign notes"></textarea></div>
+          </div>
+          <div class="coupon-form-actions"><button class="btn-primary" type="submit" id="saveCouponBtn">Save partner</button></div>
+          <p class="message" id="couponMessage" role="status"></p>
+        </form>
+        <div class="toolbar">
+          <div class="search"><label for="partnerSearch" class="sr-only">Search partners</label><input type="search" id="partnerSearch" placeholder="Search name, email, code or Instagram"></div>
+          <label for="partnerSort" class="sr-only">Sort</label>
+          <select id="partnerSort"><option value="newest">Newest first</option><option value="outstanding">Most owed</option><option value="sales">Most sales</option><option value="revenue">Highest revenue</option><option value="name">Name A–Z</option></select>
+        </div>
+        <div class="chips" id="partnerStatusChips" role="group" aria-label="Status"><button type="button" data-status="all" class="active">All</button><button type="button" data-status="active">Active</button><button type="button" data-status="paused">Paused</button><button type="button" data-status="owed">Payout owed</button><button type="button" data-status="noupi">No UPI ID</button></div>
+        <div class="card table-card">
+          <div class="table-wrap">
+            <table class="data">
+              <thead><tr><th>Partner</th><th>Code</th><th class="right">Sales</th><th class="right">Revenue</th><th class="right">Refunds</th><th class="right">Owed</th><th class="right"><span class="sr-only">Actions</span></th></tr></thead>
+              <tbody id="couponList"></tbody>
+            </table>
+          </div>
+          <div class="empty-state hidden" id="partnerEmpty"><strong>No partners found</strong><span>Partners join from the partner page, or add one here.</span></div>
+          <div class="pagination" id="partnerPager"></div>
+        </div>
+      </section>
+
+      <!-- ================= Designs ================= -->
+      <section id="tabDoors" class="hidden" aria-labelledby="designsTitle">
+        <div class="page-head">
+          <div><h2 id="designsTitle">Designs &amp; media</h2><p>Opening styles customers choose in the Studio. Replace posters or videos, hide a style, or copy an ad link.</p></div>
+          <div class="actions"><button class="btn-primary" type="button" id="showNewDoorBtn">+ Add opening style</button></div>
+        </div>
+        <div class="card new-door hidden" id="newDoorCard" style="margin-bottom:14px">
+          <div class="coupon-form-head" style="margin-bottom:14px"><div><h3>Add a new opening style</h3><p class="hint">Both a poster image and an opening video are required.</p></div><button type="button" class="btn-sm" id="closeNewDoorBtn">Close</button></div>
+          <div class="fields">
+            <div><label for="newDoorTitle">Style name</label><input type="text" id="newDoorTitle" maxlength="60" placeholder="e.g. Royal Wax-Seal Envelope"></div>
+            <div><label for="newDoorCategory">Category</label>
+              <select id="newDoorCategory">
+                <option value="door" selected>Doors &amp; arches</option>
+                <option value="envelope">Envelopes &amp; wax seals</option>
+                <option value="window">Windows &amp; jharokhas</option>
+                <option value="curtain">Curtains &amp; drapes</option>
+                <option value="special">Special reveals</option>
+              </select>
+            </div>
+            <div><label for="newDoorDesc">Short description</label><input type="text" id="newDoorDesc" maxlength="140" placeholder="e.g. Ornate red envelope with breaking wax seal"></div>
+          </div>
+          <div class="door-row" style="margin-bottom:8px"><label class="btn btn-sm" for="newDoorPoster" style="margin:0">Choose poster (PNG/JPG/WebP)</label><input type="file" id="newDoorPoster" accept="image/png,image/jpeg,image/webp"><span class="file-name" id="newDoorPosterName">no image chosen</span></div>
+          <div class="door-row" style="margin-bottom:12px"><label class="btn btn-sm" for="newDoorVideo" style="margin:0">Choose video (MP4, max 30 MB)</label><input type="file" id="newDoorVideo" accept="video/mp4,video/quicktime"><span class="file-name" id="newDoorVideoName">no video chosen</span></div>
+          <button class="btn-primary" id="createDoorBtn" type="button">Create opening style</button>
+          <p class="message" id="newDoorMessage" role="status"></p>
+        </div>
+        <details class="card panel ad-link-tools">
+          <summary><div><h3 class="card-title" id="adLinksTitle">Ad links</h3><p class="hint" id="adSelectionCount">0 designs selected</p></div></summary>
+          <p class="hint" style="margin-bottom:12px">Copy one design’s link from its card for a single-design ad. For a montage, tick “Include in montage link” on up to 20 visible designs. Existing customer drafts keep their own design.</p>
+          <div class="fields">
+            <div><label for="adLinkTradition">Demo wording</label><select id="adLinkTradition"><option value="">Default · Modern</option><option value="hindu">Hindu</option><option value="nikah">Nikah</option><option value="christian">Christian</option><option value="modern">Modern</option></select></div>
+            <div><label for="adLinkCampaign">Campaign name · optional</label><input id="adLinkCampaign" maxlength="100" placeholder="e.g. september_doors"></div>
+          </div>
+          <label for="montageAdLink">Selected designs’ ad link</label>
+          <input id="montageAdLink" readonly placeholder="Select designs below">
+          <div class="door-row" style="margin-top:10px"><button id="copyMontageAdLink" class="btn-primary" type="button" disabled>Copy montage link</button><button id="clearAdSelection" type="button">Clear selection</button></div>
+          <p id="adLinkMessage" class="message" role="status" aria-live="polite"></p>
+        </details>
+        <div class="door-toolbar">
+          <div class="chips" id="adminCategoryFilter" style="margin:0">
+            <button type="button" class="active" data-filter="all">All</button>
+            <button type="button" data-filter="door">Doors</button>
+            <button type="button" data-filter="envelope">Envelopes</button>
+            <button type="button" data-filter="window">Windows</button>
+            <button type="button" data-filter="curtain">Curtains</button>
+            <button type="button" data-filter="special">Special</button>
+          </div>
+          <div class="toolbar" style="margin:0;flex:1 1 300px;justify-content:flex-end">
+            <div class="search" style="max-width:320px"><label for="doorSearch" class="sr-only">Search designs</label><input type="search" id="doorSearch" placeholder="Search designs"></div>
+            <label for="doorVisibility" class="sr-only">Visibility</label>
+            <select id="doorVisibility"><option value="all">All</option><option value="visible">Visible</option><option value="hidden">Hidden</option></select>
+          </div>
+        </div>
+        <div class="door-grid" id="doorGrid"></div>
+        <div class="card table-card" style="margin-top:14px"><div class="pagination" id="doorPager"></div></div>
+      </section>
+
+      <!-- ================= Sections ================= -->
+      <section id="tabSections" class="hidden" aria-labelledby="sectionsTitle">
+        <div class="page-head"><div><h2 id="sectionsTitle">Invitation sections</h2><p>Turn invitation sections off or on. Changes apply to the Studio preview and every published invitation; guests see updates within a minute.</p></div></div>
+        <div class="card" style="max-width:760px">
+          <div class="section-list" id="sectionList"></div>
+          <p class="message" id="sectionsMessage" role="status"></p>
+        </div>
+      </section>
+
+      <!-- ================= Operations ================= -->
+      <section id="tabOperations" class="hidden" aria-labelledby="opsTitle">
+        <div class="page-head"><div><h2 id="opsTitle">Operations &amp; compliance</h2><p>Launch readiness, delayed payments, support and refund queues, and the public legal identity.</p></div><div class="actions"><button type="button" id="refreshOperationsBtn">↻ Refresh</button></div></div>
+        <div class="operations-grid" id="operationsGrid">
+          <div class="card health-card" id="opsPaymentsCard"><span>Payments</span><strong id="opsPayments">Checking…</strong><small id="opsPaymentsNote"></small></div>
+          <div class="card health-card" id="opsProtectionCard"><span>Bot protection</span><strong id="opsProtection">Checking…</strong><small id="opsProtectionNote"></small></div>
+          <button type="button" class="card health-card" id="opsLegalCard" data-scroll="businessSettingsForm"><span>Legal profile</span><strong id="opsLegal">Checking…</strong><small id="opsLegalNote"></small></button>
+          <button type="button" class="card health-card" id="opsPendingCard" data-scroll="paymentRecoveryCard"><span>Pending checkouts</span><strong id="opsPending">—</strong><small id="opsPendingNote"></small></button>
+          <button type="button" class="card health-card" data-sales-status="support"><span>Support cases</span><strong id="opsSupport">—</strong><small>Open customer cases · view list →</small></button>
+          <button type="button" class="card health-card" data-sales-status="refund"><span>Refund attention</span><strong id="opsRefunds">—</strong><small>Requested or approved · view list →</small></button>
+        </div>
+        <div class="ops-two">
+          <div class="card" id="paymentRecoveryCard">
+            <h3 class="card-title" style="margin-bottom:6px">Payment recovery</h3>
+            <p class="hint" style="margin-bottom:14px">Checks expired pending Razorpay orders, and publishes any that were actually paid, before any draft or uploaded media is removed.</p>
+            <button class="btn-primary" type="button" id="reconcilePaymentsBtn">Check delayed payments now</button>
+            <p class="message" id="reconcileMessage" role="status"></p>
+          </div>
+          <form class="card settings-form" id="businessSettingsForm">
+            <div><h3 class="card-title" style="margin-bottom:6px">Public business &amp; grievance details</h3><p class="hint">Shown on the Legal, Privacy and Refunds page. Complete every field before taking payments.</p></div>
+            <div class="settings-fields">
+              <div><label for="businessLegalName">Legal proprietor/entity name</label><input type="text" id="businessLegalName" maxlength="160" required></div>
+              <div><label for="businessGrievanceOfficer">Grievance officer name</label><input type="text" id="businessGrievanceOfficer" maxlength="160" required></div>
+              <div class="wide"><label for="businessAddress">Complete correspondence address</label><textarea id="businessAddress" maxlength="400" required></textarea></div>
+              <div><label for="businessEmail">Support email</label><input type="text" id="businessEmail" maxlength="254" required></div>
+              <div><label for="businessPhone">Support phone</label><input type="text" id="businessPhone" maxlength="30" required></div>
+            </div>
+            <div class="detail-actions" style="margin:0"><button class="btn-primary" type="submit" id="saveBusinessBtn">Save legal details</button><a class="btn" href="/legal" target="_blank" rel="noopener">Open legal page ↗</a></div>
+            <p class="message" id="businessSettingsMessage" role="status"></p>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ================= Sale drawer ================= -->
+  <div class="drawer-backdrop hidden" id="drawerBackdrop"></div>
+  <aside class="drawer hidden" id="purchaseDetail" role="dialog" aria-modal="true" aria-labelledby="detailCouple" tabindex="-1">
+    <div class="drawer-head">
+      <div><p class="secondary-line">Sale</p><h3 id="detailCouple">Purchase details</h3><p class="secondary-line" id="detailEmail"></p><div class="door-row" style="margin-top:8px" id="detailBadges"></div></div>
+      <button type="button" id="closePurchaseDetailBtn" class="icon-btn" aria-label="Close sale details">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div class="drawer-section">
+        <div class="detail-actions" style="margin:0 0 16px">
+          <button class="btn-primary btn-sm" type="button" id="copyInvitationLinkBtn">Copy invitation link</button>
+          <a class="btn btn-sm" id="detailOpenLink" target="_blank" rel="noopener noreferrer">Open invitation ↗</a>
+          <button type="button" class="btn-sm" id="resendReceiptBtn">Resend receipt</button>
+          <button type="button" class="btn-sm" id="archiveInvitationBtn">Archive invitation</button>
+          <a class="btn btn-sm hidden" id="detailMapLink" target="_blank" rel="noopener noreferrer">Venue map ↗</a>
+        </div>
+        <div class="detail-grid">
+          <div class="detail-item"><span>Invitation</span><a id="detailInvitationLink" target="_blank" rel="noopener noreferrer"></a></div>
+          <div class="detail-item"><span>Wedding date</span><strong id="detailDate"></strong></div>
+          <div class="detail-item"><span>Venue</span><strong id="detailVenue"></strong></div>
+          <div class="detail-item"><span>Amount</span><strong id="detailAmount"></strong></div>
+          <div class="detail-item"><span>Payment ID</span><strong id="detailPaymentId"></strong></div>
+          <div class="detail-item"><span>Order ID</span><strong id="detailOrderId"></strong></div>
+          <div class="detail-item"><span>Published</span><strong id="detailPublished"></strong></div>
+          <div class="detail-item"><span>Media</span><strong id="detailMedia"></strong></div>
+          <div class="detail-item"><span>Design</span><strong id="detailDesign"></strong></div>
+          <div class="detail-item"><span>Terms consent</span><strong id="detailConsent"></strong></div>
+          <div class="detail-item"><span>Meta email matching</span><strong id="detailMarketingConsent"></strong></div>
+          <div class="detail-item"><span>Support · Refund</span><strong><span id="detailSupportStatus"></span> · <span id="detailRefundStatus"></span></strong></div>
+        </div>
+      </div>
+      <div class="drawer-section">
+        <h4>Support &amp; refunds</h4>
+        <div class="settings-fields">
+          <div><label for="detailSupportSelect">Support case</label><select id="detailSupportSelect"><option value="none">None</option><option value="open">Open</option><option value="resolved">Resolved</option></select></div>
+          <div><label for="detailRefundSelect">Refund</label><select id="detailRefundSelect"><option value="none">None</option><option value="requested">Requested</option><option value="approved">Approved</option><option value="processed">Processed</option><option value="denied">Denied</option></select></div>
+          <div class="wide"><label for="detailAdminNote">Private admin note</label><textarea id="detailAdminNote" maxlength="1000" placeholder="Customer requests, resolution details or refund reference."></textarea></div>
+        </div>
+        <div class="detail-actions"><button type="button" class="btn-primary" id="savePurchaseOpsBtn">Save support details</button></div>
+        <p class="message" id="purchaseOpsMessage" role="status" aria-live="polite"></p>
+      </div>
+      <form class="drawer-section invitation-editor" id="invitationEditorForm">
+        <div class="editor-heading"><div><h4 style="margin:0"><span class="dirty-dot hidden" id="editorDirtyDot" title="Unsaved changes"></span>Edit the live invitation</h4><p>Change the public address or content. Publishing updates the live page and the customer’s linked project together.</p></div><button type="button" class="btn-sm" id="reloadInvitationEditorBtn">Discard changes</button></div>
+        <div class="editor-section"><strong>Public address</strong><label for="adminInvitationSlug">Subdomain</label><div class="editor-url"><input id="adminInvitationSlug" type="text" maxlength="40" required><span id="adminDomainSuffix">.invitestory.in</span></div><p class="message" id="adminSlugMessage" role="status"></p></div>
+        <div class="editor-section"><strong>Names and message</strong><div class="settings-fields">
+          <div><label for="adminGroom">First name</label><input id="adminGroom" type="text" maxlength="60"></div>
+          <div><label for="adminBride">Second name</label><input id="adminBride" type="text" maxlength="60"></div>
+          <div class="wide"><label for="adminTagline">Invitation message</label><textarea id="adminTagline" maxlength="240"></textarea></div>
+          <div><label for="adminConnector">Name connector</label><input id="adminConnector" type="text" maxlength="8"></div>
+          <div><label for="adminOccasion">Occasion</label><select id="adminOccasion"><option value="wedding">Wedding</option><option value="nikah">Nikah</option><option value="walima">Walima</option><option value="engagement">Engagement</option><option value="reception">Reception</option><option value="other">Other</option></select></div>
+          <div><label for="adminOccasionLabel">Custom occasion name</label><input id="adminOccasionLabel" type="text" maxlength="40"></div>
+          <div><label for="adminInvocation">Header invocation</label><input id="adminInvocation" type="text" maxlength="120"></div>
+          <div class="wide"><label for="adminGreeting">Greeting subtitle</label><input id="adminGreeting" type="text" maxlength="120"></div>
+        </div></div>
+        <div class="editor-section"><strong>Event details</strong><div class="settings-fields">
+          <div><label for="adminDay">Day</label><input id="adminDay" type="text" maxlength="12" placeholder="Saturday"></div>
+          <div><label for="adminDateNum">Date</label><input id="adminDateNum" type="text" maxlength="2" placeholder="18"></div>
+          <div><label for="adminMonth">Month</label><input id="adminMonth" type="text" maxlength="14" placeholder="October"></div>
+          <div><label for="adminYear">Year</label><input id="adminYear" type="text" maxlength="4" placeholder="2026"></div>
+          <div><label for="adminEventTime">Time</label><input id="adminEventTime" type="text" maxlength="60"></div>
+          <div><label for="adminVenue">Venue</label><input id="adminVenue" type="text" maxlength="120"></div>
+          <div><label for="adminRsvp">RSVP phone</label><input id="adminRsvp" type="text" maxlength="24"></div>
+          <div><label for="adminDressCode">Dress code</label><input id="adminDressCode" type="text" maxlength="80"></div>
+          <div class="wide"><label for="adminAddress">Venue address</label><textarea id="adminAddress" maxlength="240"></textarea></div>
+          <div class="wide"><label for="adminMapUrl">Google Maps URL</label><input id="adminMapUrl" type="url" maxlength="500"></div>
+          <div><label for="adminRevealLabel">Reveal button</label><input id="adminRevealLabel" type="text" maxlength="60"></div>
+          <div><label for="adminItineraryTitle">Itinerary heading</label><input id="adminItineraryTitle" type="text" maxlength="60"></div>
+          <div class="wide"><label for="adminItinerary">Itinerary — one line per event: time | title | description</label><textarea id="adminItinerary" placeholder="5:30 PM | Welcome | Guests arrive"></textarea></div>
+        </div></div>
+        <div class="editor-section"><strong>Closing and buttons</strong><div class="settings-fields">
+          <div class="wide"><label for="adminQuote">Closing quote</label><textarea id="adminQuote" maxlength="280"></textarea></div>
+          <div><label for="adminAttribution">Quote attribution</label><input id="adminAttribution" type="text" maxlength="100"></div>
+          <div><label for="adminCalendarLabel">Calendar button</label><input id="adminCalendarLabel" type="text" maxlength="30"></div>
+          <div><label for="adminLocationLabel">Map button</label><input id="adminLocationLabel" type="text" maxlength="30"></div>
+          <div><label for="adminRsvpLabel">RSVP button</label><input id="adminRsvpLabel" type="text" maxlength="30"></div>
+          <div><label for="adminReplayLabel">Replay button</label><input id="adminReplayLabel" type="text" maxlength="40"></div>
+        </div></div>
+        <div class="editor-section"><strong>Design and music</strong><div class="settings-fields">
+          <div><label for="adminTheme">Colour theme</label><select id="adminTheme"><option value="champagne">Champagne</option><option value="rosegold">Rose gold</option><option value="emerald">Emerald</option><option value="sapphire">Sapphire</option><option value="ruby">Ruby</option></select></div>
+          <div><label for="adminDoor">Door design</label><select id="adminDoor"></select></div>
+          <div class="wide"><label for="adminMusic">Music</label><select id="adminMusic"><option value="">No included track</option></select></div>
+        </div></div>
+        <details class="advanced-editor"><summary>Advanced: edit all invitation content (JSON)</summary><textarea id="adminConfigJson" spellcheck="false" aria-label="Complete invitation configuration JSON"></textarea></details>
+        <label class="editor-notify"><input type="checkbox" id="notifyCustomerCheck"><span>Email the customer after publishing. Required automatically when the public address changes.</span></label>
+        <div class="editor-warning" id="addressChangeWarning">The public address has not changed.</div>
+        <div class="detail-actions"><button class="btn-primary" type="submit" id="previewInvitationBtn">Preview changes</button></div>
+        <p class="message" id="invitationEditorMessage" role="status"></p>
+      </form>
+      <div class="drawer-section" style="border-color:#efc9c9">
+        <h4 style="color:var(--red)">Danger zone</h4>
+        <p class="hint" style="margin-bottom:12px">Permanently deletes the invitation and its custom media. This cannot be undone.</p>
+        <button class="btn-danger" type="button" id="deleteInvitationBtn">Permanently delete invitation</button>
+      </div>
+      <p class="privacy-note">This view intentionally excludes passwords, OTP codes, session tokens, upload tokens and card details.</p>
+    </div>
+  </aside>
+
+  <!-- ================= Partner drawer ================= -->
+  <aside class="drawer hidden" id="partnerDrawer" role="dialog" aria-modal="true" aria-labelledby="partnerDrawerTitle" tabindex="-1">
+    <div class="drawer-head">
+      <div><p class="secondary-line">Partner</p><h3 id="partnerDrawerTitle">Partner</h3><p class="secondary-line" id="partnerDrawerSub"></p></div>
+      <button type="button" id="closePartnerDrawerBtn" class="icon-btn" aria-label="Close partner details">✕</button>
+    </div>
+    <div class="drawer-body" id="partnerDrawerBody"></div>
+  </aside>
+
+  <div class="preview-overlay hidden" id="invitationPreviewOverlay" role="dialog" aria-modal="true" aria-labelledby="previewTitle">
+    <div class="preview-sheet"><div class="preview-bar"><div><h2 id="previewTitle">Review before publishing</h2><p class="secondary-line" id="previewUrl"></p></div><button type="button" id="closeInvitationPreviewBtn">Back to editing</button></div><div class="preview-invitation" id="previewInvitation"></div><div class="preview-publish-actions"><button type="button" id="cancelInvitationPreviewBtn">Keep editing</button><button class="btn-primary" type="button" id="saveInvitationEditorBtn">Publish these changes</button></div><p class="message" id="previewPublishMessage" role="status"></p></div>
+  </div>
+
+  <dialog class="confirm" id="confirmDialog" aria-labelledby="confirmTitle">
+    <form method="dialog" id="confirmForm">
+      <h3 id="confirmTitle">Are you sure?</h3>
+      <p id="confirmBody"></p>
+      <div class="confirm-input hidden" id="confirmInputWrap"><label for="confirmInput" id="confirmInputLabel">Type to confirm</label><input type="text" id="confirmInput" autocomplete="off"></div>
+      <div class="confirm-actions"><button type="button" id="confirmCancelBtn">Cancel</button><button type="submit" class="btn-primary" id="confirmOkBtn">Confirm</button></div>
+    </form>
+  </dialog>
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/admin.js"></script>
+</body>
+</html>

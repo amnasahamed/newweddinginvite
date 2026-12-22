@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>InviteStory Partner manager — partners, payouts & disputes</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/console.css">
+  <style>
+    .viewer-badge { max-width: 220px; overflow: hidden; text-overflow: ellipsis; font-size: .72rem; font-weight: 700; padding: 6px 12px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); color: var(--ink-2); white-space: nowrap; }
+    .summary-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .summary-strip .card { padding: 16px 18px; }
+    .summary-strip span { display: block; color: var(--muted); font-size: .72rem; font-weight: 600; }
+    .summary-strip strong { display: block; margin-top: 6px; font-size: 1.35rem; font-weight: 800; letter-spacing: -.02em; }
+    .thread { display: grid; gap: 10px; margin: 6px 0 14px; }
+    .bubble { max-width: 88%; padding: 11px 14px; border-radius: 14px; font-size: .84rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .bubble small { display: block; margin-bottom: 4px; color: var(--muted); font-size: .68rem; font-weight: 700; letter-spacing: .02em; white-space: normal; }
+    .bubble.partner { background: var(--surface); border: 1px solid var(--line); justify-self: start; border-bottom-left-radius: 4px; }
+    .bubble.manager { background: var(--dark); color: #f2f3f5; justify-self: end; border-bottom-right-radius: 4px; }
+    .bubble.manager small { color: #a9adb6; }
+    .resolution-box { background: #effaf1; border: 1px solid #cdeed3; border-radius: 12px; padding: 12px 14px; font-size: .82rem; line-height: 1.5; margin-bottom: 12px; }
+    .resolution-box.rejected { background: var(--surface); border-color: var(--line); }
+    .reply-form { display: grid; gap: 10px; }
+    .reply-form textarea { min-height: 96px; }
+    .reply-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; }
+    .period-table td, .period-table th { white-space: nowrap; }
+    .notice { border-radius: 12px; padding: 10px 12px; font-size: .8rem; line-height: 1.5; background: #fff7e6; border: 1px solid #f3dfb2; color: #6b4e12; }
+    .notice.info { background: var(--surface); border-color: var(--line); color: var(--ink-2); }
+    .ref-tag { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .74rem; font-weight: 700; letter-spacing: .04em; color: var(--ink-2); }
+    @media (max-width: 900px) { .summary-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 560px) { .reply-row { grid-template-columns: 1fr; } .bubble { max-width: 100%; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="/manager" aria-label="InviteStory partner manager home">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <span class="brand-text">InviteStory<small>Partner manager</small></span>
+      </a>
+      <nav class="tabs hidden" id="managerTabs" aria-label="Manager sections">
+        <button class="active" data-tab="overview" type="button">Overview</button>
+        <button data-tab="partners" type="button">Partners</button>
+        <button data-tab="payouts" type="button">Payouts <span class="tab-count hidden" id="payoutsCount"></span></button>
+        <button data-tab="disputes" type="button">Disputes <span class="tab-count hidden" id="disputesCount"></span></button>
+        <button data-tab="activity" type="button">Activity</button>
+      </nav>
+      <div class="topbar-actions">
+        <a href="/partners" class="btn" target="_blank" rel="noopener"><span class="hide-sm">Partner page ↗</span><span class="show-sm" aria-hidden="true">Partners ↗</span></a>
+        <span class="viewer-badge hide-sm hidden" id="viewerBadge"></span>
+        <button id="logoutBtn" class="hidden" type="button">Sign out</button>
+      </div>
+    </header>
+
+    <!-- Login -->
+    <div class="card login-card" id="loginView">
+      <span class="brand-mark" aria-hidden="true">✦</span>
+      <h2>Partner manager sign in</h2>
+      <p id="loginHelp">Sign in with Google, or request a one-time code by email.</p>
+      <div class="google-group hidden" data-google-signin-group>
+        <div class="google-slot" id="managerGoogleBtn"></div>
+        <p class="login-divider"><span>or email me a code</span></p>
+      </div>
+      <form id="requestCodeForm">
+        <label for="managerEmail">Manager email</label>
+        <input type="email" id="managerEmail" autocomplete="username" placeholder="you@example.com" required>
+        <button type="submit" class="btn-primary" id="requestCodeBtn">Email me a sign-in code</button>
+      </form>
+      <form id="verifyCodeForm" class="hidden">
+        <label for="managerCode">6-digit code</label>
+        <input class="otp-input" type="text" id="managerCode" placeholder="000000" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
+        <button type="submit" class="btn-primary" id="verifyCodeBtn">Verify and open</button>
+        <button type="button" class="login-secondary" id="requestAnotherCodeBtn">Send a new code</button>
+        <button type="button" class="login-secondary btn-ghost" id="changeEmailBtn">Use a different email</button>
+      </form>
+      <p class="message" id="loginMessage" role="status" aria-live="polite"></p>
+    </div>
+
+    <main id="panelView" class="hidden">
+
+      <!-- ================= Overview ================= -->
+      <section id="tabOverview" aria-labelledby="overviewTitle">
+        <div class="overview-hero">
+          <div>
+            <h2 class="hero-label" id="overviewTitle">Payouts due <span class="pill" id="overviewDueCount">—</span></h2>
+            <div class="hero-number num" id="overviewDue">—</div>
+            <p class="hero-sub" id="overviewDueSub">Loading…</p>
+          </div>
+          <div class="page-head" style="margin:0;align-items:center;">
+            <button type="button" class="btn-primary" data-goto="payouts">Pay partners</button>
+            <button type="button" id="refreshOverviewBtn" class="icon-btn" aria-label="Refresh overview" title="Refresh">↻</button>
+          </div>
+        </div>
+
+        <div class="kpi-row">
+          <div class="card kpi clickable" data-goto="partners" tabindex="0" role="button"><div class="kpi-top"><strong class="num" id="kpiActive">—</strong><span class="pill" id="kpiNew"></span></div><span class="label">Active partners</span></div>
+          <div class="card kpi clickable" data-goto="disputes" tabindex="0" role="button"><div class="kpi-top"><strong class="num" id="kpiDisputes">—</strong><span class="pill" id="kpiInReview"></span></div><span class="label">Open disputes</span></div>
+          <div class="card kpi clickable" data-goto="activity" tabindex="0" role="button"><div class="kpi-top"><strong class="num" id="kpiPaid">—</strong><span class="pill" id="kpiPaidCount"></span></div><span class="label">Paid in the last 30 days</span></div>
+          <div class="card kpi clickable" data-goto="partners" data-partner-status="noupi" tabindex="0" role="button"><div class="kpi-top"><strong class="num" id="kpiNoUpi">—</strong></div><span class="label">Partners without a UPI ID</span></div>
+        </div>
+
+        <div class="overview-grid">
+          <div>
+            <div class="split-two" style="margin-top:0">
+              <div class="card"><div class="card-head"><div><h3 class="card-title">Top partners this month</h3><p id="topCaption">Sales so far this month</p></div><button type="button" class="btn-sm" data-goto="partners">All partners</button></div><div class="mini-list" id="overviewTop"></div></div>
+              <div class="card"><div class="card-head"><div><h3 class="card-title">Disputes waiting</h3><p>Oldest first</p></div><button type="button" class="btn-sm" data-goto="disputes">All disputes</button></div><div class="mini-list" id="overviewDisputes"></div></div>
+            </div>
+            <div class="card" style="margin-top:16px"><div class="card-head"><div><h3 class="card-title">Recent activity</h3><p>Changes made by you or the admin</p></div><button type="button" class="btn-sm" data-goto="activity">Full log</button></div><div class="mini-list" id="overviewActivity"></div></div>
+          </div>
+          <div class="overview-side">
+            <div class="card card-dark">
+              <div class="card-head"><div><h3 class="card-title">Needs attention</h3><p class="hint">Click an item to open it.</p></div><span class="pill dark" id="attentionTotal">—</span></div>
+              <div class="attention-list" id="attentionList"></div>
+            </div>
+            <div class="card">
+              <div class="card-head"><div><h3 class="card-title">Programme</h3><p>All partners</p></div></div>
+              <div class="stat-strip" style="grid-template-columns:1fr 1fr;">
+                <div><span>Partners</span><strong class="num" id="statPartners">—</strong></div>
+                <div><span>New in 30 days</span><strong class="num" id="statNew">—</strong></div>
+                <div><span>Due · India</span><strong class="num" id="statDueInr">—</strong></div>
+                <div><span>Due · International</span><strong class="num" id="statDueUsd">—</strong></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= Partners ================= -->
+      <section id="tabPartners" class="hidden" aria-labelledby="partnersTitle">
+        <div class="page-head">
+          <div><h2 id="partnersTitle">Partners</h2><p>Every creator in the programme. Open a partner to see their sales, payouts, statements and disputes.</p></div>
+          <div class="actions">
+            <label for="partnerCurrency" class="sr-only">Report currency</label>
+            <select id="partnerCurrency" data-currency-select style="width:auto;border-radius:999px"><option value="INR">Report in ₹ (India)</option><option value="USD">Report in $ (International)</option></select>
+            <button type="button" id="exportPartnersBtn">Export CSV</button>
+            <button class="btn-primary" id="showPartnerFormBtn" type="button">+ Add partner</button>
+          </div>
+        </div>
+        <form class="card settings-form hidden form-card" id="partnerForm">
+          <div class="coupon-form-head"><div><h3 id="partnerFormTitle">Add a partner</h3><p class="hint" id="partnerFormHint">Most partners join themselves from the partner page. Add one here if you signed them up directly.</p></div><button id="cancelPartnerForm" class="btn-sm" type="button">Close</button></div>
+          <div class="settings-fields">
+            <div><label for="partnerCode">Coupon code</label><input id="partnerCode" type="text" maxlength="12" placeholder="PRIYA25" autocapitalize="characters" required></div>
+            <div><label for="partnerName">Partner name</label><input id="partnerName" type="text" maxlength="100" required></div>
+            <div><label for="partnerEmail">Partner email</label><input id="partnerEmail" type="email" maxlength="254" required></div>
+            <div><label for="partnerInstagram">Instagram</label><input id="partnerInstagram" type="text" maxlength="31" placeholder="@creatorname"></div>
+            <div><label for="partnerUpi">UPI ID</label><input id="partnerUpi" type="text" maxlength="100" placeholder="name@bank"></div>
+            <div><label for="partnerDiscount">Customer discount %</label><input id="partnerDiscount" type="number" min="0" max="50" step="0.01" value="25" required></div>
+            <div><label for="partnerCommission">Partner commission %</label><input id="partnerCommission" type="number" min="0" max="50" step="0.01" value="25" required></div>
+            <div style="align-self:end;padding-bottom:10px"><label class="switch"><input id="partnerActive" type="checkbox" checked><span>Active</span></label></div>
+            <div class="wide"><label for="partnerNotes">Private notes</label><textarea id="partnerNotes" maxlength="1000" placeholder="Agreement, contact preference or campaign notes"></textarea></div>
+          </div>
+          <p class="hint" style="margin-top:10px">Rate changes apply to new sales only. Up to 50% each; ask the admin for anything higher.</p>
+          <div class="coupon-form-actions"><button class="btn-primary" type="submit" id="savePartnerBtn">Save partner</button></div>
+          <p class="message" id="partnerFormMessage" role="status"></p>
+        </form>
+        <div class="toolbar">
+          <div class="search"><label for="partnerSearch" class="sr-only">Search partners</label><input type="search" id="partnerSearch" placeholder="Search name, email, code or Instagram"></div>
+          <label for="partnerSort" class="sr-only">Sort</label>
+          <select id="partnerSort"><option value="newest">Newest first</option><option value="owed">Most owed</option><option value="sales">Most sales</option><option value="recent_sale">Latest sale</option><option value="name">Name A–Z</option></select>
+        </div>
+        <div class="chips" id="partnerStatusChips" role="group" aria-label="Status"><button type="button" data-status="all" class="active">All</button><button type="button" data-status="active">Active</button><button type="button" data-status="paused">Paused</button><button type="button" data-status="owed">Payout owed</button><button type="button" data-status="noupi">No UPI ID</button><button type="button" data-status="nocode">Code not picked</button><button type="button" data-status="disputes">Open disputes</button></div>
+        <div class="card table-card">
+          <div class="table-wrap">
+            <table class="data">
+              <thead><tr><th>Partner</th><th>Code</th><th class="right">Sales</th><th class="right">Net commission</th><th class="right">Owed</th><th>Last sale</th><th class="right"><span class="sr-only">Actions</span></th></tr></thead>
+              <tbody id="partnerRows"></tbody>
+            </table>
+          </div>
+          <div class="empty-state hidden" id="partnerEmpty"><strong>No partners found</strong><span>Try another search or filter.</span></div>
+          <div class="pagination" id="partnerPager"></div>
+        </div>
+      </section>
+
+      <!-- ================= Payouts ================= -->
+      <section id="tabPayouts" class="hidden" aria-labelledby="payoutsTitle">
+        <div class="page-head">
+          <div><h2 id="payoutsTitle">Payouts</h2><p>What each partner earned per month (India time), after refunds, against what has been recorded as paid. Pay by UPI, then record the reference here.</p></div>
+          <div class="actions">
+            <label for="payoutCurrency" class="sr-only">Currency</label>
+            <select id="payoutCurrency" data-currency-select style="width:auto;border-radius:999px"><option value="INR">₹ India</option><option value="USD">$ International</option></select>
+            <button type="button" id="exportPayoutsBtn">Export CSV</button>
+          </div>
+        </div>
+        <div class="summary-strip">
+          <div class="card"><span>Due now</span><strong class="num" id="payoutDueTotal">—</strong></div>
+          <div class="card"><span>Partners to pay</span><strong class="num" id="payoutDuePartners">—</strong></div>
+          <div class="card"><span>Due but no UPI ID</span><strong class="num" id="payoutNoUpi">—</strong></div>
+          <div class="card"><span>This month so far</span><strong class="num" id="payoutInProgress">—</strong></div>
+        </div>
+        <div class="toolbar">
+          <div class="search"><label for="payoutSearch" class="sr-only">Search payouts</label><input type="search" id="payoutSearch" placeholder="Search partner, code or month (2026-11)"></div>
+        </div>
+        <div class="chips" id="payoutStatusChips" role="group" aria-label="Status"><button type="button" data-status="due" class="active">To pay</button><button type="button" data-status="in_progress">This month</button><button type="button" data-status="settled">Paid</button><button type="button" data-status="all">All months</button></div>
+        <div class="card table-card">
+          <div class="table-wrap">
+            <table class="data period-table">
+              <thead><tr><th>Month</th><th>Partner</th><th class="right">Sales</th><th class="right">Net earned</th><th class="right">Paid</th><th class="right">Balance</th><th>Status</th><th class="right"><span class="sr-only">Actions</span></th></tr></thead>
+              <tbody id="payoutRows"></tbody>
+            </table>
+          </div>
+          <div class="empty-state hidden" id="payoutEmpty"><strong id="payoutEmptyTitle">Nothing to pay</strong><span id="payoutEmptyText">Every finished month is settled.</span></div>
+          <div class="pagination" id="payoutPager"></div>
+        </div>
+      </section>
+
+      <!-- ================= Disputes ================= -->
+      <section id="tabDisputes" class="hidden" aria-labelledby="disputesTitle">
+        <div class="page-head">
+          <div><h2 id="disputesTitle">Disputes</h2><p>Issues partners raise from their dashboard about missing sales, commission, payouts, refunds or their account. Replies are emailed to the partner.</p></div>
+          <div class="actions"><button type="button" id="refreshDisputesBtn">↻ Refresh</button></div>
+        </div>
+        <div class="toolbar">
+          <div class="search"><label for="disputeSearch" class="sr-only">Search disputes</label><input type="search" id="disputeSearch" placeholder="Search title, partner, code or reference"></div>
+          <label for="disputeCategory" class="sr-only">Category</label>
+          <select id="disputeCategory"><option value="">All topics</option><option value="missing_sale">Missing sale</option><option value="commission">Commission amount</option><option value="payout">Payout</option><option value="refund">Refund reversal</option><option value="account">Account or code</option><option value="other">Something else</option></select>
+          <label for="disputeSort" class="sr-only">Sort</label>
+          <select id="disputeSort"><option value="recent">Recently updated</option><option value="oldest">Waiting longest</option><option value="newest">Newest first</option></select>
+        </div>
+        <div class="chips" id="disputeStatusChips" role="group" aria-label="Status"><button type="button" data-status="active" class="active">Needs action</button><button type="button" data-status="open">Open</button><button type="button" data-status="in_review">In review</button><button type="button" data-status="resolved">Resolved</button><button type="button" data-status="rejected">Closed without change</button><button type="button" data-status="all">All</button></div>
+        <div class="card table-card">
+          <div class="table-wrap">
+            <table class="data">
+              <thead><tr><th>Dispute</th><th>Partner</th><th>Status</th><th>Last message</th><th>Opened</th></tr></thead>
+              <tbody id="disputeRows"></tbody>
+            </table>
+          </div>
+          <div class="empty-state hidden" id="disputeEmpty"><strong>No disputes here</strong><span>Partners raise disputes from their dashboard.</span></div>
+          <div class="pagination" id="disputePager"></div>
+        </div>
+      </section>
+
+      <!-- ================= Activity ================= -->
+      <section id="tabActivity" class="hidden" aria-labelledby="activityTitle">
+        <div class="page-head">
+          <div><h2 id="activityTitle">Activity</h2><p>Every change to partners, payouts, statements and disputes, with who made it. Payout changes show the previous values.</p></div>
+        </div>
+        <div class="toolbar">
+          <div class="search"><label for="activitySearch" class="sr-only">Search activity</label><input type="search" id="activitySearch" placeholder="Search code, month, reference or change"></div>
+        </div>
+        <div class="card table-card">
+          <div class="table-wrap">
+            <table class="data">
+              <thead><tr><th>When</th><th>Who</th><th>Change</th><th>Details</th></tr></thead>
+              <tbody id="activityRows"></tbody>
+            </table>
+          </div>
+          <div class="empty-state hidden" id="activityEmpty"><strong>No activity yet</strong><span>Changes you make will be listed here.</span></div>
+          <div class="pagination" id="activityPager"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="drawer-backdrop hidden" id="drawerBackdrop"></div>
+  <aside class="drawer hidden" id="partnerDrawer" role="dialog" aria-modal="true" aria-labelledby="partnerDrawerTitle" tabindex="-1">
+    <div class="drawer-head">
+      <div><p class="secondary-line">Partner</p><h3 id="partnerDrawerTitle">Partner</h3><p class="secondary-line" id="partnerDrawerSub"></p></div>
+      <button type="button" class="icon-btn" data-close-drawer aria-label="Close partner details">✕</button>
+    </div>
+    <div class="drawer-body" id="partnerDrawerBody"></div>
+  </aside>
+  <aside class="drawer hidden" id="disputeDrawer" role="dialog" aria-modal="true" aria-labelledby="disputeDrawerTitle" tabindex="-1">
+    <div class="drawer-head">
+      <div><p class="secondary-line" id="disputeDrawerRef">Dispute</p><h3 id="disputeDrawerTitle">Dispute</h3><p class="secondary-line" id="disputeDrawerSub"></p></div>
+      <button type="button" class="icon-btn" data-close-drawer aria-label="Close dispute">✕</button>
+    </div>
+    <div class="drawer-body" id="disputeDrawerBody"></div>
+  </aside>
+  <aside class="drawer hidden" id="payoutDrawer" role="dialog" aria-modal="true" aria-labelledby="payoutDrawerTitle" tabindex="-1">
+    <div class="drawer-head">
+      <div><p class="secondary-line">Record a payout</p><h3 id="payoutDrawerTitle">Payout</h3><p class="secondary-line" id="payoutDrawerSub"></p></div>
+      <button type="button" class="icon-btn" data-close-drawer aria-label="Close payout">✕</button>
+    </div>
+    <div class="drawer-body" id="payoutDrawerBody"></div>
+  </aside>
+
+  <dialog class="confirm" id="confirmDialog" aria-labelledby="confirmTitle">
+    <form method="dialog" id="confirmForm">
+      <h3 id="confirmTitle">Are you sure?</h3>
+      <p id="confirmBody"></p>
+      <div class="confirm-input hidden" id="confirmInputWrap"><label for="confirmInput" id="confirmInputLabel">Type to confirm</label><input type="text" id="confirmInput" autocomplete="off"></div>
+      <div class="confirm-actions"><button type="button" id="confirmCancelBtn">Cancel</button><button type="submit" class="btn-primary" id="confirmOkBtn">Confirm</button></div>
+    </form>
+  </dialog>
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/manager.js"></script>
+</body>
+</html>

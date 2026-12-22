@@ -1,0 +1,115 @@
+#invitationContainer[data-layout="cinematic"][data-matched] {
+  .invitation-overlay {backdrop-filter:none}
+  .floating-lanterns-container {display:none}
+  @media (prefers-reduced-motion:no-preference) {
+    /* Carry the pace of the film into the first movement of the border. */
+    &[data-paper="1"]  {--bloom-time:1.72s}
+    &[data-paper="2"]  {--bloom-time:1.56s}
+    &[data-paper="3"]  {--bloom-time:1.83s}
+    &[data-paper="4"]  {--bloom-time:1.48s}
+    &[data-paper="6"]  {--bloom-time:1.92s}
+    &[data-paper="7"]  {--bloom-time:1.32s}
+    &[data-paper="8"]  {--bloom-time:1.97s}
+    &[data-paper="9"]  {--bloom-time:1.74s}
+    &[data-paper="10"] {--bloom-time:1.51s}
+    &[data-paper="11"] {--bloom-time:1.41s}
+    &[data-paper="12"] {--bloom-time:1.64s}
+    &[data-paper="13"] {--bloom-time:1.79s}
+    &[data-paper="14"] {--bloom-time:1.88s}
+    &[data-paper="15"] {--bloom-time:1.53s}
+    &[data-paper="16"] {--bloom-time:1.86s}
+    &[data-paper="17"] {--bloom-time:1.45s}
+    &[data-paper="18"] {--bloom-time:1.82s}
+    &.film-dissolve {
+      .invitation-overlay {transition:opacity var(--bloom-time) ease-in-out}
+      .wedding-letter .animate-element {transition-delay:calc(var(--bloom-time)*.23 + var(--delay));transition-duration:1s}
+    }
+  }
+
+  /* Use the original video and held frame during playback. Direct previews
+     have no playback, so use the matching end still in exactly the same box. */
+  --night:#24180e;
+  &:is([data-paper="1"],[data-paper="3"],[data-paper="10"]) {--night:#071f19}
+  &:is([data-paper="2"],[data-paper="7"]) {--night:#061b31}
+  &:is([data-paper="6"],[data-paper="11"],[data-paper="17"]) {--night:#35131d}
+  &:is([data-paper="8"],[data-paper="9"],[data-paper="18"]) {--night:#1d060a}
+  &[data-paper="14"] {--night:#150d2a}
+  .invitation-overlay {isolation:isolate;background:none}
+  .invitation-overlay::before {
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+    background:var(--scene) center / cover no-repeat
+  }
+  &.film-dissolve .invitation-overlay::before {content:none}
+  .invitation-overlay::after {
+    content:"";position:absolute;inset:3cqi;pointer-events:none;
+    border:1px solid #ffe2a880;box-shadow:0 0 0 3px #28190a1a;
+    border-radius:1cqi;z-index:0
+  }
+  .content-scrollable {
+    --ink:#fff9e9;--accent:#ffe2ac;--rule:#ffe0a675;
+    --stock-paper:var(--night);--wash:color-mix(in srgb,var(--night) 91%,var(--stock-trim));
+    --emboss:var(--rule);--border:1px solid var(--rule);--fine:var(--border);
+    --shade:color-mix(in srgb,var(--night) 78%,transparent);
+    color:var(--ink);background:
+      linear-gradient(transparent 98cqi,color-mix(in srgb,var(--night) 51%,transparent) 178cqi) local,
+      radial-gradient(ellipse 80% 53% at 50% 51%,#0b050594 5%,#0b050560 55%,transparent 100%),
+      linear-gradient(#10080817,#10080842 19%,#10080848 79%,#10080815);
+    position:relative;isolation:isolate;padding:0 0 13cqi
+  }
+  /* A scroll-linked camera move keeps the horizon and light source together. */
+  @media (prefers-reduced-motion:no-preference) {
+    @supports (animation-timeline:scroll()) {
+      timeline-scope:--invitation;
+      .content-scrollable {scroll-timeline:--invitation block}
+      &.film-dissolve .media-stage, &:not(.film-dissolve) .invitation-overlay::before {
+        transform-origin:50% var(--origin);animation:approach-scene 1s linear both;
+        animation-timeline:--invitation !important
+      }
+    }
+  }
+  .wedding-letter,.date-suite:not([hidden]),.wedding-details-sheet > :is(.venue-block,.itinerary-section,.action-buttons-grid),.sign-off {
+    position:relative;isolation:isolate;background:none
+  }
+  .wedding-letter::before,.wedding-letter::after,.venue-block:not(.is-empty)::after,
+  .itinerary-section::before,.date-suite:not([hidden])::before,.content-scrollable::after {content:none}
+  .content-scrollable .wedding-letter {
+    min-height:100%;padding:25cqi 10cqi 18cqi;align-items:center;text-align:center
+  }
+  .wedding-letter :is(.groom-name,.bride-name,.header-calligraphy,.greeting-text,.ampersand,.invitation-tagline) {
+    text-shadow:0 1px 4px #1c0c04a8,0 2px 12px #1209076b
+  }
+  .wedding-letter .couple-names-block {width:100%;text-align:center;margin:5cqi auto 0}
+  .wedding-letter .couple-names-block :is(.groom-name,.bride-name) {text-align:center;margin:0 auto}
+  .wedding-letter .couple-names-block .ampersand-wrapper {justify-content:center;margin:2cqi auto}
+  .wedding-letter .invitation-tagline {margin:6cqi auto 0;max-width:26ch}
+  .wedding-letter .header-calligraphy {color:var(--ink)}
+  .wedding-letter .greeting-text {color:#fff1d7}
+  .wedding-letter .ampersand-wrapper::before,.wedding-letter .ampersand-wrapper::after {display:block;background:#ffe1aaad}
+  &[data-letter=crest] .ampersand-wrapper::before,&[data-letter=crest] .ampersand-wrapper::after {display:none}
+  .wedding-letter .ampersand {color:#ffdfa8}
+  .date-suite:not([hidden]) {padding:12cqi 7cqi 10cqi}
+  .wedding-details-sheet > .itinerary-section {padding:10cqi 9cqi}
+  .wedding-details-sheet > .quote-section {padding:8cqi 3cqi 12cqi}
+  .wedding-details-sheet > .action-buttons-grid {padding-top:5cqi}
+  .wedding-details-sheet,.date-suite,.sign-off,.invitation-footer,.invitation-attribution {text-shadow:0 1px 5px #0c0605}
+  .scratch-card-container,.reply-note,.countdown-pill {text-shadow:none}
+  .date-suite .scratch-card-container,.date-suite .countdown-pill {background:var(--night)}
+  .date-suite .countdown-grid {padding-block:2cqi}
+  .countdown-grid .countdown-pill {text-shadow:0 1px 4px #100703}
+  .content-scrollable .venue-block .venue-scene {max-width:91%}
+  .venue-block .suite-kicker,.timeline-time,.story-ref,.countdown-unit {color:#ffebc6}
+  .wedding-details-sheet > .action-buttons-grid .reply-note {--rule:color-mix(in srgb,var(--stock-trim) 67%,transparent)}
+  .date-suite #quickRevealBtn,.venue-location,.timeline-content p {opacity:1;color:var(--ink)}
+  #addToCalendarBtn,#openMapBtn {background:var(--shade);color:var(--ink)}
+  #addToCalendarBtn:hover,#openMapBtn:hover {background:var(--night)}
+  .venue-scene {background:var(--venue-view) 50% var(--venue-focus) / cover no-repeat}
+  &[data-paper="11"] .venue-block .venue-scene {display:none}
+  &:is([data-setting=postcard],[data-setting=cinema]) .venue-block .venue-scene {
+    width:84%;margin:0 auto 6cqi;mask-image:none;outline:1px solid var(--rule)
+  }
+  .reply-art {background-image:var(--seal-image);mask-image:none;max-width:89%}
+  .action-buttons-grid .reply-note {background:var(--night);margin-top:-5cqi}
+  .sign-off {padding-top:9cqi}
+  .invitation-footer .text-link-btn,.invitation-attribution .attribution-link {color:var(--ink);text-shadow:0 1px 4px #080402}
+}
+@keyframes approach-scene {from {transform:scale(1)}to {transform:scale(calc(var(--push) + .09))}}

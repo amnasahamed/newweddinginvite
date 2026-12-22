@@ -1,0 +1,119 @@
+/* A single held exposure behind the real stationery. Local paper colours
+   belong to physical surfaces, never to the photo or its edges. */
+#invitationContainer[data-layout="cinematic"][data-matched] {
+  --sheet:var(--stock-paper);
+  --line:color-mix(in srgb,var(--stock-accent) 46%,transparent);
+  .follow-letter {
+    position:absolute;bottom:3cqi;left:50%;translate:-50% 0;width:52px;height:max(46px,17cqi);
+    border:0;background:none;color:#fff0c8;padding:0;cursor:pointer;filter:drop-shadow(0 1px 2px #261707)
+  }
+  .follow-letter svg {width:100%;height:100%}
+  .content-scrollable .wedding-letter {padding-block:22cqi 27cqi}
+  .wedding-letter .couple-names-block :is(.groom-name,.bride-name) {line-height:1.12}
+  .content-scrollable :is(.date-suite,.itinerary-section,.reply-note) {
+    --stock-paper:var(--sheet);--ink:var(--stock-ink);--accent:var(--stock-accent);
+    --rule:var(--line);--fine:1px solid var(--line);--border:var(--fine);
+    --wash:color-mix(in srgb,var(--sheet) 89%,var(--stock-trim));
+    --emboss:color-mix(in srgb,var(--sheet) 84%,var(--stock-trim));
+    color:var(--ink);text-shadow:none;
+  }
+  .date-suite:not([hidden]),.wedding-details-sheet > .itinerary-section,
+  .content-scrollable .action-buttons-grid .reply-note {
+    border:1px solid var(--stock-trim);outline:1px solid var(--line);outline-offset:-6px;
+    background:linear-gradient(124deg,var(--wash),var(--sheet) 28% 76%,var(--wash));
+    box-shadow:0 4cqi 10cqi #10090347,0 2px 6px #10090340
+  }
+  .content-scrollable .date-suite:not([hidden]) {
+    width:88%;margin:4cqi auto 14cqi;padding:12cqi 4cqi 10cqi;border-radius:var(--curve)
+  }
+  &[data-edge=point] .date-suite:not([hidden]) {padding-top:18cqi}
+  .date-suite .paper-seal {color:var(--accent)}
+  .date-suite .scratch-card-container {background:var(--sheet)}
+  .date-suite .countdown-grid .countdown-pill {background:none;text-shadow:none;box-shadow:none}
+  .date-suite .countdown-unit,.itinerary-section .timeline-time {color:var(--accent)}
+  .date-suite #addToCalendarBtn {background:var(--ink);color:var(--sheet);border-color:var(--ink)}
+  .date-suite #addToCalendarBtn:hover {background:var(--accent)}
+  .wedding-details-sheet > .itinerary-section {
+    width:88%;margin:14cqi auto;padding:10cqi 6cqi 5cqi
+  }
+  .itinerary-section .section-title {font-size:clamp(15px,4.8cqi,23px)}
+  .itinerary-section .timeline-content {min-width:0;overflow-wrap:anywhere}
+  .itinerary-section .timeline-content p {font-family:Letter,serif;font-size:clamp(17px,5.25cqi,24px);line-height:1.32}
+  .itinerary-section .timeline-wrapper .timeline-item {text-shadow:none}
+  .wedding-details-sheet > .venue-block {margin-block:7cqi}
+  .content-scrollable .reply-art {width:83%;aspect-ratio:1.47;box-shadow:0 3cqi 9cqi #13090566}
+  .content-scrollable .action-buttons-grid .reply-note {width:88%;margin:-8cqi auto 0;padding-bottom:10cqi}
+  .reply-note #rsvpWhatsappBtn {background:var(--ink);color:var(--sheet)}
+  .reply-note .attendance label {color:var(--ink)}
+  .reply-note .attendance input {accent-color:var(--ink)}
+  .content-scrollable .sign-off {padding-top:6cqi}
+  .wedding-details-sheet .dress-code-badge {margin-top:4cqi}
+  .content-scrollable .date-suite .scratch-card-wrapper {width:89%}
+  .content-scrollable .itinerary-section::after {
+    content:"";display:block;width:2cqi;height:2cqi;border:1px solid var(--accent);
+    rotate:45deg;margin:1cqi auto 4cqi;box-shadow:0 0 0 3px var(--sheet),0 0 0 4px var(--line)
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    .follow-letter svg {animation:unroll-thread 1.5s ease 1.1s backwards}
+    @supports (animation-timeline:view()) {
+      .wedding-letter .couple-names-block {
+        animation:passing-letter 1s linear both;animation-timeline:view() !important;
+        animation-range:exit 0% exit 100%
+      }
+      .date-suite .paper-seal,.itinerary-section .engraving {
+        animation:press-mark 1s linear both;animation-timeline:view() !important;
+        animation-range:entry 0% cover 32%
+      }
+      .action-buttons-grid .reply-note:not(:focus-within) {
+        animation:draw-reply 1s linear both;animation-timeline:view() !important;
+        animation-range:entry 0% cover 41%
+      }
+    }
+  }
+}
+@keyframes unroll-thread {from {clip-path:inset(0 0 100% 0)} to {clip-path:inset(0)}}
+@keyframes passing-letter {from {translate:0 0} to {translate:0 -4cqi}}
+@keyframes press-mark {from {scale:.84;opacity:.4} to {scale:1;opacity:1}}
+@keyframes draw-reply {from {translate:0 10cqi} to {translate:0 0}}
+
+#invitationContainer[data-layout="cinematic"][data-matched] {
+  /* The paper's botanical or architectural crown is printed on the event
+     programme only. It moves with the sheet, outside the text column. */
+  .wedding-details-sheet > .itinerary-section {
+    padding-top:var(--margin-art,21cqi);isolation:isolate
+  }
+  .wedding-details-sheet .itinerary-section::before {
+    content:"";position:absolute;inset:1px 1px auto;height:calc(var(--margin-art,21cqi) + 10cqi);
+    background:var(--illustration) 50% 0 / 100% auto no-repeat;
+    mask-image:linear-gradient(black 45%,transparent);opacity:1;
+    mask-composite:add;pointer-events:none;z-index:-1
+  }
+  &:is([data-paper="3"],[data-paper="9"],[data-paper="12"],[data-paper="17"]) {--margin-art:32cqi}
+  &:is([data-paper="6"],[data-paper="10"],[data-paper="11"],[data-paper="14"]) {--margin-art:16cqi}
+  .itinerary-section .engraving {margin-bottom:1cqi}
+  .content-scrollable .date-suite:not([hidden]) {margin-top:10cqi}
+  .content-scrollable .date-suite:not([hidden])::after,
+  .content-scrollable .action-buttons-grid::before {
+    content:"";position:absolute;pointer-events:none;left:50%;bottom:100%;
+    width:1px;height:11cqi;background:linear-gradient(transparent,#ffe4a4)
+  }
+  .content-scrollable .action-buttons-grid::before {height:14cqi;bottom:calc(100% - 5cqi)}
+  .wedding-details-sheet > .action-buttons-grid {margin-top:12cqi}
+  .wedding-details-sheet > .venue-block:not(.is-empty) {margin-block:10cqi}
+  &[data-paper="7"] .venue-block .venue-scene {
+    background:var(--scene) 50% 71% / 139% auto no-repeat;
+    aspect-ratio:1.55;border:1.3cqi solid var(--sheet);
+    box-shadow:var(--cast);rotate:-2deg
+  }
+  .content-scrollable .wedding-letter {padding-bottom:30cqi}
+  .wedding-letter .follow-letter {bottom:5cqi}
+  @media (prefers-reduced-motion:no-preference) {
+    @supports (animation-timeline:view()) {
+      .timeline-item:not(:last-child) .timeline-dot::after {
+        transform-origin:top;animation:draw-thread 1s linear both;animation-timeline:view() !important;
+        animation-range:entry 0% cover 52%
+      }
+    }
+  }
+}
+@keyframes draw-thread {from {scale:1 0}to {scale:1 1}}

@@ -1,0 +1,175 @@
+#invitationContainer[data-layout="cinematic"][data-matched] {
+  --fine:1px solid var(--rule);
+  --cast:0 3cqi 7cqi #13070521;
+  --arch:50% 50% 0 0 / 24cqi 24cqi 0 0;
+  --deck:color-mix(in srgb,var(--stock-paper) 80%,var(--stock-trim));
+
+  &[data-letter=ruled] .couple-names-block {padding-block:4cqi;border-block:3px double var(--rule)}
+  &[data-letter=crest] .ampersand-wrapper {
+    width:14cqi;height:14cqi;margin:2cqi auto;border:var(--fine);border-radius:50%;
+    &::before,&::after {display:none}
+  }
+  &[data-letter=coast] {
+    .couple-names-block {width:100%}
+    .groom-name {text-align:left}
+    .bride-name {text-align:right;font-style:italic}
+    .ampersand-wrapper {margin:0 auto}
+  }
+  &[data-letter=intimate] .couple-names-block {font-style:italic;text-shadow:0 0 9cqi var(--rule)}
+  &[data-letter=minimal] {
+    .wedding-letter {align-items:start;text-align:left}
+    .couple-names-block,.invitation-tagline {margin-inline:0;text-align:left}
+    .ampersand-wrapper {justify-content:start}
+    .ampersand-wrapper::before {display:none}
+    .bride-name {font-style:italic}
+  }
+
+  /* Date enclosures */
+  &[data-calendar=cloister] {
+    .date-suite:not([hidden]) {padding-top:16cqi}
+    .date-suite::before {border-radius:var(--arch);background:var(--wash)}
+  }
+  &:is([data-calendar=ledger],[data-calendar=almanac]) {
+    .date-suite::before {border-inline:0;outline:none;border-block:3px double var(--rule)}
+    .countdown-grid {gap:0;padding-block:4cqi;border-block:var(--fine)}
+    .date-suite .countdown-pill {background:none;box-shadow:none;outline:none;border:0;border-radius:0;min-height:0;padding-block:0}
+    .countdown-pill + .countdown-pill {border-left:var(--fine)}
+  }
+  &[data-calendar=almanac] {
+    .date-suite .paper-seal {order:1;margin:7cqi auto 0}
+    .date-suite .countdown-section {order:-1;margin:2cqi 0 8cqi}
+  }
+  &[data-calendar=garland] {
+    .date-suite::before {border:none;outline:none;background:var(--illustration) center top/100% auto;mask-image:linear-gradient(black,transparent 36%)}
+    .date-suite .countdown-grid {padding-bottom:5cqi}
+    .countdown-pill {border-radius:50%;aspect-ratio:1;min-height:0}
+    .countdown-pill:nth-child(2),.countdown-pill:nth-child(3) {position:relative;top:5cqi}
+  }
+  &:is([data-calendar=medallion],[data-calendar=vigil]) {
+    .date-suite::before {border-radius:44cqi 44cqi 0 0 / 12cqi 12cqi 0 0}
+    .date-suite:not([hidden]) {padding-top:13cqi}
+    .date-suite .countdown-grid {grid-template-columns:1.25fr 1fr;gap:2cqi;width:84%;margin:auto}
+    .date-suite .countdown-pill {border-radius:0;display:flex;flex-direction:row;gap:1.5cqi;min-height:16cqi}
+  }
+  &[data-calendar=vigil] {
+    .date-suite::before {outline:0;border:0;background:radial-gradient(ellipse at center,var(--deck),transparent 70%)}
+    .date-suite .countdown-pill {border:0;border-bottom:var(--fine);box-shadow:none;background:none;outline:0}
+  }
+  &[data-calendar=medallion] .countdown-pill {border-radius:50px}
+
+  /* Venue portraits, postcards and prosceniums */
+  .venue-scene {overflow:clip}
+  &[data-setting=window] .venue-scene {width:76%;aspect-ratio:.82;border-radius:var(--arch)}
+  &[data-setting=keyhole] .venue-scene {width:80%;aspect-ratio:.93;border-radius:50% 50% 20% 20% / 50% 50% 12% 12%;border:5px double var(--stock-trim)}
+  &[data-setting=portrait] {
+    .venue-block:not(.is-empty) {display:flex;flex-direction:column;align-items:center}
+    .venue-block .suite-kicker,.venue-name {order:-1}
+    .venue-scene {width:71%;aspect-ratio:.88;border-radius:50%;margin:5cqi auto 7cqi}
+  }
+  &[data-setting=diptych] .venue-block:not(.is-empty,.section-hidden) {
+    display:grid;grid-template-columns:40% minmax(0,1fr);column-gap:6cqi;padding:17cqi 6cqi 12cqi;text-align:left;
+    .venue-scene {grid-row:1/4;width:100%;height:100%;min-height:60cqi;aspect-ratio:auto;margin:0}
+    .venue-name {font-size:7.3cqi;margin-inline:0}
+    .venue-location,.suite-kicker {margin-inline:0;text-align:left}
+    #openMapBtn {grid-column:1/-1;justify-self:center}
+  }
+  &:is([data-setting=postcard],[data-setting=cinema]) .venue-block {
+    padding:0 0 10cqi;
+    .venue-scene {width:100%;margin:0 auto -7cqi;border-radius:0;outline:none;aspect-ratio:1.35}
+    .suite-kicker {position:relative;width:max-content;max-width:86%;margin:auto;padding:4.5cqi 8cqi;background:var(--wash);border:var(--fine);box-shadow:var(--cast)}
+    .venue-name,.venue-location {width:80%;margin-inline:auto}
+    .venue-name {margin-top:7cqi}
+  }
+  &[data-setting=cinema] .venue-block .venue-scene {aspect-ratio:.85;mask-image:linear-gradient(black 64%,transparent);box-shadow:none}
+  &[data-setting=stage] .venue-block {
+    padding:13cqi 6cqi;
+    .venue-scene {width:100%;aspect-ratio:.98;border-radius:var(--arch);margin-bottom:-13cqi}
+    .suite-kicker {position:relative;width:80%;margin:auto;padding:7cqi 0 3cqi;background:var(--stock-paper);border-top:3px double var(--accent)}
+    .venue-name {position:relative;background:var(--stock-paper);margin:0 auto;padding:2cqi 4cqi;width:80%}
+    .venue-location {background:var(--stock-paper);padding:1cqi 3cqi 6cqi;width:80%;border-bottom:var(--fine)}
+  }
+  &[data-setting=plaque] .venue-block:not(.is-empty) {
+    display:flex;flex-direction:column;align-items:center;
+    .suite-kicker {order:-1;margin-bottom:5cqi}
+    .venue-scene {width:92%;aspect-ratio:1.45;border-radius:12cqi 0;margin-bottom:5cqi}
+    .venue-name {border-block:var(--fine);padding-block:4cqi}
+  }
+
+  /* Printed programmes */
+  &:is([data-programme=branches],[data-programme=menu],[data-programme=procession]) {
+    .timeline-wrapper .timeline-item {display:flex;flex-direction:column;align-items:center;text-align:center;gap:2cqi;padding-bottom:9cqi}
+    .timeline-item .timeline-time {display:flex;flex-direction:column-reverse;align-items:center;gap:2cqi;width:100%;letter-spacing:.16em}
+    .timeline-time .event-art {margin:auto;width:14cqi}
+    .timeline-item .timeline-dot {display:none}
+    .timeline-content {width:90%;text-align:center;text-wrap:balance}
+    .timeline-content h4 {font-size:8cqi}
+    .timeline-content p {font:italic 500 clamp(17px,5.6cqi,25px)/1.28 Letter,serif}
+  }
+  &[data-programme=branches] {
+    .timeline-wrapper .timeline-item {width:83%;padding:5cqi;margin:0 0 7cqi;border:var(--fine);border-radius:16cqi 0;background:var(--wash)}
+    .timeline-wrapper .timeline-item:nth-child(even) {margin-left:auto;border-radius:0 16cqi}
+    .timeline-content h4 {font-size:7.2cqi}
+  }
+  &[data-programme=procession] {
+    .itinerary-section {padding-inline:12cqi}
+    .timeline-wrapper {border-inline:3px double var(--rule)}
+    .timeline-item:not(:last-child)::after {content:"";width:1px;height:10cqi;margin:4cqi auto -7cqi;background:var(--accent)}
+  }
+  &[data-programme=menu] .timeline-item:not(:last-child)::after {content:"";width:30%;border-bottom:var(--fine);margin-top:5cqi}
+  &[data-programme=table] {
+    .timeline-wrapper .timeline-item {grid-template-columns:minmax(0,1fr) 26%;border-top:var(--fine);padding:5cqi 0}
+    .timeline-item .timeline-dot {display:none}
+    .timeline-content {order:-1}
+    .timeline-content h4 {font-style:italic;font-size:7.8cqi}
+    .timeline-time .event-art {width:14cqi}
+  }
+  &:is([data-paper="3"],[data-paper="6"],[data-paper="12"],[data-paper="15"]) .itinerary-section {order:-1}
+  &:is([data-paper="8"],[data-paper="11"],[data-paper="14"],[data-paper="17"]) .wedding-details-sheet > .quote-section {order:-2;padding-top:11cqi}
+
+  /* Correspondence */
+  &[data-response=arch] .reply-note {border-radius:var(--arch);padding-top:14cqi;margin-top:-11cqi}
+  &[data-response=tilted] {
+    .reply-art {width:87%;rotate:-4deg;margin-top:7cqi;box-shadow:var(--cast)}
+    .reply-note {width:84%;margin-left:12%;margin-top:-6cqi}
+  }
+  &[data-response=inset] {
+    .reply-art {width:86%;margin-top:6cqi}
+    .reply-note {width:86%;margin-top:0;outline:none;border-top:0}
+    .attendance {flex-direction:column;align-items:start;width:max-content;margin:auto}
+  }
+  &[data-response=stamp] {
+    .reply-art {width:86%;margin:7cqi auto 0;border:2cqi solid var(--stock-paper);box-shadow:var(--cast)}
+    .reply-note {margin-top:6cqi;outline:0;border-inline:0;background:none;box-shadow:none}
+  }
+  &[data-response=pavilion] .reply-note {width:92%;border:4px double var(--rule);outline:none;border-radius:10cqi 10cqi 0 0}
+
+  /* Scroll reveals run once per design. No hidden resting state. */
+  .content-scrollable > :not(.wedding-letter) .animate-element {transition:none}
+  @media (prefers-reduced-motion:no-preference) {
+    .entered {animation:paper-rise .82s cubic-bezier(.2,.72,.22,1) backwards}
+    .venue-scene.entered,.reply-art.entered {animation-name:print-develop;animation-duration:1.15s}
+    .reply-note.entered {animation-name:lift-note;animation-duration:1s}
+    .countdown-pill.entered:nth-child(2),.venue-location.entered {animation-delay:.08s}
+    .countdown-pill.entered:nth-child(3) {animation-delay:.16s}
+    .countdown-pill.entered:nth-child(4) {animation-delay:.24s}
+    .engraving.entered path,.timeline-item.entered .event-art path {animation:ink-line 1.55s ease-out backwards}
+    &[data-programme=branches] .timeline-item.entered {--drift:-5cqi}
+    &[data-programme=branches] .timeline-item.entered:nth-child(even) {--drift:5cqi}
+    &[data-programme=table] .timeline-item.entered {--drift:4cqi}
+    @supports (animation-timeline:view()) {
+      .venue-scene::before {
+        content:"";position:absolute;inset:-10% 0;background:inherit;
+        animation:scene-glide 1s linear both;animation-timeline:view() !important
+      }
+    }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    .animate-element {transition:none;animation:none;transform:none}
+    .content-scrollable {scroll-behavior:auto}
+  }
+}
+@keyframes paper-rise {from {opacity:0;translate:var(--drift,0) 20px}}
+@keyframes print-develop {from {opacity:.15;scale:.965;translate:0 12px}}
+@keyframes lift-note {from {opacity:.1;translate:0 34px;scale:.98}}
+@keyframes ink-line {from {stroke-dasharray:480;stroke-dashoffset:480} to {stroke-dasharray:480;stroke-dashoffset:0}}
+@keyframes scene-glide {from {translate:0 -7%} to {translate:0 7%}}

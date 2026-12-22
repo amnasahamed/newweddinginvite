@@ -1,0 +1,760 @@
+/*
+ * Invitation page styles chosen in the editor (config.layout).
+ * 'classic' has no rules here: invitations saved before styles existed carry no
+ * layout, render as classic, and look exactly as they always have.
+ */
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) {
+  --inv-accent: var(--color-gold-dark);
+  --inv-accent: color-mix(in srgb, var(--color-gold-dark) 72%, var(--inv-ink));
+  --inv-line: color-mix(in srgb, var(--inv-accent) 28%, transparent);
+}
+.invitation-card-container[data-layout="ivory"] {
+  --inv-paper-top: rgba(252, 248, 240, 0.84);
+  --inv-paper-bottom: rgba(247, 240, 227, 0.95);
+  --inv-ink: #2b2118;
+  --inv-soft: #6b5d4a;
+  --inv-tile: #fffdf8;
+}
+.invitation-card-container[data-layout="blush"] {
+  --inv-paper-top: rgba(253, 242, 241, 0.84);
+  --inv-paper-bottom: rgba(249, 228, 228, 0.95);
+  --inv-ink: #3a1f24;
+  --inv-soft: #7a5a5e;
+  --inv-tile: #fff8f7;
+}
+
+/* Paper over the softly blurred opening photo, with a fine inner frame. */
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .invitation-overlay {
+  background: linear-gradient(180deg, var(--inv-paper-top) 0%, var(--inv-paper-bottom) 60%);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .invitation-overlay::before {
+  content: '';
+  position: absolute;
+  inset: 10px;
+  border: 1px solid var(--inv-line);
+  border-radius: 14px;
+  pointer-events: none;
+  z-index: 1;
+}
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .content-scrollable {
+  position: relative;
+  z-index: 2;
+  padding: 44px 28px 40px;
+  scrollbar-color: var(--inv-line) transparent;
+}
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .content-scrollable::-webkit-scrollbar-track { background: transparent; }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .content-scrollable::-webkit-scrollbar-thumb { background: var(--inv-line); }
+
+/* Type */
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .header-calligraphy {
+  color: var(--inv-accent);
+  text-shadow: none;
+  font-weight: 500;
+}
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .header-divider .line { background: linear-gradient(90deg, transparent, var(--inv-accent), transparent); }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .header-divider .diamond { color: var(--inv-accent); }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .greeting-text { color: var(--inv-soft); }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) :is(.groom-name, .bride-name) {
+  background: var(--inv-name, linear-gradient(180deg, color-mix(in srgb, var(--inv-accent) 82%, #000) 0%, var(--inv-accent) 100%));
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: none;
+}
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .ampersand { color: var(--inv-accent); opacity: 0.85; }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .invitation-tagline { color: var(--inv-soft); }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .gold-separator { background: var(--inv-accent); opacity: 0.5; }
+
+/* Heart-shaped scratch card (the foil is drawn to the same heart in main.js). */
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .scratch-card-wrapper {
+  max-width: 290px;
+  filter: drop-shadow(0 10px 18px rgba(92, 60, 30, 0.22));
+}
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .scratch-card-container {
+  aspect-ratio: 100 / 90;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--inv-tile);
+  backdrop-filter: none;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 90' preserveAspectRatio='none'%3E%3Cpath d='M50 88 C20 66 0 47 0 27 C0 11 12 1 27 1 C38 1 46 7 50 16 C54 7 62 1 73 1 C88 1 100 11 100 27 C100 47 80 66 50 88 Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 90' preserveAspectRatio='none'%3E%3Cpath d='M50 88 C20 66 0 47 0 27 C0 11 12 1 27 1 C38 1 46 7 50 16 C54 7 62 1 73 1 C88 1 100 11 100 27 C100 47 80 66 50 88 Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .scratch-canvas { border-radius: 0; }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .date-time-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100%;
+  padding: 6% 18% 22%;
+}
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .scratch-hint-badge { display: none; }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .date-day { color: var(--inv-accent); }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) :is(.date-month, .date-year) { color: var(--inv-ink); font-size: 0.85rem; }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .date-num { color: var(--inv-accent); }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .date-time { color: var(--inv-soft); }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .quick-reveal-btn { color: var(--inv-accent); }
+
+/* Countdown, venue, schedule, quote */
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .countdown-pill {
+  background: var(--inv-tile);
+  border: 1px solid var(--inv-line);
+  backdrop-filter: none;
+  box-shadow: 0 4px 12px rgba(92, 60, 30, 0.08);
+}
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .countdown-num { color: var(--inv-accent); }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .countdown-unit { color: var(--inv-soft); }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .venue-name { color: var(--inv-ink); }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .venue-location { color: var(--inv-soft); }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .itinerary-section {
+  background: color-mix(in srgb, var(--inv-tile) 80%, transparent);
+  border: 1px solid var(--inv-line);
+  backdrop-filter: none;
+  box-shadow: none;
+}
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .section-title { color: var(--inv-accent); }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .timeline-time { color: var(--inv-accent); }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .timeline-dot { color: var(--inv-accent); text-shadow: none; }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .timeline-content h4 { color: var(--inv-ink); }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .timeline-content p { color: var(--inv-soft); }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .story-quote { color: var(--inv-ink); }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .story-ref { color: var(--inv-soft); }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .dress-code-badge {
+  background: var(--inv-tile);
+  border-color: var(--inv-line);
+  color: var(--inv-ink);
+}
+
+/* Buttons */
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .action-buttons-grid .primary-gold-btn {
+  color: #241a0e;
+  box-shadow: 0 6px 16px rgba(92, 60, 30, 0.18);
+}
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .action-buttons-grid .secondary-glass-btn {
+  background: var(--inv-tile);
+  border: 1px solid var(--inv-line);
+  color: var(--inv-ink);
+  backdrop-filter: none;
+}
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .action-buttons-grid .secondary-glass-btn:hover {
+  border-color: var(--inv-accent);
+  color: var(--inv-accent);
+  background: var(--inv-tile);
+}
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .invitation-footer :is(.text-link-btn, button) { color: var(--inv-accent); }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .invitation-footer { color: var(--inv-soft); }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .invitation-footer a { color: var(--inv-soft); }
+
+/* Editor: page style picker */
+.invite-style-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.invite-style-btn { display: grid; gap: 6px; justify-items: center; padding: 6px; border: 2px solid #e4d8c3; border-radius: 12px; background: #fffdf8; cursor: pointer; font: inherit; color: #2e271e; }
+.invite-style-btn.active { border-color: #8f6317; background: #fbf4e8; }
+.invite-style-btn:focus-visible { outline: 2px solid #8f6317; outline-offset: 2px; }
+.invite-style-preview { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 3 / 4; border-radius: 8px; border: 1px solid #0000001a; }
+.invite-style-preview.ivory { background: linear-gradient(180deg, #fcf8f0, #f1e6d1); }
+.invite-style-preview.blush { background: linear-gradient(180deg, #fdf2f1, #f3d6d6); }
+.invite-style-preview.classic { background: linear-gradient(180deg, #3a3129, #0f0d0b); }
+.invite-style-preview i { width: 46%; aspect-ratio: 100 / 90; background: linear-gradient(135deg, #f5d77f, #b88e28); }
+.invite-style-preview i.heart {
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 90' preserveAspectRatio='none'%3E%3Cpath d='M50 88 C20 66 0 47 0 27 C0 11 12 1 27 1 C38 1 46 7 50 16 C54 7 62 1 73 1 C88 1 100 11 100 27 C100 47 80 66 50 88 Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 90' preserveAspectRatio='none'%3E%3Cpath d='M50 88 C20 66 0 47 0 27 C0 11 12 1 27 1 C38 1 46 7 50 16 C54 7 62 1 73 1 C88 1 100 11 100 27 C100 47 80 66 50 88 Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+.invite-style-preview.classic i { aspect-ratio: 16 / 7; border-radius: 4px; }
+.invite-style-name { font-size: 12px; font-weight: 600; }
+#tabInviteStyle .design-step-hint { margin: 2px 0 12px; color: #6c604f; font-size: 12px; line-height: 1.45; }
+#tabInviteStyle #inviteStyleTitle { font-weight: 600; }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) :is(.attribution-link, .music-credit) { color: var(--inv-soft); opacity: 0.9; }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .attribution-link .sparkle-gold { color: var(--inv-accent); }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .date-main { flex-wrap: wrap; gap: 0 8px; margin: 2px 0; }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .date-num { order: -1; flex-basis: 100%; font-size: 2.8rem; }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .date-time { margin-top: 6px; font-size: 0.62rem; }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .date-time-card { padding: 17% 12% 24%; }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .date-day { font-size: 0.6rem; letter-spacing: 2.5px; margin-bottom: 2px; }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .date-num { font-size: 2.4rem; }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) :is(.date-month, .date-year) { font-size: 0.74rem; letter-spacing: 1.5px; white-space: nowrap; }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .date-main { flex-wrap: wrap; justify-content: center; gap: 0 6px; }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .date-time { font-size: 0.56rem; letter-spacing: 1.5px; margin-top: 4px; }
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .date-time { max-width: 70%; margin-inline: auto; }
+
+/* Editor-only "+ Add …" prompts on the light paper. */
+.invitation-card-container:is([data-layout="ivory"], [data-layout="blush"], [data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .essentials-placeholder {
+  background: var(--inv-tile);
+  border: 1.5px dashed color-mix(in srgb, var(--inv-accent) 55%, transparent);
+  color: var(--inv-accent);
+  box-shadow: 0 4px 12px rgba(92, 60, 30, 0.08);
+  backdrop-filter: none;
+}
+
+/* ---------- Artwork styles: Royal, Midnight Garden, Ivory Garden ---------- */
+.invitation-card-container[data-layout="royal"] {
+  --inv-art: url("/assets/styles/royal.webp");
+  --inv-art-color: #4a0d18;
+  --inv-ink: #f7e8c9;
+  --inv-soft: #dcc49a;
+  --inv-tile: rgba(52, 7, 15, 0.62);
+  --inv-accent: color-mix(in srgb, var(--color-gold) 70%, #fff4d6);
+  --inv-line: color-mix(in srgb, var(--color-gold) 45%, transparent);
+  --inv-name: var(--color-gold-gradient);
+  --inv-pad-top: 30%;
+  --inv-pad-bottom: 30%;
+}
+.invitation-card-container[data-layout="garden"] {
+  --inv-art: url("/assets/styles/garden.webp");
+  --inv-art-color: #0d1424;
+  --inv-ink: #f6efe4;
+  --inv-soft: #c9c0b3;
+  --inv-tile: rgba(10, 16, 32, 0.66);
+  --inv-accent: color-mix(in srgb, var(--color-gold) 70%, #fff4d6);
+  --inv-line: color-mix(in srgb, var(--color-gold) 40%, transparent);
+  --inv-name: var(--color-gold-gradient);
+  --inv-pad-top: 50%;
+  --inv-pad-bottom: 46%;
+}
+.invitation-card-container[data-layout="floral"] {
+  --inv-art: url("/assets/styles/floral.webp");
+  --inv-art-color: #f7f0e3;
+  --inv-ink: #3b2a22;
+  --inv-soft: #75614f;
+  --inv-tile: rgba(255, 252, 246, 0.9);
+  --inv-accent: color-mix(in srgb, var(--color-gold-dark) 72%, #3b2a22);
+  --inv-line: color-mix(in srgb, var(--inv-accent) 30%, transparent);
+  --inv-pad-top: 60%;
+  --inv-pad-bottom: 52%;
+}
+
+/* The artwork is the card; text scrolls over its plain centre and fades out before the ornaments. */
+.invitation-card-container:is([data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .invitation-overlay {
+  background: var(--inv-art) center / cover no-repeat, var(--inv-art-color);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.invitation-card-container:is([data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .invitation-overlay::before { content: none; }
+.invitation-card-container:is([data-layout="royal"], [data-layout="garden"], [data-layout="floral"]) .content-scrollable {
+  padding: var(--inv-pad-top) 13% var(--inv-pad-bottom);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 13%, #000 87%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 13%, #000 87%, transparent 100%);
+}
+.invitation-card-container:is([data-layout="royal"], [data-layout="garden"]) :is(.header-calligraphy, .date-num, .countdown-num, .venue-name) {
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.35);
+}
+.invitation-card-container:is([data-layout="royal"], [data-layout="garden"]) :is(.groom-name, .bride-name) {
+  filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.45));
+}
+.invitation-card-container:is([data-layout="royal"], [data-layout="garden"]) .scratch-card-wrapper { filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.45)); }
+.invitation-card-container:is([data-layout="royal"], [data-layout="garden"]) :is(.countdown-pill, .essentials-placeholder) { box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3); }
+.invitation-card-container[data-layout="floral"] .countdown-pill { box-shadow: 0 4px 12px rgba(120, 80, 60, 0.1); }
+
+/* Picker thumbnails show the real artwork. */
+.invite-style-preview.royal { background: url("/assets/styles/royal-thumb.webp") center / cover, #4a0d18; }
+.invite-style-preview.garden { background: url("/assets/styles/garden-thumb.webp") center / cover, #0d1424; }
+.invite-style-preview.floral { background: url("/assets/styles/floral-thumb.webp") center / cover, #f7f0e3; }
+.invite-style-grid .invite-style-name { text-align: center; line-height: 1.2; }
+
+/* A soft glow behind the text column keeps it readable where the flowers reach in. */
+.invitation-card-container[data-layout="garden"] .invitation-overlay::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 0;
+  border-radius: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 62% 46% at 50% 52%, rgba(11, 17, 32, 0.82) 0%, rgba(11, 17, 32, 0.55) 55%, transparent 100%);
+}
+.invitation-card-container[data-layout="floral"] .invitation-overlay::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 0;
+  border-radius: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 62% 44% at 50% 52%, rgba(250, 245, 236, 0.9) 0%, rgba(250, 245, 236, 0.6) 55%, transparent 100%);
+}
+
+/* Keep the revealed heart visible on the dark artwork: lifted fill plus a fine gold outline. */
+.invitation-card-container:is([data-layout="royal"], [data-layout="garden"]) .scratch-card-wrapper {
+  filter: drop-shadow(0 0 0.6px var(--color-gold)) drop-shadow(0 0 0.6px var(--color-gold)) drop-shadow(0 10px 22px rgba(0, 0, 0, 0.45));
+}
+.invitation-card-container[data-layout="royal"] .scratch-card-container { background: radial-gradient(circle at 50% 38%, #7a1a2c 0%, #4e0d1a 70%); }
+.invitation-card-container[data-layout="garden"] .scratch-card-container { background: radial-gradient(circle at 50% 38%, #1d2a48 0%, #0e1628 70%); }
+.invitation-card-container[data-layout="floral"] .scratch-card-wrapper {
+  filter: drop-shadow(0 0 0.6px var(--inv-accent)) drop-shadow(0 8px 16px rgba(120, 80, 60, 0.2));
+}
+
+/* New, opt-in layout only. Never restyle a stored legacy layout. */
+.invitation-card-container:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) {
+  --cine-paper: #f8efe0;
+  --cine-ink: #2c221c;
+  --cine-warm: color-mix(in srgb, var(--color-gold-light) 26%, #f3e6cc);
+  --cine-line: rgb(255 237 208 / 32%);
+  --cine-panel: rgb(24 19 17 / 91%);
+  --cine-serif: "Cormorant Garamond", Georgia, serif;
+}
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .invitation-overlay {
+  background: rgb(0 0 0 / 20%);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .content-scrollable {
+  padding: clamp(34px, 7%, 60px) clamp(16px, 6%, 38px) 32px;
+  scrollbar-color: var(--cine-warm) transparent;
+}
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .content-scrollable::-webkit-scrollbar-track { background: transparent; }
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .content-scrollable::-webkit-scrollbar-thumb { background: var(--cine-warm); }
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) :is(.invitation-header, .greeting-text, .couple-names-block, .invitation-tagline, .venue-block, .invitation-footer) {
+  color: #fffaf0;
+  text-shadow: 0 1px 2px #120e0b, 0 2px 10px #120e0b, 0 1px 21px #120e0b;
+}
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .invitation-header { margin-bottom: 0; }
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .header-calligraphy {
+  color: #fffaf0;
+  font-family: var(--cine-serif);
+  font-size: clamp(1.3rem, 4cqi, 1.8rem);
+  font-weight: 600;
+  text-shadow: inherit;
+}
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .header-divider { width: 84px; margin: 12px auto 17px; }
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .header-divider .line { background: var(--cine-warm); }
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .header-divider .diamond { color: var(--cine-warm); }
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .greeting-text {
+  max-width: 34ch;
+  font: 600 .66rem/1.6 var(--font-sans);
+  letter-spacing: .15em;
+  margin: 0 0 12px;
+}
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .couple-names-block {
+  position: relative;
+  isolation: isolate;
+  margin: 0 0 14px;
+}
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .couple-names-block::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -16% 0;
+  background: radial-gradient(ellipse closest-side, rgb(21 15 11 / 72%), transparent);
+  pointer-events: none;
+}
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) :is(.groom-name, .bride-name) {
+  background: none;
+  color: #fffaf0;
+  -webkit-text-fill-color: currentColor;
+  filter: none;
+  font-family: var(--cine-serif);
+  font-size: clamp(2.5rem, 15cqi, 5.1rem);
+  font-weight: 500;
+  line-height: .95;
+  letter-spacing: -.045em;
+}
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) :is(.groom-name, .bride-name).name-long {
+  font-size: clamp(1.9rem, 10cqi, 3.65rem);
+  line-height: 1;
+}
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) :is(.groom-name, .bride-name).name-very-long {
+  font-size: clamp(1.42rem, 7cqi, 2.55rem);
+  line-height: 1.12;
+}
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .ampersand-wrapper { margin-block: 7px; }
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .ampersand {
+  color: var(--cine-warm);
+  font: italic 500 1.65rem/1 var(--cine-serif);
+  opacity: 1;
+}
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .invitation-tagline {
+  max-width: 36ch;
+  font: 500 .73rem/1.65 var(--font-sans);
+  letter-spacing: .09em;
+  margin-bottom: 4px;
+  text-wrap: balance;
+}
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .gold-separator {
+  background: var(--cine-warm);
+  width: 36px;
+  min-height: 1px;
+  margin: 19px auto 22px;
+}
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .scratch-card-wrapper { max-width: 300px; margin-bottom: 20px; }
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .scratch-card-container {
+  min-height: 112px;
+  background: var(--cine-paper);
+  border: 1px solid #c7ae85;
+  border-radius: 8px;
+  backdrop-filter: none;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 26%);
+}
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .scratch-canvas { border-radius: 7px; touch-action: none; }
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .scratch-hint-badge { display: none; }
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .date-time-card { padding: 15px 12px; }
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) :is(.date-day, .date-num, .date-month, .date-year, .date-time) { color: var(--cine-ink); }
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .date-main { gap: clamp(5px, 2vw, 12px); }
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .date-num { font: 600 2.65rem/.9 var(--cine-serif); }
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) :is(.date-month, .date-year, .date-day, .date-time) {
+  font: 600 .66rem/1.35 var(--font-sans);
+  letter-spacing: .12em;
+  overflow-wrap: anywhere;
+}
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .quick-reveal-btn {
+  min-height: 44px;
+  padding: 8px 16px;
+  background: var(--cine-panel);
+  border: 1px solid var(--cine-line);
+  border-radius: 5px;
+  color: #fffaf0;
+  opacity: 1;
+}
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .countdown-section { margin-bottom: 22px; }
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .countdown-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  padding-block: 7px;
+  border: 1px solid var(--cine-line);
+  border-radius: 7px;
+  background: var(--cine-panel);
+}
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .countdown-pill {
+  padding: 5px 1px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .countdown-pill + .countdown-pill { border-left: 1px solid var(--cine-line); }
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .countdown-num { color: #fffaf0; font: 600 1.5rem/1 var(--cine-serif); }
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .countdown-unit { color: var(--cine-warm); letter-spacing: .08em; }
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) :is(.venue-block, .itinerary-section, .quote-section) { width: 100%; max-width: 340px; }
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .venue-block {
+  background: var(--cine-panel);
+  border: 1px solid var(--cine-line);
+  border-radius: 7px;
+  padding: 17px 12px;
+  margin-bottom: 22px;
+  overflow-wrap: anywhere;
+  text-shadow: none;
+}
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .venue-name { color: #fffaf0; font: 600 1.65rem/1.05 var(--cine-serif); }
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .venue-location { color: var(--cine-warm); margin-bottom: 0; }
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) :is(.itinerary-section, .quote-section) {
+  border: 1px solid var(--cine-line);
+  border-radius: 7px;
+  background: var(--cine-panel);
+  backdrop-filter: none;
+  box-shadow: none;
+  padding: 17px clamp(12px, 4%, 22px);
+  overflow-wrap: anywhere;
+}
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) :is(.section-title, .timeline-time, .timeline-dot, .story-ref) { color: var(--cine-warm); }
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .timeline-wrapper { gap: 0; }
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .timeline-item { display: grid; grid-template-columns: minmax(0, 4.35rem) auto minmax(0, 1fr); gap: 8px; }
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .timeline-item + .timeline-item { border-top: 1px solid var(--cine-line); margin-top: 9px; padding-top: 9px; }
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .timeline-time { width: auto; letter-spacing: .03em; }
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .timeline-dot { text-shadow: none; }
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) :is(.timeline-content h4, .timeline-content p, .story-quote) { color: #fffaf0; }
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .story-quote { font: italic 600 1.2rem/1.28 var(--cine-serif); opacity: 1; }
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .dress-code-badge {
+  background: var(--cine-panel);
+  border: 1px solid var(--cine-line);
+  color: #fffaf0;
+  backdrop-filter: none;
+}
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .action-buttons-grid { gap: 8px; }
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .action-buttons-grid > :is(button, a) {
+  min-height: 46px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: .69rem;
+  line-height: 1.3;
+  letter-spacing: .035em;
+  box-shadow: none;
+  overflow-wrap: anywhere;
+}
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .action-buttons-grid .primary-gold-btn {
+  grid-column: 1 / -1;
+  background: var(--cine-warm);
+  color: var(--cine-ink);
+}
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) .action-buttons-grid .secondary-glass-btn {
+  flex-direction: row;
+  background: var(--cine-panel);
+  border: 1px solid var(--cine-line);
+  color: #fffaf0;
+  backdrop-filter: none;
+}
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) :is(.invitation-footer .text-link-btn, .attribution-link, .music-credit) { color: #fffaf0; text-shadow: 0 1px 4px #120e0b, 0 1px 9px #120e0b; }
+:is([data-layout="cinematic"], [data-layout="cinematic-heart"]) :is(button, a):focus-visible { outline: 2px solid #fffaf0; outline-offset: 2px; box-shadow: 0 0 0 2px #281e16; }
+@media (prefers-reduced-motion: reduce) {
+  :is([data-layout="cinematic"], [data-layout="cinematic-heart"]) :is(.invitation-overlay, .animate-element, .scratch-canvas) { transition-duration: 0s; transition-delay: 0s; }
+}
+#tabInviteStyle .invite-style-featured {
+  grid-column: 1 / -1;
+  grid-template-columns: 54px minmax(0, 1fr);
+  align-items: center;
+  justify-items: start;
+  gap: 12px;
+  padding: 8px;
+  text-align: left;
+}
+#tabInviteStyle .invite-style-featured .invite-style-preview {
+  aspect-ratio: 1;
+  border-radius: 7px;
+  background: linear-gradient(rgb(0 0 0 / 20%), rgb(0 0 0 / 20%)), radial-gradient(ellipse at 50% 0, #d3a87f, #51352b 65%, #251a19);
+}
+#tabInviteStyle .invite-style-featured .invite-style-preview i {
+  width: 55%;
+  aspect-ratio: 4 / 3;
+  border: 1px solid #f7e7cc;
+  background: linear-gradient(transparent 62%, #f7e7cc 62% 72%, transparent 72%);
+  border-radius: 12px 12px 2px 2px;
+}
+#tabInviteStyle .invite-style-featured-copy { display: grid; gap: 4px; }
+#tabInviteStyle .invite-style-featured-copy .invite-style-name { font-size: 14px; text-align: left; }
+#tabInviteStyle .invite-style-description { color: #594a39; font-size: 12px; line-height: 1.4; }
+
+/* Layout additions are opt-in. Legacy cards keep the same flex children and styles. */
+.wedding-letter, .wedding-details-sheet { display: contents; }
+[data-layout="cinematic-heart"] {
+  --wedding-paper: #faf1e1;
+  --wedding-ink: #392619;
+  --wedding-heading: color-mix(in srgb, #231813 63%, var(--color-gold-dark));
+  --wedding-action: color-mix(in srgb, #291e18 54%, var(--color-gold-dark));
+  --wedding-muted: #674c36;
+  --wedding-gold: #835b2e;
+  --wedding-edge: #b38d536e;
+}
+[data-layout="cinematic-heart"]:has(.invitation-overlay.revealed) .floating-lanterns-container { opacity: 0; }
+[data-layout="cinematic-heart"] .content-scrollable {
+  padding: clamp(22px, 6%, 38px) clamp(18px, 6%, 36px) 34px;
+  scrollbar-width: none;
+}
+[data-layout="cinematic-heart"] .content-scrollable::-webkit-scrollbar { display: none; }
+[data-layout="cinematic-heart"] :is(.wedding-letter, .wedding-details-sheet) {
+  width: 100%;
+  max-width: 350px;
+  flex: 0 0 auto;
+  color: var(--wedding-ink);
+  background:
+    repeating-linear-gradient(117deg, #ad7d3805 0 1px, transparent 1px 5px),
+    linear-gradient(145deg, #fff9eccf, #f8ead5ed 58%, #fffae9ea);
+  border: 1px solid #f4dfb9e6;
+  box-shadow: 0 7px 30px #2a1d1329;
+}
+[data-layout="cinematic-heart"] .wedding-letter {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding: clamp(23px, 6%, 33px) clamp(13px, 5%, 27px) 26px;
+  border-radius: 100% 100% 6px 6px / 39px 39px 6px 6px;
+}
+[data-layout="cinematic-heart"] .wedding-letter::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px solid var(--wedding-edge);
+  border-radius: inherit;
+  pointer-events: none;
+}
+[data-layout="cinematic-heart"] .wedding-letter > * { position: relative; }
+[data-layout="cinematic-heart"] .invitation-header { max-width: 28ch; }
+[data-layout="cinematic-heart"] :is(.header-calligraphy, .greeting-text, .invitation-tagline, .couple-names-block) {
+  color: var(--wedding-ink);
+  text-shadow: none;
+}
+[data-layout="cinematic-heart"] .header-calligraphy {
+  font: italic 600 clamp(1.05rem, 4.6vw, 1.25rem)/1.22 var(--cine-serif);
+  letter-spacing: 0;
+}
+[data-layout="cinematic-heart"] .header-divider {
+  width: 82px;
+  gap: 7px;
+  margin: 10px auto 12px;
+}
+[data-layout="cinematic-heart"] .header-divider .line { background: linear-gradient(90deg, transparent, var(--wedding-gold)); }
+[data-layout="cinematic-heart"] .header-divider .line:last-child { transform: scaleX(-1); }
+[data-layout="cinematic-heart"] .header-divider .diamond { color: var(--wedding-gold); }
+[data-layout="cinematic-heart"] .greeting-text {
+  color: var(--wedding-muted);
+  font: 600 .58rem/1.5 var(--font-sans);
+  letter-spacing: .15em;
+  margin-bottom: 12px;
+}
+[data-layout="cinematic-heart"] .couple-names-block { margin: 0 0 13px; }
+[data-layout="cinematic-heart"] .couple-names-block::before { content: none; }
+[data-layout="cinematic-heart"] :is(.groom-name, .bride-name) {
+  color: var(--wedding-heading, var(--wedding-ink));
+  font-size: clamp(2rem, 16cqi, 4.2rem);
+  line-height: .95;
+  letter-spacing: -.035em;
+}
+[data-layout="cinematic-heart"] :is(.groom-name, .bride-name).name-long { font-size: clamp(1.65rem, 11cqi, 3rem); }
+[data-layout="cinematic-heart"] :is(.groom-name, .bride-name).name-very-long { font-size: clamp(1.2rem, 8.25cqi, 2.4rem); }
+[data-layout="cinematic-heart"] .ampersand-wrapper { margin: 3px 0 4px; }
+[data-layout="cinematic-heart"] .ampersand { color: var(--wedding-gold); font-size: 1.4rem; }
+[data-layout="cinematic-heart"] .invitation-tagline {
+  color: var(--wedding-muted);
+  font: 600 .96rem/1.27 var(--cine-serif);
+  letter-spacing: .015em;
+  text-transform: none;
+  margin: 0;
+  max-width: 35ch;
+}
+[data-layout="cinematic-heart"] .gold-separator { margin-block: 14px; opacity: .8; }
+[data-layout="cinematic-heart"] .scratch-card-wrapper { max-width: min(220px, 73%); margin-bottom: 17px; }
+[data-layout="cinematic-heart"] .scratch-card-container {
+  aspect-ratio: 100 / 90;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 90' preserveAspectRatio='none'%3E%3Cpath transform='translate(3.5 3.15) scale(.93)' d='M50 88 C20 66 0 47 0 27 C0 11 12 1 27 1 C38 1 46 7 50 16 C54 7 62 1 73 1 C88 1 100 11 100 27 C100 47 80 66 50 88 Z' fill='none' stroke='%23bd8d4b' stroke-width='.65'/%3E%3C/svg%3E") center / 100% 100% no-repeat,
+    radial-gradient(ellipse at 48% 33%, #fff9ef, #f3dbaf 96%);
+  box-shadow: none;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 90' preserveAspectRatio='none'%3E%3Cpath d='M50 88 C20 66 0 47 0 27 C0 11 12 1 27 1 C38 1 46 7 50 16 C54 7 62 1 73 1 C88 1 100 11 100 27 C100 47 80 66 50 88 Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 90' preserveAspectRatio='none'%3E%3Cpath d='M50 88 C20 66 0 47 0 27 C0 11 12 1 27 1 C38 1 46 7 50 16 C54 7 62 1 73 1 C88 1 100 11 100 27 C100 47 80 66 50 88 Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+[data-layout="cinematic-heart"] .scratch-card-wrapper { filter: drop-shadow(0 5px 8px #27190d64); }
+[data-layout="cinematic-heart"] .scratch-canvas { border-radius: 0; touch-action: none; }
+[data-layout="cinematic-heart"] .date-time-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100%;
+  padding: 6% 17% 20%;
+}
+[data-layout="cinematic-heart"] .date-main {
+  display: grid;
+  grid-template-columns: repeat(2, max-content);
+  justify-content: center;
+  justify-items: center;
+  gap: 2px 6px;
+  margin-block: 0;
+}
+[data-layout="cinematic-heart"] .date-num { grid-row: 1; grid-column: 1 / -1; color: var(--wedding-gold); font-size: clamp(1.95rem, 10vw, 2.65rem); }
+[data-layout="cinematic-heart"] .date-year:not(:empty)::before { content: "·"; margin-inline-end: 6px; }
+[data-layout="cinematic-heart"] .date-day { margin-bottom: 2px; }
+[data-layout="cinematic-heart"] :is(.date-day, .date-month, .date-year, .date-time) { font-size: .61rem; }
+[data-layout="cinematic-heart"] .date-time { margin-top: 3px; }
+[data-layout="cinematic-heart"] .quick-reveal-btn {
+  background: #fff2dbe8;
+  border: 1px solid #e7c88e;
+  border-radius: 100px;
+  color: var(--wedding-ink);
+  min-height: 44px;
+  margin-top: 0;
+  padding: 8px 15px;
+  letter-spacing: .025em;
+}
+[data-layout="cinematic-heart"] .wedding-details-sheet {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  border-radius: 8px;
+  padding: 9px 18px;
+}
+[data-layout="cinematic-heart"] .wedding-details-sheet:not(:has(> :not(.section-hidden):not([hidden]):not(template):not(.is-empty):not([data-countdown-ended]))) { display: none; }
+[data-layout="cinematic-heart"] .wedding-details-sheet > :is(.countdown-section, .venue-block, .itinerary-section, .quote-section, .dress-code-badge, .action-buttons-grid) {
+  background: none;
+  color: var(--wedding-ink);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 13px 0;
+  margin: 0;
+  width: 100%;
+  max-width: none;
+}
+[data-layout="cinematic-heart"] .wedding-details-sheet > :is(.venue-block, .itinerary-section, .quote-section) { border-top: 1px solid var(--wedding-edge); }
+[data-layout="cinematic-heart"] .countdown-section[data-countdown-ended] { display: none; }
+[data-layout="cinematic-heart"] .countdown-grid { background: transparent; border: 0; padding: 0; }
+[data-layout="cinematic-heart"] .countdown-pill + .countdown-pill { border-color: var(--wedding-edge); }
+[data-layout="cinematic-heart"] :is(.countdown-num, .venue-name, .story-quote, .timeline-content h4, .timeline-content p) { color: var(--wedding-ink); }
+[data-layout="cinematic-heart"] :is(.venue-name, .section-title) { color: var(--wedding-heading, var(--wedding-ink)); }
+[data-layout="cinematic-heart"] :is(.countdown-unit, .venue-location, .section-title, .timeline-time, .timeline-dot, .story-ref) { color: var(--wedding-muted); }
+[data-layout="cinematic-heart"] .timeline-item + .timeline-item { border-color: var(--wedding-edge); }
+[data-layout="cinematic-heart"] .quote-section .story-quote { font-size: 1.1rem; }
+[data-layout="cinematic-heart"] .dress-code-badge:not(:has(#displayDressCode:not(:empty))) { display: none; }
+[data-layout="cinematic-heart"] .action-buttons-grid { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
+[data-layout="cinematic-heart"] .action-buttons-grid .primary-gold-btn { background: #62401f; background: var(--wedding-action, #62401f); color: #ffefd4; }
+[data-layout="cinematic-heart"] .action-buttons-grid .secondary-glass-btn { background: #fff6e7; color: var(--wedding-ink); border-color: var(--wedding-edge); }
+/* Keep retired options available when editing a purchase, or while a draft still uses one. */
+body:not(.editing-paid) #tabInviteStyle [data-retired-style]:not(.active) { display: none; }
+body:not(.editing-paid) #tabInviteStyle [data-retired-style].active { grid-column: 1 / -1; justify-self: start; width: min(108px, 100%); }
+#tabInviteStyle .invite-style-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#tabInviteStyle .invite-style-featured .cinematic-original { background: linear-gradient(145deg, #a39073, #473226); }
+#tabInviteStyle [data-layout="cinematic-heart"] .invite-style-preview i {
+  border: 0;
+  border-radius: 0;
+  aspect-ratio: 100 / 90;
+  width: 63%;
+  background: linear-gradient(141deg, #bc8738 8%, #ffe6a3 38%, #ca9e5c 70%, #875d2d);
+  clip-path: path("M 16 28 C 10 22 1 17 1 9 C 1 0 12 -1 16 6 C 22 -2 32 0 32 9 C 32 17 23 23 16 28 Z");
+}
+
+/* The opening and the printed details share one quiet, high-contrast palette. */
+#skipOpening:not([hidden]) {
+  position:absolute; right:14px; bottom:20px; z-index:55; min-height:44px;
+  padding:0 17px; border:1px solid #ffeac588; border-radius:24px;
+  color:#fffbef; background:#1a1410d9; font:500 13px var(--font-sans); cursor:pointer;
+}
+#revealCategoryFilter [hidden], #invitationContainer .countdown-section[data-countdown-ended] {display:none}
+#invitationContainer[data-layout="cinematic"] {
+  --cine-warm:#f6d9a8;
+  --cine-line:#eed4a752;
+  --cine-panel:#201b18ed;
+}
+[data-layout="cinematic"] .invitation-overlay {
+  background:linear-gradient(180deg,#160e075e,#150e0a8a 54%,#150e0ab5);
+}
+[data-layout="cinematic"] .wedding-letter {
+  display:block; position:relative; flex:none; margin:0 auto; width:100%; max-width:390px;
+  padding:24px 13px 26px; border:1px solid #ffe3b48c; border-radius:130px 130px 8px 8px;
+  background:linear-gradient(#261e19ad,#21181290); text-align:center;
+}
+[data-layout="cinematic"] .vellum-monogram:not(.vellum-empty) {
+  position:relative; display:grid; place-items:center; width:84px; height:60px;
+  color:var(--cine-warm); margin:0 auto 12px; font:italic 500 23px var(--cine-serif);
+}
+[data-layout="cinematic"] .vellum-monogram svg {position:absolute;inset:0;width:100%}
+[data-layout="cinematic"] .header-calligraphy {
+  font:italic 500 clamp(17px,5.5cqi,23px)/1.2 var(--cine-serif); letter-spacing:0; text-transform:none; text-wrap:balance;
+}
+[data-layout="cinematic"] .header-divider {margin:9px auto 13px}
+[data-layout="cinematic"] .greeting-text {font:600 10px/1.55 var(--font-sans); letter-spacing:.16em;color:var(--cine-warm);margin-bottom:14px}
+[data-layout="cinematic"] .couple-names-block::before {background:none}
+[data-layout="cinematic"] :is(.groom-name,.bride-name) {overflow-wrap:anywhere;letter-spacing:-.025em;line-height:1.04}
+[data-layout="cinematic"] .ampersand-wrapper {margin:4px 0}
+[data-layout="cinematic"] .invitation-tagline {
+  margin:16px auto 0; font:italic 500 clamp(17px,5cqi,22px)/1.28 var(--cine-serif);
+  text-transform:none; letter-spacing:0; text-wrap:balance; max-width:26ch;
+}
+[data-layout="cinematic"] .wedding-details-sheet {
+  display:flex; flex-direction:column; align-items:center; width:100%; max-width:390px;
+  margin:0 auto 18px; padding:6px 14px 18px; background:var(--cine-panel); flex:none;
+  border:1px solid var(--cine-line); border-radius:9px;
+}
+[data-layout="cinematic"] .wedding-details-sheet > :is(.countdown-section,.venue-block,.itinerary-section,.quote-section,.action-buttons-grid) {
+  width:100%; margin:0; padding:18px 0; background:none; border:0; border-radius:0; box-shadow:none;
+}
+[data-layout="cinematic"] .wedding-details-sheet > :is(.venue-block,.itinerary-section,.quote-section) {border-top:1px solid var(--cine-line)}
+[data-layout="cinematic"] .wedding-details-sheet .countdown-grid {background:none;border:none;padding:0}
+[data-layout="cinematic"] .timeline-content h4 {font:600 18px/1.14 var(--cine-serif);text-transform:none;letter-spacing:0}
+[data-layout="cinematic"] .timeline-content p {font:400 13px/1.45 var(--font-sans);opacity:.85}
+[data-layout="cinematic"] .timeline-item {grid-template-columns:60px 6px 1fr}
+[data-layout="cinematic"] .timeline-time {font-size:11px}
+[data-layout="cinematic"] .quick-reveal-btn {border-radius:30px}
+[data-layout="cinematic"] .wedding-details-sheet:not(:has(> :not(.section-hidden):not([hidden]):not(template):not(.is-empty):not([data-countdown-ended]))) {display:none}
+
+/* Stationery typography stays inside the painted border on narrow phones. */
+#invitationContainer:is([data-layout="floral"],[data-layout="garden"],[data-layout="royal"]) :is(.groom-name,.bride-name) {
+  font:500 clamp(34px,13cqi,66px)/1.06 "Cormorant Garamond",Georgia,serif;
+  text-transform:none;letter-spacing:-.02em;overflow-wrap:anywhere;text-wrap:balance;
+}
+#invitationContainer:is([data-layout="floral"],[data-layout="garden"],[data-layout="royal"]) :is(.name-long,.name-very-long) {
+  font-size:clamp(23px,7.4cqi,38px);
+}
+#invitationContainer:is([data-layout="floral"],[data-layout="garden"],[data-layout="royal"]) .invitation-tagline {
+  font:italic 500 clamp(17px,5cqi,23px)/1.3 "Cormorant Garamond",Georgia,serif;
+  text-transform:none;letter-spacing:0;text-wrap:balance;
+}

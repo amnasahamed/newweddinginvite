@@ -1,0 +1,61 @@
+{
+  "name": "cinematic-wedding-invitation",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "main": "electron-main.js",
+  "scripts": {
+    "dev": "vite --host --port 3000",
+    "build": "vite build",
+    "test:security": "node --test tests/security-hardening.test.mjs",
+    "preview": "vite preview",
+    "cf:dev": "npm run build && wrangler dev",
+    "cf:types": "wrangler types",
+    "cf:deploy": "npm run build && wrangler deploy",
+    "db:local": "wrangler d1 migrations apply invitestory --local",
+    "db:remote": "wrangler d1 migrations apply invitestory --remote",
+    "electron:start": "electron .",
+    "app:dev": "concurrently \"npm run dev\" \"wait-on http://localhost:3000 && NODE_ENV=development electron .\"",
+    "app:dist": "npm run build && electron .",
+    "package:mac": "npm run build && electron-builder --mac dir",
+    "test": "node --test tests/*.test.mjs",
+    "local": "npm run db:local && npm run build && wrangler dev --local --ip 127.0.0.1 --port 8787"
+  },
+  "build": {
+    "appId": "com.invitestory.studio",
+    "productName": "InviteStory Studio",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron-main.js",
+      "package.json"
+    ],
+    "mac": {
+      "target": "dir",
+      "category": "public.app-category.graphics-design"
+    }
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.2.0",
+    "@vitejs/plugin-react": "^6.1.1",
+    "concurrently": "^10.0.4",
+    "electron": "^43.3.0",
+    "electron-builder": "^26.15.3",
+    "vite": "^8.2.2",
+    "wait-on": "^9.1.0",
+    "wrangler": "^4.0.0"
+  },
+  "dependencies": {
+    "@tailwindcss/vite": "^4.3.3",
+    "clsx": "^2.1.1",
+    "framer-motion": "^13.4.0",
+    "lucide-react": "^1.47.0",
+    "posthog-js": "^1.435.5",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "tailwind-merge": "^3.7.0",
+    "tailwindcss": "^4.3.3"
+  }
+}

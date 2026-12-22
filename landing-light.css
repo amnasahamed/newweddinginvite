@@ -1,0 +1,178 @@
+/*
+ * Light landing page: warm ivory and gold instead of near-black.
+ * Scoped to the builder landing (including the personalised preview) so the editor,
+ * checkout and the guest-facing invitation keep their existing styling.
+ */
+body.builder-landing:not(.client-mode):not(.studio-open) {
+  --landing-bg: #faf5ec;
+  --landing-surface: #fffdf8;
+  --landing-ink: #2e271e;
+  --landing-muted: #6c604f;
+  --landing-soft: #8a7d69;
+  --landing-gold: #96701f;
+  --landing-line: #e4d8c3;
+  --landing-line-strong: #d3c19c;
+  background: var(--landing-bg);
+  color: var(--landing-ink);
+}
+html:has(body.builder-landing:not(.client-mode):not(.studio-open)) { background: #faf5ec; }
+
+body.builder-landing:not(.client-mode):not(.studio-open) .ambient-backdrop {
+  background: radial-gradient(ellipse at 50% 0%, #fffaf2 0%, #faf5ec 70%);
+  opacity: 1;
+}
+body.builder-landing:not(.client-mode):not(.studio-open) .ambient-backdrop::after {
+  background: radial-gradient(circle at 50% 45%, rgba(214, 170, 92, .16) 0%, transparent 60%);
+}
+
+/* Header */
+body.builder-landing:not(.client-mode):not(.studio-open) .brand-tag {
+  background: rgba(255, 253, 248, .85);
+  border-color: var(--landing-line-strong);
+  color: var(--landing-gold);
+}
+body.builder-landing:not(.client-mode):not(.studio-open) .glass-pill-btn {
+  background: rgba(255, 253, 248, .85);
+  border-color: var(--landing-line-strong);
+  color: var(--landing-ink);
+  box-shadow: 0 4px 14px rgba(120, 92, 40, .1);
+}
+body.builder-landing:not(.client-mode):not(.studio-open) .glass-pill-btn:hover {
+  background: #fff6e2;
+  border-color: var(--landing-gold);
+  color: var(--landing-ink);
+}
+body.builder-landing:not(.client-mode):not(.studio-open) .glass-pill-btn.gold-accent {
+  background: #dfc17d;
+  border-color: #c9a75a;
+  color: #292114;
+}
+body.builder-landing:not(.client-mode):not(.studio-open) .glass-pill-btn.gold-accent:hover { background: #ebce8c; }
+body.builder-landing:not(.client-mode):not(.studio-open) #openStudioBtn {
+  background: var(--landing-surface);
+  border-color: var(--landing-line-strong);
+  color: var(--landing-ink);
+  box-shadow: 0 4px 14px rgba(120, 92, 40, .1);
+}
+body.builder-landing:not(.client-mode):not(.studio-open) #openStudioBtn:hover { background: #fff6e2; border-color: var(--landing-gold); }
+
+/* Intro and design switcher */
+body.builder-landing:not(.client-mode):not(.studio-open) .creation-intro,
+body.builder-landing:not(.client-mode):not(.studio-open) .included-value { color: var(--landing-ink); }
+body.builder-landing:not(.client-mode):not(.studio-open) .creation-intro p,
+body.builder-landing:not(.client-mode):not(.studio-open) .included-value p { color: var(--landing-muted); }
+body.builder-landing:not(.client-mode):not(.studio-open) .creation-intro #landingIntroHint strong { color: var(--landing-ink); }
+body.builder-landing:not(.client-mode):not(.studio-open) .creation-intro .text-link-btn,
+body.builder-landing:not(.client-mode):not(.studio-open) .creation-intro #browseDesignsBtn { color: var(--landing-gold); }
+body.builder-landing:not(.client-mode):not(.studio-open) .creation-eyebrow { color: var(--landing-gold) !important; }
+body.builder-landing:not(.client-mode):not(.studio-open) .design-switcher-card {
+  border-color: var(--landing-line);
+  background: #efe5d3;
+  box-shadow: 0 2px 8px rgba(120, 92, 40, .12);
+}
+body.builder-landing:not(.client-mode):not(.studio-open) .design-switcher-card[aria-pressed=true] {
+  border-color: var(--landing-gold);
+  box-shadow: 0 0 0 2px rgba(150, 112, 31, .25), 0 4px 12px rgba(120, 92, 40, .18);
+}
+body.builder-landing:not(.client-mode):not(.studio-open) .creation-intro .design-switcher .design-switcher-all {
+  border-color: var(--landing-line-strong);
+  background: var(--landing-surface);
+  color: var(--landing-gold);
+}
+body.builder-landing.has-design-switcher:not(.client-mode):not(.studio-open):not(.personal-preview) .design-step-btn:not([hidden]) {
+  border-color: var(--landing-line-strong);
+  background: var(--landing-surface);
+  color: var(--landing-ink);
+  box-shadow: 0 3px 10px rgba(120, 92, 40, .12);
+}
+body.builder-landing.has-design-switcher:not(.client-mode):not(.studio-open):not(.personal-preview) .design-step-btn:not([hidden]):hover { background: #fff6e2; }
+body.builder-landing:not(.client-mode):not(.studio-open) .design-switcher-card:focus-visible,
+body.builder-landing:not(.client-mode):not(.studio-open) .design-step-btn:focus-visible { outline-color: var(--landing-gold); }
+
+/* The invitation card gets a soft warm shadow instead of a black glow. */
+body.builder-landing:not(.client-mode):not(.studio-open) .invitation-card-container {
+  box-shadow: 0 18px 40px rgba(92, 66, 24, .22), 0 0 0 1px rgba(150, 112, 31, .12);
+}
+
+/* What's included */
+body.builder-landing:not(.client-mode):not(.studio-open) .included-value h2,
+body.builder-landing:not(.client-mode):not(.studio-open) .included-feature-grid strong,
+body.builder-landing:not(.client-mode):not(.studio-open) .home-faq h3,
+body.builder-landing:not(.client-mode):not(.studio-open) .home-support h3 { color: var(--landing-ink); }
+body.builder-landing:not(.client-mode):not(.studio-open) .included-value-heading,
+body.builder-landing:not(.client-mode):not(.studio-open) .included-service-strip,
+body.builder-landing:not(.client-mode):not(.studio-open) .included-service-strip span + span { border-color: var(--landing-line); }
+body.builder-landing:not(.client-mode):not(.studio-open) .included-feature-grid small,
+body.builder-landing:not(.client-mode):not(.studio-open) .included-service-strip { color: var(--landing-muted); }
+body.builder-landing:not(.client-mode):not(.studio-open) .included-service-strip strong { color: var(--landing-gold); }
+body.builder-landing:not(.client-mode):not(.studio-open) .included-feature-grid li > span { color: var(--landing-gold); }
+body.builder-landing:not(.client-mode):not(.studio-open) .included-value-action p { color: var(--landing-soft); }
+
+/* FAQ */
+body.builder-landing:not(.client-mode):not(.studio-open) .home-faq-list,
+body.builder-landing:not(.client-mode):not(.studio-open) .home-faq-list details { border-color: var(--landing-line); }
+body.builder-landing:not(.client-mode):not(.studio-open) .home-faq-list summary { color: var(--landing-ink); }
+body.builder-landing:not(.client-mode):not(.studio-open) .home-faq-list summary::after { color: var(--landing-gold); }
+body.builder-landing:not(.client-mode):not(.studio-open) .home-faq-list details > p { color: var(--landing-muted); }
+
+/* Managed service card */
+body.builder-landing:not(.client-mode):not(.studio-open) .home-support {
+  border-color: var(--landing-line);
+  background: var(--landing-surface);
+  box-shadow: 0 10px 30px rgba(120, 92, 40, .08);
+}
+body.builder-landing:not(.client-mode):not(.studio-open) .home-support > p:not(.creation-eyebrow) { color: var(--landing-muted); }
+body.builder-landing:not(.client-mode):not(.studio-open) .home-support-actions a {
+  border-color: var(--landing-line);
+  background: var(--landing-bg);
+  color: var(--landing-soft);
+}
+body.builder-landing:not(.client-mode):not(.studio-open) .home-support-actions a:first-child { border-color: var(--landing-line-strong); background: #f8efdc; }
+body.builder-landing:not(.client-mode):not(.studio-open) .home-support-actions a:hover { border-color: var(--landing-gold); background: #fff6e2; }
+body.builder-landing:not(.client-mode):not(.studio-open) .home-support-actions strong { color: var(--landing-ink); }
+body.builder-landing:not(.client-mode):not(.studio-open) .home-support-links a { color: var(--landing-gold); }
+body.builder-landing:not(.client-mode):not(.studio-open) .home-support-links a:last-child { color: var(--landing-muted); }
+body.builder-landing:not(.client-mode):not(.studio-open) .home-support-links [data-managed-service] { color: var(--landing-gold); }
+
+/* Privacy note and payment badges */
+body.builder-landing:not(.client-mode):not(.studio-open) .landing-analytics { color: var(--landing-muted); }
+body.builder-landing:not(.client-mode):not(.studio-open) .home-payment-trust > span { color: var(--landing-soft); }
+body.builder-landing:not(.client-mode):not(.studio-open) .home-payment-trust strong {
+  border-color: var(--landing-line-strong);
+  background: var(--landing-surface);
+  color: var(--landing-ink);
+}
+body.builder-landing:not(.client-mode):not(.studio-open) .home-payment-trust small { color: var(--landing-soft); }
+
+/* Sticky call to action */
+body.builder-landing:not(.client-mode):not(.studio-open) .landing-cta-btn {
+  border-color: #c9a75a;
+  box-shadow: 0 6px 20px rgba(92, 66, 24, .22);
+}
+body.builder-landing:not(.client-mode):not(.studio-open) .landing-cta-btn:hover { box-shadow: 0 8px 24px rgba(92, 66, 24, .28); }
+body.builder-landing:not(.client-mode):not(.studio-open) .landing-cta-btn:focus-visible,
+body.builder-landing:not(.client-mode):not(.studio-open) .purchased-help-link:focus-visible { outline-color: var(--landing-gold); }
+body.builder-landing:not(.client-mode):not(.studio-open) .purchased-help-link {
+  background: transparent;
+  color: var(--landing-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+body.builder-landing:not(.client-mode):not(.studio-open) .brand-tag { box-shadow: 0 3px 10px rgba(120, 92, 40, .08); }
+body.builder-landing:not(.client-mode):not(.studio-open) .brand-tag .sparkle { color: var(--landing-gold); text-shadow: none; }
+body.builder-landing:not(.client-mode):not(.studio-open) dialog::backdrop { background: rgba(70, 52, 24, .42); backdrop-filter: blur(3px); }
+
+/* Editor: the panel is already light; give the page behind it the same ivory backdrop. */
+body.builder-landing.studio-open:not(.client-mode) { background: #faf5ec; }
+html:has(body.builder-landing.studio-open:not(.client-mode)) { background: #faf5ec; }
+body.builder-landing.studio-open:not(.client-mode) .ambient-backdrop {
+  background: radial-gradient(ellipse at 50% 0%, #fffaf2 0%, #faf5ec 70%);
+  opacity: 1;
+}
+body.builder-landing.studio-open:not(.client-mode) .ambient-backdrop::after {
+  background: radial-gradient(circle at 50% 45%, rgba(214, 170, 92, .16) 0%, transparent 60%);
+}
+body.builder-landing.studio-open:not(.client-mode) .invitation-card-container {
+  box-shadow: 0 18px 40px rgba(92, 66, 24, .22), 0 0 0 1px rgba(150, 112, 31, .12);
+}
+body.builder-landing.studio-open:not(.client-mode) dialog::backdrop { background: rgba(70, 52, 24, .42); backdrop-filter: blur(3px); }

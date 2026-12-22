@@ -1,0 +1,33 @@
+RAZORPAY_KEY_ID=rzp_test_replace_me
+RAZORPAY_KEY_SECRET=replace_me
+RAZORPAY_WEBHOOK_SECRET=replace_me
+ADMIN_PASSWORD=replace_me_admin_password
+
+# Use separate sandbox credentials locally, never the exposed live secret.
+PAYPAL_ENVIRONMENT=sandbox
+PAYPAL_CLIENT_ID=
+PAYPAL_CLIENT_SECRET=
+PAYPAL_WEBHOOK_ID=
+PAYPAL_RETURN_ORIGIN=http://localhost:8787
+
+# Optional autofill and anonymous conversion events. Secrets stay on the Worker.
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-3.5-flash-lite
+GEMINI_DAILY_LIMIT=200
+POSTHOG_PROJECT_TOKEN=
+POSTHOG_HOST=https://us.i.posthog.com
+
+# Disabled by default; do not enable before AMPLITUDE_SETUP.md activation review.
+# Use this project's ingestion API key, never its server/read API secret.
+AMPLITUDE_ENABLED=false
+AMPLITUDE_SERVER_EVENTS_READY=false
+AMPLITUDE_PRIVACY_READY=false
+AMPLITUDE_REGION=US
+AMPLITUDE_API_KEY=
+
+# Optional "Sign in with Google" for customers, partners and admin. Public OAuth client ID, not a secret.
+# Add http://localhost:8787 (and :3000 for vite) to the client's Authorized JavaScript origins for local testing.
+GOOGLE_CLIENT_ID=
+
+# Partner manager portal (/manager). Set ADMIN_EMAIL and MANAGER_EMAIL in .dev.vars to test sign-in locally.
+MANAGER_EMAIL=
