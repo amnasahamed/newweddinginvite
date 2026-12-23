@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 740" fill="none" stroke="#a36469" stroke-width="1.15" stroke-linecap="round">
+<defs>
+<g id="leaf">
+<path d="M0 0Q-28-30 4-93Q29-42 0 0ZM0 0Q6-34 4-93M2-24L-7-45M3-35L13-59M4-56L0-71M1-15L9-32"/>
+</g>
+<g id="petal">
+<path d="M0 0C-9-13-40-40-26-57Q-23-63-16-60Q-7-72 2-66Q12-68 17-59Q39-52 0 0ZM-3-6Q-22-39-19-54M0-6Q-10-34-6-60M2-9Q11-33 12-54M0-4Q1-24 0-38M-9-15L-24-43"/>
+</g>
+<g id="bloom">
+<use href="#petal" transform="rotate(0) scale(0.84) translate(0 -6)"/><use href="#petal" transform="rotate(40) scale(0.9199999999999999) translate(0 -6)"/><use href="#petal" transform="rotate(80) scale(1) translate(0 -6)"/><use href="#petal" transform="rotate(120) scale(0.84) translate(0 -6)"/><use href="#petal" transform="rotate(160) scale(0.9199999999999999) translate(0 -6)"/><use href="#petal" transform="rotate(200) scale(1) translate(0 -6)"/><use href="#petal" transform="rotate(240) scale(0.84) translate(0 -6)"/><use href="#petal" transform="rotate(280) scale(0.9199999999999999) translate(0 -6)"/><use href="#petal" transform="rotate(320) scale(1) translate(0 -6)"/>
+<circle r="10" fill="#ecd3c9"/>
+<path transform="rotate(0)" d="M0 4v10m0 0a1.2 1.2 0 1 1 1 1"/><path transform="rotate(22.5)" d="M0 4v11m0 0a1.2 1.2 0 1 1 1 1"/><path transform="rotate(45)" d="M0 4v12m0 0a1.2 1.2 0 1 1 1 1"/><path transform="rotate(67.5)" d="M0 4v10m0 0a1.2 1.2 0 1 1 1 1"/><path transform="rotate(90)" d="M0 4v11m0 0a1.2 1.2 0 1 1 1 1"/><path transform="rotate(112.5)" d="M0 4v12m0 0a1.2 1.2 0 1 1 1 1"/><path transform="rotate(135)" d="M0 4v10m0 0a1.2 1.2 0 1 1 1 1"/><path transform="rotate(157.5)" d="M0 4v11m0 0a1.2 1.2 0 1 1 1 1"/><path transform="rotate(180)" d="M0 4v12m0 0a1.2 1.2 0 1 1 1 1"/><path transform="rotate(202.5)" d="M0 4v10m0 0a1.2 1.2 0 1 1 1 1"/><path transform="rotate(225)" d="M0 4v11m0 0a1.2 1.2 0 1 1 1 1"/><path transform="rotate(247.5)" d="M0 4v12m0 0a1.2 1.2 0 1 1 1 1"/><path transform="rotate(270)" d="M0 4v10m0 0a1.2 1.2 0 1 1 1 1"/><path transform="rotate(292.5)" d="M0 4v11m0 0a1.2 1.2 0 1 1 1 1"/><path transform="rotate(315)" d="M0 4v12m0 0a1.2 1.2 0 1 1 1 1"/><path transform="rotate(337.5)" d="M0 4v10m0 0a1.2 1.2 0 1 1 1 1"/>
+</g>
+<g id="stem">
+<path d="M173 635Q46 504 97 294M173 635Q70 545 19 414M82 496Q106 465 111 401M108 562Q94 540 91 475M85 363Q72 322 36 290"/>
+<use href="#leaf" transform="translate(78 524) rotate(-50) scale(.85)"/>
+<use href="#leaf" transform="translate(78 473) rotate(-18) scale(.72)"/>
+<use href="#leaf" transform="translate(113 580) rotate(-61)"/>
+<use href="#leaf" transform="translate(89 426) rotate(19) scale(.8)"/>
+<use href="#leaf" transform="translate(91 555) rotate(14)"/>
+<use href="#leaf" transform="translate(159 626) rotate(-72) scale(1.25)"/>
+<use href="#leaf" transform="translate(85 370) rotate(-37) scale(.63)"/>
+<use href="#bloom" transform="translate(96 243) rotate(16) scale(.95 .84)"/>
+<use href="#bloom" transform="translate(33 397) rotate(-28) scale(.52 .42)"/>
+<use href="#leaf" transform="translate(37 291) rotate(-28) scale(.5 .31)"/>
+</g>
+</defs>
+<use href="#stem" transform="translate(0 55) scale(.95)"/>
+<use href="#stem" transform="translate(660 -89) scale(-1.04 1.08)"/>
+</svg>

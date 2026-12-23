@@ -1633,7 +1633,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   let personalized = false;
   function refreshLandingCopy() {
     if (!isStudioHost || bootstrappedInvitation) return;
-    document.querySelector('.creation-intro h1').textContent = personalized ? 'Preview your invitation' : 'Preview this design';
+    document.querySelector('.creation-intro h1').innerHTML = personalized ? 'Your <em>invitation.</em>' : 'Invitations <em>in motion.</em>';
     document.getElementById('samplePreviewLabel').hidden = personalized;
     document.querySelector('#openStudioBtn span:last-child').textContent = personalized ? 'Edit invitation' : 'Create invitation';
     document.querySelector('.cta-title').textContent = personalized ? 'Continue editing →' : 'Create invitation →';
@@ -1868,6 +1868,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     trackAnalyticsEvent('design_gallery_viewed', { gallery_type: collectionOnly ? 'ad_collection' : 'all' });
     recordCurrentAmplitudeExposure();
   }
+  document.getElementById('collectionLink')?.addEventListener('click', () => openDesignGallery(false));
   document.getElementById('browseDesignsBtn')?.addEventListener('click', () => openDesignGallery(Boolean(designEntry.collection.length)));
   document.getElementById('showEveryDesignBtn')?.addEventListener('click', () => openDesignGallery(false));
   document.getElementById('closeDesignGallery')?.addEventListener('click', () => designGallery.close());
@@ -1878,7 +1879,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     chooseLandingDesign(button.dataset.design, 'gallery');
     designGallery.close();
     if (personalized) scheduleCloudSave();
-    document.querySelector('.invitation-wrapper').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    document.querySelector('.invitation-wrapper').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   });
 
   const designSwitcher = document.getElementById('designSwitcher');
