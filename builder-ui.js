@@ -1,3 +1,4 @@
+import { turnPanel } from './studio-motion.js';
 import { setupScrollHint } from './studio-tools.js';
 import { moveTabIndicator, revealSelection, setupWritingHints } from './interaction-feedback.js';
 import { validEventDate } from './invitation-import.js';
@@ -144,6 +145,7 @@ export function setupBuilderUI({ activateEditor, getMusicLabel, onViewChange = (
     const aliases = { design: 'look', extras: 'story' };
     const view = aliases[rawView] || rawView;
     if (!['start', 'details', 'look', 'story', 'support'].includes(view)) return;
+    const changed = currentView !== view;
     const previous = root.querySelector('[data-builder-view][aria-current]');
     scrollPositions.set(currentView, scroller.scrollTop);
     currentView = view;
@@ -171,6 +173,7 @@ export function setupBuilderUI({ activateEditor, getMusicLabel, onViewChange = (
     if (focus && !heading.hidden) heading.focus({ preventScroll: true });
     moveTabIndicator(previous, root.querySelector('[data-builder-view][aria-current]'));
     if (view === 'look') revealSelection(document.getElementById('doorOptionsGrid'));
+    if (changed) turnPanel(document.getElementById('tabDetails'));
     onViewChange();
   }
 
@@ -209,6 +212,7 @@ export function setupBuilderUI({ activateEditor, getMusicLabel, onViewChange = (
 
   return {
     select,
+    focusDetail,
     refresh,
     validate() {
       validationStarted = true;

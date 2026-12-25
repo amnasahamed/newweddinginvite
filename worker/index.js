@@ -1,3 +1,4 @@
+import { PHOTO_CHARS, validVenuePhoto } from '../venue-photo.js';
 import { eventIconKey } from '../event-icons.js';
 import { guestNotes } from '../guest-notes.js';
 import { savedLayout, savedReplyStyle } from '../invitation-layout.js';
@@ -15,7 +16,7 @@ import { PUBLISHING_TERMS_VERSION, calendarDeadline, editingDeadline, extensionP
 const JSON_HEADERS = { 'content-type': 'application/json; charset=utf-8' };
 const MAX_AUDIO_BYTES = 4 * 1024 * 1024;
 const MAX_SHARE_IMAGE_BYTES = 3 * 1024 * 1024;
-const MAX_CONFIG_BYTES = 48 * 1024;
+const MAX_CONFIG_BYTES = 48 * 1024 + PHOTO_CHARS;
 const MAX_ITINERARY_EVENTS = 25;
 const MAX_DOOR_POSTER_BYTES = 6 * 1024 * 1024;
 const MAX_DOOR_THUMB_BYTES = 256 * 1024;
@@ -375,7 +376,9 @@ async function importInvitation(request, env, ctx) {
   if (Number(quota?.request_count) > dailyLimit) return json({ error: 'Autofill has reached today’s limit. Please enter your details below.' }, 429);
   try {
     const traceId = crypto.randomUUID();
-    return json({ fields: await extractInvitation(env, input.parts, fetch, properties => captureAiGeneration(env, ctx, analytics, traceId, properties)) }, 200, { 'cache-control': 'no-store' });
+    const { cardText, ...fields } = await extractInvitation(env, input.parts, fetch,
+      properties => captureAiGeneration(env, ctx, analytics, traceId, properties), body.includeTranscript);
+    return json({ fields, cardText }, 200, { 'cache-control': 'no-store' });
   } catch {
     return json({ error: 'We could not read those details right now. Try a clearer card or enter them below. Your draft has not changed.' }, 502);
   }
@@ -827,7 +830,7 @@ const PREVIEW_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 async function createPreviewLink(request, env) {
   if (!env.DB) return json({ error: 'Preview sharing is unavailable right now.' }, 503);
-  const body = await readJson(request, 65536);
+  const body = await readJson(request, MAX_CONFIG_BYTES + 16384);
   const config = await sanitiseConfig(body?.config, env);
   if (!config) return json({ error: 'Could not read your invitation details.' }, 400);
   const tokenBytes = crypto.getRandomValues(new Uint8Array(15));
@@ -2883,6 +2886,8 @@ async function getSelectableDoorIds(env) {
 async function sanitiseConfig(input, env) {
   if (!input || typeof input !== 'object') return null;
   const text = (value, max = 120) => String(value || '').trim().slice(0, max);
+  const venuePhoto = validVenuePhoto(input.event?.venuePhoto);
+  if (input.event?.venuePhoto && !venuePhoto) return null;
   const selectableDoors = await getSelectableDoorIds(env);
   const requestedDoor = String(input.doorStyleId || '');
   const door = selectableDoors.includes(requestedDoor) ? requestedDoor : (selectableDoors[0] || '1');
@@ -2903,6 +2908,7 @@ async function sanitiseConfig(input, env) {
       occasionLabel: text(input.event?.occasionLabel || resolveOccasion(input).label, 40),
       dateNum: text(input.event?.dateNum, 2), month: text(input.event?.month, 14), year: text(input.event?.year, 4),
       dayOfWeek: text(input.event?.dayOfWeek, 12), time: text(input.event?.time, 60), venueName: text(input.event?.venueName),
+      ...(venuePhoto && { venuePhoto }),
       locationAddress: text(input.event?.locationAddress, 240), mapUrl: sanitiseGoogleMapsUrl(input.event?.mapUrl),
       valetGate: text(input.event?.valetGate, 160),
       revealButtonLabel: text(input.event?.revealButtonLabel, 60),

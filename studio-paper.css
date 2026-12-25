@@ -366,3 +366,127 @@
     }
   }
 }
+
+/* Use the existing stationery frame. Plain invitations get a landscape inset. */
+#invitationContainer .venue-block .venue-scene.custom-venue {
+  display:block !important;
+  background-position:center !important;
+  background-size:cover !important;
+  background-repeat:no-repeat !important;
+}
+#invitationContainer:not([data-matched][data-layout="cinematic"]) .custom-venue {
+  width:94%; aspect-ratio:1.5; margin:0 auto 1.2rem; border-radius:6px;
+}
+#venuePhotoThumb:not([hidden]) {display:block;width:100%;max-height:160px;object-fit:contain;margin:10px 0}
+#venuePhotoFile {max-width:100%;font:inherit;font-size:14px}
+#venuePhotoFile::file-selector-button {font:inherit;border:1px solid #29261f55;border-radius:6px;background:transparent;color:inherit;padding:9px 12px;cursor:pointer}
+#venuePhotoStatus:empty {display:none}
+#importTasks {display:grid;gap:4px}
+#importTasks button {text-align:left;padding:10px 0;border:0;border-bottom:1px solid #29261f28;background:none;color:inherit;cursor:pointer}
+#importTasks button::after {content:'→';float:right}
+@layer hierarchy {
+  #studioDashboard #venuePhotoRemove[hidden], #studioDashboard #importNext[hidden] {display:none !important}
+}
+
+/* The animated sheet is decorative. Only reviewed values enter the draft. */
+@layer hierarchy {
+  #studioDashboard #invitationImport :is(#transcriptOption,#cardTranscript)[hidden] {display:none !important}
+  #studioDashboard #cardTranscript > summary {display:block !important;cursor:pointer;padding:12px 0 !important}
+  #studioDashboard #cardTranscript > summary::after {content:" +" !important}
+  #studioDashboard #cardTranscript[open] > summary::after {content:" −" !important}
+}
+#cardTranscript,#importReview {scroll-margin-top:24px}
+#cardText {white-space:pre-wrap;line-height:1.6}
+#readingCard:not([open]) {display:none}
+#readingCard[open] {
+  position:fixed;inset:0;margin:0;padding:0;border:0;max-width:none;max-height:none;
+  width:100%;height:100dvh;isolation:isolate;overflow:hidden;color:#fff8ed;
+  display:grid;place-items:center;
+  background:linear-gradient(148deg,#121327f2,#291e3bd6 55%,#100e20f7);
+}
+body:has(#readingCard[open]) #studioDashboard {filter:blur(7px)}
+#readingCard::backdrop {background:#1d122e48;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
+#readingCard .reading-caption {
+  position:absolute;bottom:max(6%,env(safe-area-inset-bottom));width:100%;text-align:center;
+  text-shadow:0 2px 12px #180e29a6;
+}
+#readingCard .reading-caption small {font:500 12px Georgia,serif;letter-spacing:.35em;text-transform:uppercase;color:#ffe7c7}
+#readingTitle {font:italic 400 clamp(25px,4.3vmin,46px)/1.2 Georgia,serif;letter-spacing:-.025em;margin:12px 0 22px;color:inherit}
+#readingCard button {
+  border:1px solid #ffe6cb66;border-radius:40px;background:#120e203d;
+  font:15px Georgia,serif;padding:12px 22px;color:inherit;cursor:pointer;
+}
+#readingCard button:hover {background:#fff2}
+#readingCard button:focus-visible {outline:1px solid #ffe7bf;outline-offset:4px}
+@media(max-height:540px){
+  #readingCard .reading-caption {bottom:3%}
+  #readingCard .reading-caption small {display:none}
+  #readingTitle {font-size:21px;margin:0 0 6px}
+  #readingCard button {padding:8px 15px}
+}
+#readingCard .reading-aura {
+  position:absolute;width:160vmax;height:160vmax;opacity:.82;top:41%;left:50%;translate:-50% -50%;
+  background:radial-gradient(ellipse 25% 14% at 40% 43%,#ffca8e,#df8d8055 57%,transparent),
+    radial-gradient(ellipse 25% 15% at 61% 59%,#b9dfff,#8072e48c 54%,transparent),
+    radial-gradient(ellipse 15% 23% at 56% 41%,#efb5ed,#c58dd53b 62%,transparent);
+}
+#readingCard .reading-paper {
+  position:absolute;top:calc(39% - min(24dvh,35vw,250px));height:min(48dvh,70vw,500px);aspect-ratio:5/6;max-width:70%;display:grid;place-items:center;
+  background:#fffaf0;border-radius:9px;box-shadow:0 26px 66px #10092066,0 0 75px #fff2bc75;
+  transform:rotate(-4deg);overflow:hidden;
+}
+#readingCard .reading-paper img {width:100%;height:100%;position:absolute;object-fit:contain}
+#readingCard .reading-paper img:not([src]),#readingCard .reading-paper img[src] + span {display:none}
+#readingCard .reading-paper span {font:italic 32px Georgia,serif;color:#614331}
+#readingCard canvas {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+@media (prefers-reduced-motion:no-preference) {
+  #readingCard[open] {animation:open-reading .52s ease-out both}
+  #readingCard .reading-aura {animation:aurora-drift 9s linear infinite}
+  #readingCard .reading-paper {animation:reading-float 5.8s ease-in-out infinite alternate}
+  #readingCard .reading-paper img {animation:soft-focus 4.8s ease-in-out infinite alternate}
+  #readingCard.resolved .reading-paper {animation:none;transform:none}
+  #readingCard.resolved .reading-paper img {animation:none}
+}
+@keyframes aurora-drift {to {transform:rotate(360deg)}}
+@keyframes reading-float {
+  from {transform:perspective(650px) rotateY(-9deg) rotateZ(-6deg) translateY(4px)}
+  to {transform:perspective(650px) rotateY(8deg) rotateZ(3deg) translateY(-5px)}
+}
+@keyframes soft-focus {
+  0% {filter:blur(4px);opacity:.58}
+  58%,100% {filter:blur(.4px);opacity:.95}
+}
+@keyframes open-reading {from {opacity:0} to {opacity:1}}
+@layer hierarchy {
+  #studioDashboard #importReceipt:is([hidden],:not(.has-import)) {display:none !important}
+  #studioDashboard #importReceipt.has-import:not([hidden]) {
+    display:flex !important;align-items:center;gap:12px;margin:0 0 14px;
+    border-bottom:1px solid #bc995666;color:#584323;font:italic 17px var(--press);
+  }
+  #studioDashboard #importReceipt span {margin-right:auto}
+  #studioDashboard #importReceipt button {
+    background:none !important;border:0 !important;width:auto !important;min-height:42px;
+    font:15px var(--press) !important;color:#48331c !important;padding:0 !important;
+    cursor:pointer;text-decoration:underline;text-underline-offset:3px;
+  }
+  #studioDashboard #importReviewFields {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin:18px 0;
+  }
+  #studioDashboard #importReviewFields > * {grid-column:1/-1}
+  #studioDashboard #importReviewFields > :is([data-suggestion=groom],[data-suggestion=bride],[data-suggestion=eventTime],[data-suggestion=eventDate]) {grid-column:auto}
+  #studioDashboard #importReviewFields .import-review-row {min-width:0}
+  #studioDashboard #importReviewFields .import-review-row > strong {display:none}
+  #studioDashboard #importReviewFields .import-review-row > label {
+    display:flex !important;gap:8px !important;align-items:center !important;min-height:32px;line-height:1.15;
+  }
+  #studioDashboard #importReviewFields .import-review-row > label input {margin:0 !important}
+  #studioDashboard #importReviewFields .import-review-row {margin:0 !important;padding:0 !important;gap:5px !important;border:0 !important}
+  #studioDashboard #invitationImport #cardTranscript > summary::before {display:none !important}
+  #studioDashboard #invitationImport #cardTranscript > summary {min-height:36px !important;padding:6px 0 !important}
+  @media(max-width:500px) {
+    #studioDashboard #importReviewFields .import-review-row > label span {font-size:14px !important;letter-spacing:0 !important}
+    #studioDashboard #importReviewFields .import-review-row input:not([type=checkbox]) {padding-inline:6px !important}
+  }
+  #studioDashboard #importReviewFields .import-review-row input:not([type=checkbox]) {min-width:0;max-width:100%;box-sizing:border-box}
+  #studioDashboard #importReviewFields [data-current][hidden] {display:none !important}
+}

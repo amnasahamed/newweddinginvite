@@ -104,6 +104,18 @@
       if (window.__INVITESTORY_INVITATION__ || document.body.classList.contains('client-mode')
           || query.get('mode') === 'client' || query.get('client') === 'true') return;
       document.body.classList.add('builder-landing', 'has-design-switcher', 'gallery-loading');
+      if (!location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.body.classList.add('hero-arriving');
+        const intro = new AbortController();
+        const finish = () => {
+          document.body.classList.remove('hero-arriving');
+          intro.abort();
+        };
+        for (const type of ['pointerdown', 'keydown', 'wheel']) {
+          window.addEventListener(type, finish, { passive: true, capture: true, signal: intro.signal });
+        }
+        setTimeout(finish, 1600);
+      }
     })();
   </script>
   <!-- Shared line art inherits the control ink, including reversed states. -->
@@ -170,7 +182,7 @@
 
   <section class="creation-intro marketing-only" aria-label="Create your invitation">
     <div class="studio-kicker">The first moment of forever</div>
-    <h1>Before they arrive, <em>make them feel it.</em></h1>
+    <h1><span>Before they arrive,</span> <em>make them feel it.</em></h1>
     <p class="studio-deck">The doors swing open. The music plays.<br>Your names appear.</p>
     <div class="design-caption"><p id="landingIntroHint">Tap the door to step inside your celebration.</p><button type="button" id="insideToggle" hidden>Peek inside</button><button type="button" id="pauseGallery" hidden>Pause gallery</button></div>
     <p id="designEntryNote">Fall in love with this style — or switch anytime with one tap.</p>
@@ -738,6 +750,17 @@
     </div>
   </section>
 
+  <dialog id="readingCard" aria-labelledby="readingTitle">
+    <div class="reading-aura" aria-hidden="true"></div>
+    <div class="reading-paper" aria-hidden="true"><img alt=""><span>Vowvel</span></div>
+    <canvas aria-hidden="true"></canvas>
+    <div class="reading-caption">
+      <small>Vowvel</small>
+      <h2 id="readingTitle">Reading your invitation</h2>
+      <button type="button">Hide animation</button>
+    </div>
+  </dialog>
+
   <!-- Visual Studio Dashboard Sidebar / Drawer -->
   <div class="studio-dashboard-drawer hidden" id="studioDashboard">
     <div class="studio-dashboard-card">
@@ -794,6 +817,11 @@
           </div>
 
           <form id="editorForm" class="editor-form atelier-form">
+            <div id="importReceipt" data-builder-panel="details" hidden>
+              <span role="status"></span>
+              <button type="button" id="reviewImportSteps">Next steps</button>
+              <button type="button" id="undoDetails">Undo</button>
+            </div>
             <p id="essentialsStatus" class="essentials-status" role="status" aria-live="polite" data-builder-panel="details"></p>
 
             <!-- START PANEL: Card Auto-Fill, Wording Presets & Occasion (fastest path) -->
@@ -808,10 +836,17 @@
                 <textarea id="importText" rows="3" maxlength="10000" placeholder="Names, date with year, time, venue, RSVP number…"></textarea>
                 <label for="importImage">Or choose your wedding card</label>
                 <input type="file" id="importImage" accept="image/jpeg,image/png,image/webp" aria-describedby="importImageHint">
-                <p id="importImageHint">JPG, PNG or WebP, up to 2 MB. You can send text and an image together.</p>
+                <p id="importImageHint">JPG, PNG or WebP up to 12 MB. Crop closely for clearer text. Large photos are resized before sending.</p>
+                <label class="import-consent" id="transcriptOption" hidden><input type="checkbox" id="includeTranscript"><span>Include the full text of the card</span></label>
                 <label class="import-consent"><input type="checkbox" id="importConsent"><span>Allow Gemini to read the text or card I send. This is optional; I can enter details myself.</span></label>
                 <button type="button" id="importReadBtn" class="primary-gold-btn full-width">Find my details</button>
                 <p id="importStatus" role="status" aria-live="polite"></p>
+                <details id="cardTranscript" hidden>
+                  <summary>Original card text</summary>
+                  <p>Check spelling and line breaks against your card before copying.</p>
+                  <textarea id="cardText" aria-label="Text read from the card" rows="6" readonly dir="auto"></textarea>
+                  <button type="button" class="studio-link" id="copyCardText">Copy text</button>
+                </details>
                 <section id="importReview" class="hidden" aria-labelledby="importReviewTitle">
                   <h4 id="importReviewTitle" tabindex="-1">Check your details</h4>
                   <button type="button" class="studio-link" id="compareImport" aria-pressed="true">Hide current details</button>
@@ -819,6 +854,11 @@
                   <div id="importReviewFields"></div>
                   <button type="button" id="importApplyBtn" class="primary-gold-btn full-width">Add selected details</button>
                 </section>
+                <div id="importNext" hidden>
+                  <h4>Finish your invitation</h4>
+                  <p>Check the details below. Only your names and date are required.</p>
+                  <div id="importTasks"></div>
+                </div>
                 <button type="button" id="importUndoBtn" class="text-link-btn hidden">Undo last autofill</button>
               </div>
             </details>
@@ -953,9 +993,17 @@
                       <label for="inputLocation">Full venue address</label>
                       <input type="text" id="inputLocation" value="" maxlength="240" placeholder="Street, landmark, city, state">
                     </div>
+                <div class="form-group venue-photo-control">
+                  <label for="venuePhotoFile">Venue photo · Optional</label>
+                  <p class="form-hint" id="venuePhotoHint">Choose a photo you can share with guests. Keep the entrance near the centre. JPG, PNG or WebP up to 12 MB. Leave blank to keep your design.</p>
+                  <img id="venuePhotoThumb" alt="Selected venue" hidden>
+                  <input type="file" id="venuePhotoFile" accept="image/jpeg,image/png,image/webp" aria-describedby="venuePhotoHint venuePhotoStatus">
+                  <p class="form-hint" id="venuePhotoStatus" role="status"></p>
+                  <button type="button" class="studio-link" id="venuePhotoRemove" hidden>Remove photo</button>
+                </div>
                 <details class="atelier-subtray">
                   <summary class="subtray-summary">
-                    <span>Add map link</span>
+                    <span>Add a precise map pin</span>
                     <span class="subtray-chevron">▾</span>
                   </summary>
                   <div class="subtray-body">

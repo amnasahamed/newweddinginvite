@@ -94,7 +94,6 @@ body.builder-landing:not(.client-mode):not(.personal-preview):not(.essentials-op
     & .making ol {display:grid;grid-template-columns:repeat(3,1fr);list-style:none;margin:48px auto;padding:0}
     & .making li {
       padding:0 8%;
-      & + li {border-left:var(--rule)}
       & > div {height:clamp(120px,13vw,162px);position:relative;display:grid;place-items:center;margin:0 auto 26px}
       & span {display:block;font:italic 22px/1.5 var(--press);margin-bottom:5px}
       & p {font-size:18px !important;text-wrap:balance}
@@ -174,8 +173,7 @@ body.builder-landing:not(.client-mode):not(.personal-preview):not(.essentials-op
       & details {border:none;border-bottom:var(--rule);background:none;border-radius:0;padding:0;margin:0}
       & summary {display:flex;justify-content:space-between;align-items:center;gap:18px;font:400 clamp(19px,1.8vw,24px)/1.24 var(--press) !important;padding:20px 0;text-align:left;color:var(--ink);list-style:none;letter-spacing:-.02em}
       & summary::-webkit-details-marker {display:none}
-      & summary::before {content:"+";order:2;font:400 26px/1 var(--press)}
-      & details[open] summary::before {content:"−"}
+      & summary::before {order:2}
       & details p {margin:0 0 20px !important;padding:0;font-size:18px !important}
     }
     & .correspondence img {width:min(65%,310px);height:auto;mix-blend-mode:multiply;margin-bottom:16px}
@@ -199,6 +197,9 @@ body.builder-landing:not(.client-mode):not(.personal-preview):not(.essentials-op
   @media(hover:hover) and (prefers-reduced-motion:no-preference) {
     & #designSwitcherRail .design-switcher-card:hover img {transform:translateY(-5px)}
   }
+  @media(max-width:900px) {
+    & .included-value .making ol {grid-template-columns:1fr;gap:44px}
+  }
   @media(max-width:800px) {
     & .included-value {
       & > :is(section,aside) {padding-inline:0}
@@ -206,9 +207,6 @@ body.builder-landing:not(.client-mode):not(.personal-preview):not(.essentials-op
       & .keepsake {width:min(85%,370px);margin:auto}
       & .guest-experience h2 em {display:inline}
       & .guest-list li:last-child {padding-bottom:0}
-      & .making ol {grid-template-columns:1fr;gap:44px}
-      & .making li + li {border:0}
-      & .making li {max-width:460px;padding:0 4%;margin:auto}
       & .import-note {flex-direction:column;text-align:center;padding:26px 3%}
       & .samples {grid-template-columns:repeat(2,1fr);gap:30px 18px}
       & .tickets {grid-template-columns:1fr;gap:24px;max-width:450px}
@@ -232,6 +230,95 @@ body.builder-landing:not(.client-mode):not(.personal-preview):not(.essentials-op
       & tr > :last-child {width:29%}
       & .wording-sample strong {text-wrap:balance}
       & .tickets li {font-size:17px}
+    }
+  }
+}
+
+/* Scroll choreography is confined to the landing collection. */
+@keyframes collection-settle {
+  from {opacity:.52;translate:0 12px}
+  to {opacity:1;translate:0 0}
+}
+@keyframes spread-left {
+  from {rotate:5deg;translate:9% 4%}
+  to {rotate:0deg;translate:0 0}
+}
+@keyframes spread-right {
+  from {rotate:-5deg;translate:-9% 4%}
+  to {rotate:0deg;translate:0 0}
+}
+@keyframes pen-stroke {from {transform:scaleX(0)} to {transform:scaleX(1)}}
+@keyframes down-stroke {from {transform:scaleY(0)} to {transform:scaleY(1)}}
+@keyframes paper-tint {
+  0% {background-color:transparent}
+  42% {background-color:#c3995024}
+  100% {background-color:#34201709}
+}
+@keyframes engraved-letter {
+  from {opacity:.32;clip-path:inset(0 86% 0 0)}
+  to {opacity:1;clip-path:inset(0)}
+}
+body.builder-landing .included-value {
+  & .making li, & .making li > span {position:relative}
+  & .making li:not(:last-child) > span::after {
+    content:"";position:absolute;top:50%;left:calc(50% + 26px);
+    width:calc(119.05% - 52px);height:1px;transform-origin:left;
+    background:linear-gradient(90deg,#5f48296b,#957a5040,#5f48296b);
+    pointer-events:none;
+  }
+  & .home-faq-list details > summary::before {
+    content:"" !important;flex:none;width:16px;height:16px;
+    background:linear-gradient(currentColor,currentColor) center / 100% 1px no-repeat,
+      linear-gradient(currentColor,currentColor) center / 1px 100% no-repeat;
+  }
+  & .home-faq-list details[open] > summary::before {
+    background-size:100% 1px,1px 0%;transform:rotate(180deg);
+  }
+  @media(max-width:900px) {
+    & .making ol li {max-width:460px;padding:0 4%;margin:auto;width:100%;box-sizing:border-box}
+    & .making ol li .mini-mail {width:148px}
+    & .making li:not(:last-child) > span::after {display:none}
+    & .making li:not(:last-child)::after {
+      content:"";position:absolute;width:1px;height:26px;top:calc(100% + 9px);
+      left:calc(4% + 37px);background:#79664761;transform-origin:top;
+    }
+  }
+}
+@media(prefers-reduced-motion:no-preference) {
+  body.builder-landing:not(.studio-open,.client-mode,.personal-preview,.essentials-open) {
+    --paper-ease:cubic-bezier(.19,.76,.26,1);
+    & #designSwitcherRail.in-view .design-switcher-card:not(:focus) img,
+    & .included-value :is(.guest-list li,.making li,.wording-sample,.tickets article).in-view {
+      animation:collection-settle .68s var(--paper-ease) var(--arrival,0ms) backwards;
+    }
+    & .included-value {
+      & .folio.in-view::before, & .folio.in-view::after {animation:pen-stroke .72s var(--paper-ease) backwards}
+      & .folio::before {transform-origin:right}
+      & .folio::after {transform-origin:left}
+      & .keepsake.in-view img, & .making li.in-view .mini-fan img:first-child {
+        animation:spread-left .95s var(--paper-ease) backwards;
+      }
+      & .keepsake.in-view div, & .making li.in-view .mini-fan img:last-child {
+        animation:spread-right 1s var(--paper-ease) 60ms backwards;
+      }
+      & .making li.in-view > span::after {animation:pen-stroke .78s var(--paper-ease) .12s backwards}
+      & .making li.in-view:nth-child(2) > span::after {animation-delay:.48s}
+      & .making li.in-view::after {animation:down-stroke .58s var(--paper-ease) .15s backwards}
+      & .wording-sample:nth-child(even) {--arrival:65ms}
+      & #formatTable.in-view tbody td:last-child {animation:paper-tint 1.1s ease-in-out backwards}
+      & #formatTable.in-view tbody tr:nth-child(2) td:last-child {animation-delay:65ms}
+      & #formatTable.in-view tbody tr:nth-child(3) td:last-child {animation-delay:130ms}
+      & #formatTable.in-view tbody tr:nth-child(4) td:last-child {animation-delay:195ms}
+      & .questions h3.in-view::after, & .correspondence img.in-view {
+        animation:engraved-letter 1s var(--paper-ease) backwards;
+      }
+      & .home-faq-list details > summary::before {transition:transform .36s var(--paper-ease),background-size .26s ease}
+      & .in-view:focus-within {animation:none !important}
+    }
+    @media(min-width:801px) {
+      & :is(.making li,.wording-sample,#designSwitcherRail .design-switcher-card):nth-child(2) {--arrival:70ms}
+      & :is(.making li,.wording-sample,#designSwitcherRail .design-switcher-card):nth-child(3) {--arrival:140ms}
+      & :is(.wording-sample,#designSwitcherRail .design-switcher-card):nth-child(4) {--arrival:210ms}
     }
   }
 }

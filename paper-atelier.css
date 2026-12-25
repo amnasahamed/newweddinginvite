@@ -433,14 +433,25 @@
       &::before {
         width:calc(var(--card) * 1.06) !important;aspect-ratio:496/490 !important;
         inset:calc(50% - var(--card) * .575) 0 auto auto !important;
-        transform:none !important;background:url('/paper/backdrop.webp') center / 100% 100% no-repeat !important;
+        transform:none !important;background:var(--seal-light,none),url('/paper/backdrop.webp') center / 100% 100% no-repeat !important;
         clip-path:polygon(17.5% 1.8%,98.5% 13.5%,87.8% 98.5%,66% 95%,78.5% 34%,60% 32%,58% 25%,35% 23%,31% 18%,12% 19%);
         filter:none !important;
       }
       & :is(.hero-fan-card,#invitationContainer) {
         inset:52% auto auto 28% !important;
-        transform:translate(calc(-50% + var(--offset) * 32%),-50%) rotate(calc(-7deg + var(--offset) * 8.5deg)) scale(calc(1 - var(--offset) * .068)) !important;
-        box-shadow:0 14px 22px #25191436,0 3px 6px #0003 !important;
+        /* Negative depth is the cover travelling around the left edge of the fan.
+           Reverse navigation and dragging follow the same path backwards. */
+        --pass:clamp(0,calc(-1 * var(--depth)),1);
+        --arc:sin(calc(var(--pass) * 180deg));
+        --behind:clamp(0,calc((var(--pass) - .42) / .58),1);
+        --place:calc(max(0,var(--offset)) * var(--spread,1) + var(--behind) * 2);
+        --rise:calc(var(--arc) * (1 - var(--behind)));
+        transform:translate(calc(-50% + var(--place) * 32% - var(--arc) * 24%),calc(-50% - var(--rise) * 4%))
+          rotate(calc(-7deg + var(--place) * 8.5deg - var(--arc) * 6deg))
+          scale(calc(1 - var(--place) * .068 + var(--rise) * .035)) !important;
+        z-index:calc(6 - var(--slot,0) - min(1,var(--behind) * 8) * 5) !important;
+        opacity:clamp(0,min(1.8 - var(--pass) * 2,3 - var(--depth),var(--spread,1) * 3),1) !important;
+        box-shadow:0 calc(14px + var(--rise) * 10px + var(--shade-shift,0px)) calc(22px + var(--rise) * 8px + var(--shade-shift,0px)) #25191436,0 3px 6px #0003 !important;
         border:4px solid #fff !important;
       }
       & #tapOverlay {padding:0 8px 9% !important;justify-content:flex-end !important;gap:6px !important;background:linear-gradient(transparent 74%,#27140883) !important}
@@ -875,8 +886,106 @@
   }
 }
 
-/* Keep the envelope and card space in place until the cover is ready. */
+/* The envelope is cropped behind the cards. Reveal the complete set together. */
 body.builder-landing.gallery-loading:not(.client-mode) {
+  & .invitation-wrapper { visibility:hidden; }
   & .invitation-wrapper > :is(#invitationContainer, .hero-fan-card, .design-step-btn) { visibility: hidden; }
   & #browseDesignsBtn, & #designSwitcher[hidden] { display: none !important; }
+}
+
+@property --spread {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+@keyframes paper-arrive {
+  from { opacity:0; translate:0 14px }
+  to { opacity:1; translate:0 0 }
+}
+@keyframes ink-reveal {
+  from {clip-path:inset(0 100% 0 0);opacity:0}
+  to {clip-path:inset(0);opacity:1}
+}
+@keyframes envelope-arrive {
+  from {translate:6% -5%;rotate:3deg;opacity:0}
+  to {translate:0 0;rotate:0deg;opacity:1}
+}
+@keyframes spread-covers {
+  from {--spread:0}
+  to {--spread:1}
+}
+@media (prefers-reduced-motion:no-preference) {
+  body.builder-landing.has-design-switcher:not(.client-mode,.studio-open,.personal-preview,.essentials-open) {
+    &.hero-arriving {
+      --settle:cubic-bezier(.2,.75,.25,1);
+      & .top-controls {animation:paper-arrive 300ms ease-out backwards}
+      & .creation-intro h1::before {animation:ink-reveal 640ms 100ms var(--settle) backwards}
+      & .creation-intro h1 span {display:block;animation:paper-arrive 560ms 210ms var(--settle) backwards}
+      & .creation-intro h1 em {animation:paper-arrive 560ms 320ms var(--settle) backwards}
+      & .studio-deck {animation:paper-arrive 480ms 620ms var(--settle) backwards}
+      & #landingFloatingCta {animation:paper-arrive 450ms 770ms var(--settle) backwards}
+      & .invitation-wrapper:not(:has(#tapOverlay.fade-out)) {
+        &::before {animation:envelope-arrive 640ms 280ms var(--settle) backwards}
+        animation:spread-covers 820ms 390ms var(--settle) backwards;
+        & .design-step-btn, &::after {animation:paper-arrive 400ms 800ms ease-out backwards}
+      }
+    }
+    @media (hover:hover) and (pointer:fine) {
+      & .invitation-wrapper:not(:has(#tapOverlay.fade-out)) #invitationContainer {
+        transition:rotate .32s ease-out,translate .32s ease-out !important;
+      }
+      & .invitation-wrapper:not(.fan-moving,:has(#tapOverlay.fade-out)) #invitationContainer:hover {
+        rotate:1.4deg; translate:0 -4px;
+      }
+    }
+  }
+}
+
+/* The seal is printed into the envelope at (404, 299) on a 496 × 490 sheet. */
+@property --seal-x {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 76%;
+}
+@property --seal-alpha {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --shade-shift {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes seal-light {
+  0% { --seal-x:76%; --seal-alpha:0 }
+  50% { --seal-alpha:.48 }
+  100% { --seal-x:87%; --seal-alpha:0 }
+}
+@keyframes sprig-settle {
+  50% { rotate:-.65deg }
+}
+@keyframes prompt-lift {
+  45% { translate:0 -2px; text-shadow:0 2px 9px #251509,0 0 8px #fff6 }
+}
+@keyframes shade-settle {
+  50% { --shade-shift:3px }
+}
+@media (prefers-reduced-motion:no-preference) {
+  body.builder-landing.has-design-switcher:not(.client-mode,.studio-open,.personal-preview,.essentials-open,.gallery-loading):has(#tapOverlay:not(.fade-out)) {
+    &[data-hero-accent="prompt"] #displayTapTitle {
+      animation:prompt-lift 1.35s 1.55s ease-in-out;
+    }
+    &[data-hero-accent="seal"] .invitation-wrapper::before {
+      --seal-light:radial-gradient(ellipse 3.5% 7% at var(--seal-x) 61%,rgb(255 252 242 / var(--seal-alpha)),transparent);
+      animation:seal-light 1.75s .55s ease-in-out;
+    }
+    &[data-hero-accent="sprig"] .creation-intro h1::before {
+      transform-origin:8% 88%;
+      animation:sprig-settle 2.65s .3s ease-in-out;
+    }
+    &[data-hero-accent="shadow"] #invitationContainer {
+      animation:shade-settle 2.5s .35s ease-in-out;
+    }
+  }
 }

@@ -285,3 +285,22 @@ test('startup events wait for production settings and are delivered once', async
     globalThis.matchMedia = originalMatchMedia;
   }
 });
+
+test('image transcription is opt-in, uses one Gemini request and stays out of draft fields', async () => {
+  const image = { inlineData: { mimeType: 'image/png', data: 'test' } };
+  for (const [parts, requested, expected] of [[[image], true, true], [[image], false, false], [[{text:'Message'}], true, false]]) {
+    let calls = 0;
+    const result = await extractInvitation({GEMINI_API_KEY:'test'}, parts, async (url, options) => {
+      calls++;
+      const body = JSON.parse(options.body);
+      assert.match(url, /gemini-3\.5-flash-lite:generateContent/);
+      assert.equal(Boolean(body.generationConfig.responseSchema.properties.cardText), expected);
+      assert.deepEqual(body.contents[0].parts, parts);
+      const text = JSON.stringify({ groom:'Arun', cardText:'Arun & Meera\n19 May 2028' });
+      return Response.json({ candidates:[{ finishReason:'STOP', content:{ parts:[{text}] }}] });
+    }, undefined, requested);
+    assert.equal(calls, 1);
+    assert.equal(Boolean(result.cardText), expected);
+    assert.deepEqual(cleanImportResult(result), { groom:'Arun' });
+  }
+});

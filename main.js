@@ -1,3 +1,6 @@
+import { accentEdit, changeCover } from './studio-motion.js';
+import { setupCollectionMotion } from './collection-motion.js';
+import { setupVenuePhoto } from './venue-photo.js';
 import { setupLookEditor } from './look-editor.js';
 import { setupEventIcons, setupStoryEditor, renderGuestNote, syncStoryContent, collectGuestNotes, restoreGuestNotes } from './story-editor.js';
 import { setupEventOrder, setupExitGuard, setupRecentDesigns, setupScrubber } from './studio-tools.js';
@@ -10,7 +13,7 @@ import { extraOpenings } from './extra-openings.js';
 import { setupAmplitudeConsent } from './amplitude-consent.js';
 import { configureAmplitudeAnalytics, captureAmplitudeEvent, getAmplitudeState, onAmplitudeStateChange, setAmplitudeContextProvider, getAmplitudeCheckoutSnapshot } from './amplitude-analytics.js';
 import { WEDDING_TRACKS, findWeddingTrack } from './music-catalog.js';
-import { normalizeInvitationTime } from './invitation-time.js';
+import { allDayRange, normalizeInvitationTime } from './invitation-time.js';
 import { resolveDesignEntry } from './design-entry.js';
 import { setupInvitationImport } from './import-editor.js';
 import { setupBuilderUI } from './builder-ui.js';
@@ -384,6 +387,11 @@ function setupStudioWalkthrough({ enabled, activateTab, canStart }) {
 
 document.addEventListener('DOMContentLoaded', async () => {
   setupIconPress(document);
+  const venuePhoto = setupVenuePhoto(() => {
+    updateLiveDetails();
+    try { localStorage.setItem('inviteStoryProgress', JSON.stringify(getClientConfigObject())); } catch {}
+    scheduleCloudSave();
+  });
   setupAmplitudeConsent();
   const isStudioHost = document.body.hasAttribute('data-studio-host');
   const bootstrappedInvitation = window.__INVITESTORY_INVITATION__ || null;
@@ -1252,7 +1260,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   
   function getTargetWeddingDate() {
     const pickerDate = document.getElementById('smartDatePicker')?.value;
-    const pickerTime = document.getElementById('smartTimePicker')?.value || '17:00';
+    const pickerTime = document.getElementById('smartTimePicker')?.value;
+    if (!pickerTime && !document.getElementById('inputTime')?.value.trim()) return NaN;
     if (/^\d{4}-\d{2}-\d{2}$/.test(pickerDate || '') && /^\d{2}:\d{2}$/.test(pickerTime)) {
       const [year, month, day] = pickerDate.split('-').map(Number);
       const [hour, minute] = pickerTime.split(':').map(Number);
@@ -1282,7 +1291,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const distance = getTargetWeddingDate() - now;
     countdownSection?.toggleAttribute('data-countdown-ended', !Number.isFinite(distance) || distance <= 0);
     
-    if (distance < 0) {
+    if (!Number.isFinite(distance) || distance < 0) {
       cdDays.innerText = '00';
       cdHours.innerText = '00';
       cdMins.innerText = '00';
@@ -1604,6 +1613,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
 
+    const blendCover = source === 'editor' && !hasOpened;
     heroMotion?.reset();
     const previousDoorId = currentDoorId;
     currentDoorId = doorId;
@@ -1637,7 +1647,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const posterPath = doorPosterUrl(doorId);
     const videoPath = doorVideoUrl(doorId);
 
-    if (posterImg) posterImg.src = posterPath;
+    if (posterImg) changeCover(posterImg, posterPath, blendCover);
     if (videoSource) videoSource.src = videoPath;
     if (video) {
       video.poster = posterPath;
@@ -1688,7 +1698,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       img.decoding = 'async';
       img.loading = 'eager';
       card.append(img);
-      card.addEventListener('click', () => chooseLandingDesign(String(door.id), 'hero_fan'));
+      card.addEventListener('click', () => {
+        if (offset === 1 && heroMotion) heroMotion.next();
+        else chooseLandingDesign(String(door.id), 'hero_fan');
+      });
       if (offset < 0) wrapper.insertBefore(card, center);
       else wrapper.append(card);
     }
@@ -1743,7 +1756,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   let personalized = false;
   function refreshLandingCopy() {
     if (!isStudioHost || bootstrappedInvitation) return;
-    document.querySelector('.creation-intro h1').innerHTML = personalized ? 'Your story, <em>ready to open.</em>' : 'Before they arrive, <em>make them feel it.</em>';
+    const heading = document.querySelector('.creation-intro h1');
+    heading.querySelector('span').textContent = personalized ? 'Your story,' : 'Before they arrive,';
+    heading.querySelector('em').textContent = personalized ? 'ready to open.' : 'make them feel it.';
     document.getElementById('samplePreviewLabel').hidden = personalized;
     document.querySelector('#openStudioBtn span:last-child').textContent = personalized ? (document.getElementById('smartDatePicker').value ? 'Edit invitation' : 'Add event details') : 'Make mine →';
     document.querySelector('.cta-title').textContent = personalized ? 'Continue personalising →' : 'Create your invitation →';
@@ -1860,6 +1875,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (includedValueSection && isStudioHost && !bootstrappedInvitation) {
     // Place preview actions immediately after the artwork so they cannot cover it.
     includedValueSection.before(document.getElementById('landingFloatingCta'));
+    setupCollectionMotion(includedValueSection);
   }
   document.getElementById('editQuickNames')?.addEventListener('click', () => showQuickStart('edit_names'));
   document.getElementById('journeyPreview')?.addEventListener('click', showPersonalPreview);
@@ -2169,6 +2185,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     let settling;
     let suppressClick = false;
 
+    // Give each accent a single quiet interval between automatic card changes.
+    const accents = ['prompt', 'seal', 'sprig', 'shadow', 'still', 'still'];
+    let accentIndex = 0;
+    function showAccent() {
+      if (paused || reduced.matches || !canBrowse() || document.hidden || personalized) return;
+      document.body.dataset.heroAccent = accents[accentIndex];
+      accentIndex = (accentIndex + 1) % accents.length;
+    }
+
     // A single offset moves the stack, including the incoming and departing cards.
     function paintFan(value) {
       phase = value;
@@ -2176,6 +2201,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     function resetFan() {
+      delete document.body.dataset.heroAccent;
       cancelAnimationFrame(frame);
       frame = phase = 0;
       settling = drag = null;
@@ -2198,15 +2224,24 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       if (settling) {
         const { start, from, target, source } = settling;
-        const t = Math.min(1, Math.max(0, now - start) / (source === 'autoplay' ? 740 : 360));
-        paintFan(from + (target - from) * (1 - (1 - t) ** 3));
+        const duration = source === 'autoplay' ? 880 : source === 'landing_swipe' ? 380 : 560;
+        const t = Math.min(1, Math.max(0, now - start) / duration);
+        const progress = source === 'landing_swipe' ? 1 - (1 - t) ** 3 : t * t * (3 - 2 * t);
+        paintFan(from + (target - from) * progress);
         if (t === 1) {
           resetFan();
-          if (target) stepDesign(target, source);
+          if (target) {
+            stepDesign(target, source);
+            if (source === 'autoplay') showAccent();
+            emphasize(document.getElementById('landingIntroHint'), [
+              { opacity: .45, translate: (target * 6) + 'px 0' },
+              { opacity: 1, translate: '0 0' }
+            ]);
+          }
         }
       } else if (autoReady() && now >= resumeAt) {
         // Hold each cover still long enough to read before sliding the next one in.
-        settleFan(-1, 'autoplay');
+        settleFan(1, 'autoplay');
       } else if (!autoReady() && phase) {
         settleFan(0);
       }
@@ -2220,12 +2255,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
       }
       resumeAt = performance.now() + 4500;
+      delete document.body.dataset.heroAccent;
       fan.classList.add('fan-moving');
       settling = { from: phase, target, source, start: performance.now() };
       scheduleFan();
     }
 
     function updatePause() {
+      if (paused) delete document.body.dataset.heroAccent;
       pause.hidden = reduced.matches || doors.length < 3;
       pause.textContent = paused ? 'Play gallery' : 'Pause gallery';
       if (reduced.matches) resetFan();
@@ -2260,6 +2297,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Leave vertical gestures to the page and track horizontal gestures across
     // the whole fan, not just the center poster.
     fan.addEventListener('pointerdown', event => {
+      delete document.body.dataset.heroAccent;
       suppressClick = false;
       if (!event.isPrimary || event.button !== 0 || !canBrowse() || event.target.closest('.design-step-btn')) return;
       cancelAnimationFrame(frame);
@@ -2293,7 +2331,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       else if (!event.target.closest('.design-step-btn, #mediaStage, #tapOverlay')) resetFan();
     }, true);
     fan.addEventListener('dragstart', event => { if (canBrowse()) event.preventDefault(); });
-    heroMotion = { reset: resetFan, schedule() {
+    heroMotion = { reset: resetFan, introduce: showAccent, next: () => settleFan(1, 'hero_fan'), schedule() {
       resumeAt = performance.now() + 3400;
       scheduleFan();
     } };
@@ -2487,6 +2525,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   studioDashboard?.addEventListener('focusin', followDesktopField);
   // An empty venue becomes visible only after the first edit.
   studioDashboard?.addEventListener('input', event => {
+    if (desktopEditor.matches && event.isTrusted) accentEdit(event.target.id, hasOpened);
     if (previewSections[event.target.id] === 'venue' || event.target.closest('.story-panel')) followDesktopField(event);
   });
 
@@ -2747,8 +2786,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Venue and time are optional before publishing; hide what guests would otherwise see blank.
     const hasVenue = Boolean(venueVal.trim() || locationVal.trim());
-    document.querySelector('.venue-block[data-section="venue"]')?.classList.toggle('is-empty', !hasVenue);
-    if (openMapBtn) openMapBtn.hidden = !hasVenue;
+    document.querySelector('.venue-block[data-section="venue"]')?.classList.toggle('is-empty', !hasVenue && !venuePhoto.value);
+    if (openMapBtn) openMapBtn.hidden = !hasVenue && !safeMapUrl;
     document.getElementById('displayTime')?.classList.toggle('is-empty', !valueOf('inputTime').trim());
 
     updateReply();
@@ -2857,7 +2896,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const shortDays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     
-    let timeStr = '5:00 PM';
+    let timeStr = 'Time to be confirmed';
     if (smartTimePicker && smartTimePicker.value) {
       const [hStr, mStr] = smartTimePicker.value.split(':');
       const h = Number.parseInt(hStr, 10);
@@ -2906,7 +2945,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const displayHour = h % 12 || 12;
       const displayMin = m ? `:${m < 10 ? '0' + m : m}` : '';
       inputTime.value = `AT ${displayHour}${displayMin} ${ampm}`;
-    }
+    } else if (inputTime) inputTime.value = '';
 
     updateLiveDateTimeBadge();
     updateLiveDetails();
@@ -3549,6 +3588,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         year: document.getElementById('inputYear')?.value || '',
         dayOfWeek: document.getElementById('inputDay')?.value || '',
         time: document.getElementById('inputTime')?.value || '',
+        ...(venuePhoto.value && { venuePhoto: venuePhoto.value }),
         venueName: document.getElementById('inputVenue')?.value || '',
         locationAddress: document.getElementById('inputLocation')?.value || '',
         mapUrl: normaliseGoogleMapsUrl(document.getElementById('inputMapUrl')?.value),
@@ -5307,18 +5347,23 @@ document.addEventListener('DOMContentLoaded', async () => {
       trackAnalyticsEvent('calendar_add_started');
       const groom = document.getElementById('displayGroom')?.innerText || 'Groom';
       const bride = document.getElementById('displayBride')?.innerText || 'Bride';
-      const venue = document.getElementById('displayVenue')?.innerText || 'Event venue';
-      const location = document.getElementById('displayLocation')?.innerText || '';
+      const venue = document.getElementById('inputVenue').value.trim();
+      const location = document.getElementById('inputLocation').value.trim();
       const occasion = getCurrentOccasion();
 
       const title = `${occasion.label} of ${groom} & ${bride}`;
-      const details = `Join us to celebrate the ${occasion.label.toLowerCase()} of ${groom} and ${bride} at ${venue}.`;
-      const loc = `${venue}, ${location}`;
+      const details = `Join us to celebrate the ${occasion.label.toLowerCase()} of ${groom} and ${bride}${venue ? ' at ' + venue : ''}.`;
+      const loc = [venue, location].filter(Boolean).join(', ');
 
       const startsAt = new Date(getTargetWeddingDate());
       const endsAt = new Date(startsAt.getTime() + 6 * 60 * 60 * 1000);
       const formatCalendarDate = (date) => date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
 
+      const days = !document.getElementById('inputTime').value.trim()
+        ? allDayRange(document.getElementById('smartDatePicker').value) : null;
+      if (!days && !Number.isFinite(startsAt.getTime())) return;
+      const [start, end] = days || [formatCalendarDate(startsAt), formatCalendarDate(endsAt)];
+      const type = days ? ';VALUE=DATE' : '';
       const isAppleDevice = /iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent) && !/Chrome|CriOS/i.test(navigator.userAgent);
       
       if (isAppleDevice) {
@@ -5332,8 +5377,8 @@ document.addEventListener('DOMContentLoaded', async () => {
           'BEGIN:VEVENT',
           `UID:${Date.now()}@invitestory.in`,
           `DTSTAMP:${formatCalendarDate(new Date())}`,
-          `DTSTART:${formatCalendarDate(startsAt)}`,
-          `DTEND:${formatCalendarDate(endsAt)}`,
+          `DTSTART${type}:${start}`,
+          `DTEND${type}:${end}`,
           `SUMMARY:${title}`,
           `DESCRIPTION:${details}`,
           `LOCATION:${loc}`,
@@ -5352,7 +5397,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         setTimeout(() => URL.revokeObjectURL(downloadLink.href), 1000);
       } else {
         // Open Google Calendar Web
-        const googleCalendarUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&details=${encodeURIComponent(details)}&location=${encodeURIComponent(loc)}&dates=${formatCalendarDate(startsAt)}/${formatCalendarDate(endsAt)}`;
+        const googleCalendarUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&details=${encodeURIComponent(details)}&location=${encodeURIComponent(loc)}&dates=${start}/${end}`;
         window.open(googleCalendarUrl, '_blank', 'noopener,noreferrer');
       }
     });
@@ -5411,6 +5456,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const layout = upgradeDraftStyle && retiredLayouts.includes(config.layout) ? NEW_INVITE_LAYOUT : config.layout;
     setInviteLayout(savedLayout(layout, fallbackLayout));
     isFreshDemo = false;
+    venuePhoto.restore(config.event?.venuePhoto);
     const savedItinerary = Array.isArray(config.event?.itinerary) ? config.event.itinerary : [];
     const itinerary = savedItinerary;
     const occasion = inferOccasion(config);
@@ -5488,6 +5534,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function startFreshInvitation() {
+    venuePhoto.restore('');
     setReplyStyle();
     clearPresetUndo();
     exitGuard.clear();
@@ -5523,7 +5570,15 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (events.length) document.getElementById('toggleSectionItinerary').checked = true;
     },
     syncPhone: syncRsvpPhoneUI,
+    hasPhoto: () => Boolean(venuePhoto.value),
+    showPanel: view => builderUI.select(view, {reset:true}),
+    openDetail: id => {
+      builderUI.select('details');
+      builderUI.focusDetail(id);
+    },
     onChange: () => {
+      personalized = true;
+      refreshLandingCopy();
       applySectionVisibility();
       syncOccasionEditor();
       if (!document.getElementById('smartDatePicker').value) {
@@ -5545,6 +5600,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (isStudioHost && !bootstrappedInvitation) {
     setAnalyticsDetailsProvider(() => {
       const invitation = getClientConfigObject();
+      delete invitation.event.venuePhoto;
       if (quickDialog?.open) invitation.couple = { ...invitation.couple, groom: document.getElementById('quickYourName').value, bride: document.getElementById('quickPartnerName').value };
       return {
         invitation_details: invitation,
@@ -5629,6 +5685,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // --- One-tap Wording Switcher & Live Ceremony Showcase ---
   renderHeroFan();
+  heroMotion?.introduce();
   if (document.body.classList.contains('gallery-loading')) {
     const revealGallery = () => document.body.classList.remove('gallery-loading');
     if (!switcherEnabled || posterImg.complete) revealGallery();
@@ -5680,6 +5737,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // --- Landing Card Auto-Fill Hook (opens studio straight to Start tab) ---
   function openImportEditor() {
+    if (isFreshDemo && !correctingInvitation) {
+      startFreshInvitation();
+      document.getElementById('inputGroom').value = '';
+      document.getElementById('inputBride').value = '';
+      updateLiveDetails();
+      builderUI.refresh();
+    }
     openFullEditor({ track: false });
     builderUI.select('start', { reset: true });
     const importDetails = document.getElementById('invitationImport');

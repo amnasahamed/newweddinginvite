@@ -115,3 +115,41 @@
     }
   }
 }
+
+@layer proof {
+  #mediaStage:has(#doorPoster.fade-out) .outgoing-print { display:none }
+  @media (prefers-reduced-motion:no-preference) {
+    @keyframes studio-arrive {
+      from { opacity:.5; translate:0 8px }
+    }
+    @keyframes studio-paper {
+      from { opacity:.86; scale:.986 }
+    }
+    @keyframes studio-imprint {
+      from { opacity:0; scale:1.06 }
+      64% { opacity:1; scale:.99 }
+    }
+    @keyframes studio-saved {
+      from { text-shadow:0 0 9px rgb(166 116 53 / 44%) }
+      to { text-shadow:0 0 9px transparent }
+    }
+    body.studio-open #studioDashboard {
+      animation:studio-arrive 360ms cubic-bezier(.22,.68,.28,1);
+    }
+    @media (min-width:960px) {
+      body.studio-open #invitationContainer {
+        animation:studio-paper 460ms cubic-bezier(.22,.68,.28,1);
+      }
+    }
+    #studioDashboard :is(.atelier-tray[open] > .atelier-tray-body,#tabPublish.active),
+    :is(#paperPublished,#paperShare)[open] {
+      animation:studio-arrive 280ms cubic-bezier(.22,.68,.28,1);
+    }
+    #studioDashboard #builderSaveStatus[data-state=saved] {
+      animation:studio-saved 750ms ease-out;
+    }
+    #paperPublished[open] #paperPublishedTitle::before {
+      animation:studio-imprint 460ms 100ms ease-out backwards;
+    }
+  }
+}
