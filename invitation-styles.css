@@ -678,7 +678,8 @@
 [data-layout="cinematic-heart"] .action-buttons-grid { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); }
 [data-layout="cinematic-heart"] .action-buttons-grid .primary-gold-btn { background: #62401f; background: var(--wedding-action, #62401f); color: #ffefd4; }
 [data-layout="cinematic-heart"] .action-buttons-grid .secondary-glass-btn { background: #fff6e7; color: var(--wedding-ink); border-color: var(--wedding-edge); }
-/* Keep retired options available when editing a purchase, or while a draft still uses one. */
+/* Only Cinematic · Auto-match is offered for new invitations; legacy styles stay hidden unless editing a paid purchase. */
+body:not(.editing-paid) #tabInviteStyle { display: none !important; }
 body:not(.editing-paid) #tabInviteStyle [data-retired-style]:not(.active) { display: none; }
 body:not(.editing-paid) #tabInviteStyle [data-retired-style].active { grid-column: 1 / -1; justify-self: start; width: min(108px, 100%); }
 #tabInviteStyle .invite-style-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -692,11 +693,89 @@ body:not(.editing-paid) #tabInviteStyle [data-retired-style].active { grid-colum
   clip-path: path("M 16 28 C 10 22 1 17 1 9 C 1 0 12 -1 16 6 C 22 -2 32 0 32 9 C 32 17 23 23 16 28 Z");
 }
 
-/* The opening and the printed details share one quiet, high-contrast palette. */
+/* Editorial boxless skip cue with a live champagne hairline progress bar. */
+@keyframes skip-opening-in {
+  from { opacity: 0; transform: translate(-50%, 8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
 #skipOpening:not([hidden]) {
-  position:absolute; right:14px; bottom:20px; z-index:55; min-height:44px;
-  padding:0 17px; border:1px solid #ffeac588; border-radius:24px;
-  color:#fffbef; background:#1a1410d9; font:500 13px var(--font-sans); cursor:pointer;
+  position: absolute; left: 50%; bottom: max(22px, env(safe-area-inset-bottom, 22px)); z-index: 55;
+  transform: translateX(-50%);
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 7px;
+  padding: 10px 14px 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #fffdf7;
+  cursor: pointer;
+  white-space: nowrap;
+  text-shadow: 0 1px 10px rgba(20, 13, 7, 0.55), 0 1px 2px rgba(20, 13, 7, 0.42);
+  isolation: isolate;
+  animation: skip-opening-in 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.25s both;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+/* Feathered invisible-edge veil so ivory calligraphy reads clearly on bright marble & dark velvet alike. */
+#skipOpening:not([hidden])::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 240px;
+  height: 92px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(ellipse at center, rgba(24, 16, 9, 0.44) 0%, rgba(24, 16, 9, 0.18) 46%, rgba(24, 16, 9, 0) 76%);
+  pointer-events: none;
+  z-index: -1;
+}
+#skipOpening .skip-label {
+  font: italic 500 18px/1 'Cormorant Garamond', Georgia, serif;
+  letter-spacing: 0.04em;
+  opacity: 0.96;
+}
+#skipOpening .skip-arrow {
+  filter: drop-shadow(0 1px 4px rgba(20, 13, 7, 0.5));
+  opacity: 0.9;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+}
+#skipOpening .skip-track {
+  grid-column: 1 / -1;
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 1px;
+  background: rgba(255, 248, 232, 0.36);
+  overflow: hidden;
+  border-radius: 1px;
+}
+#skipOpening .skip-fill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(255, 238, 198, 0.85), #fffdf7);
+  transform-origin: left center;
+  transform: scaleX(var(--skip-progress, 0));
+  transition: transform 0.28s linear;
+}
+#skipOpening:not([hidden]):hover .skip-arrow {
+  transform: translateX(5px);
+  opacity: 1;
+}
+#skipOpening:not([hidden]):hover .skip-label {
+  opacity: 1;
+}
+#skipOpening:not([hidden]):active {
+  transform: translateX(-50%) scale(0.97);
+}
+#skipOpening:not([hidden]):focus-visible {
+  outline: 1px solid rgba(255, 238, 198, 0.85);
+  outline-offset: 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  #skipOpening:not([hidden]) { animation: none; }
+  #skipOpening .skip-fill { transition: none; }
 }
 #revealCategoryFilter [hidden], #invitationContainer .countdown-section[data-countdown-ended] {display:none}
 #invitationContainer[data-layout="cinematic"] {

@@ -92,7 +92,7 @@
   .wedding-details-sheet > .itinerary-section {
     width:84%;border:0;padding:9cqi 0 6cqi;
   }
-  .itinerary-section .engraving {width:23cqi;margin:0 auto 2cqi;fill:none;stroke:var(--accent);stroke-width:1.4;stroke-linecap:round}
+  .itinerary-section .engraving {width:23cqi;margin:0 auto 2cqi;fill:none;stroke:var(--accent);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
   .itinerary-section .section-title {font:500 clamp(15px,5.2cqi,24px)/1.35 Roman,serif;letter-spacing:.09em;color:var(--ink);margin-bottom:7cqi}
   .timeline-wrapper .timeline-item {
     border:0;display:grid;grid-template-columns:24% 4cqi minmax(0,1fr);align-items:start;

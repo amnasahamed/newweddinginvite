@@ -1,0 +1,57 @@
+@layer proof {
+  #studioDashboard {
+    & :is(#nextMissing,#recentDesigns,#musicPosition,#undoPreset,.event-order,[data-current])[hidden],
+    & .studio-scroll-thumb[hidden] {display:none !important}
+    & .studio-link {
+      display:block !important; min-height:42px !important; padding:4px 0 !important;
+      color:#161616 !important; background:transparent !important; border:0 !important;
+      font:italic 18px/1.25 var(--press) !important; text-transform:none !important;
+      letter-spacing:0 !important; text-decoration:underline; text-underline-offset:4px;
+      cursor:pointer;
+    }
+    & #presetNotice:not(:empty) {display:block;margin-top:10px}
+    & .studio-scroll-thumb {
+      position:absolute;top:0;right:4px;width:3px;border-radius:3px;z-index:4;
+      background:#15151576;pointer-events:none;
+    }
+    & #eventOrderStatus {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+    & #itineraryEditorList .itinerary-editor-heading {display:flex;align-items:center;flex-wrap:wrap;gap:4px;justify-content:space-between}
+    @media (max-width:359px) {
+      & #itineraryEditorList .itinerary-editor-label {font-size:19px !important}
+      & #itineraryEditorList .event-grip {width:34px !important;min-width:34px !important}
+      & #itineraryEditorList .remove-itinerary-btn {padding-inline:0 !important}
+    }
+    & .event-order {display:flex;align-items:center}
+    & .event-order :is(button,.event-grip) {
+      display:grid !important;place-items:center; min-width:40px !important;width:40px !important;
+      height:44px !important;padding:0 !important;background:transparent !important;color:#111 !important;
+      font:22px/1 serif !important;border:none !important;cursor:pointer;
+    }
+    & #nextMissing {justify-self:start;text-align:left;margin-block:-5px !important}
+    & .event-order .event-grip {touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+    & .event-order button:disabled {opacity:.32 !important;cursor:default}
+    & .ordering {outline:1px dashed #191919;outline-offset:2px}
+    & #musicPosition {
+      display:flex;align-items:center;gap:10px;font:16px var(--press);font-variant-numeric:tabular-nums;
+    }
+    & #musicPosition #musicSeek {
+      appearance:auto !important;flex:1;min-width:0 !important;height:44px !important;
+      background:transparent !important;border:none !important;padding:0 !important;
+      cursor:pointer;accent-color:#111;touch-action:pan-y;
+    }
+    & #recentDesigns {display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:10px 0 16px}
+    & #recentDesigns span {font:italic 18px var(--press);margin-right:6px}
+    & #recentDesigns button {
+      display:block !important;min-width:0 !important;width:44px !important;height:auto !important;aspect-ratio:9 / 16;
+      border:0 !important;border-radius:7px !important;background:none !important;
+      padding:0 !important;cursor:pointer;
+    }
+    & #recentDesigns button[aria-pressed=true] {outline:1px solid;outline-offset:1px}
+    & #recentDesigns img {display:block;width:100%;aspect-ratio:9 / 16;object-fit:cover;border-radius:7px}
+    & .import-review-row {border-top:1px solid #0004;padding-top:10px;min-width:0;overflow-wrap:anywhere}
+    & [data-current] {font:17px/1.4 var(--press);color:#363636;white-space:pre-line}
+    & .import-review-row > strong {font:italic 17px var(--press)}
+    & :is(.studio-link,.event-order button,#recentDesigns button,#musicSeek):focus-visible {outline:2px solid #111 !important;outline-offset:3px}
+  }
+  .order-tag {position:fixed;z-index:2147483647;pointer-events:none;background:#191919;color:white;border-radius:8px;font:17px/1.2 var(--press);padding:8px 14px}
+}

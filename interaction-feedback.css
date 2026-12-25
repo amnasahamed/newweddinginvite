@@ -1,0 +1,117 @@
+@layer proof {
+  #studioDashboard .builder-nav button:has(.tab-ink) {
+    position:relative;
+    overflow:visible !important;
+    border-bottom-color:transparent !important;
+  }
+  #studioDashboard .tab-ink {
+    position:absolute;inset:auto 0 -3px;height:3px;
+    background:currentColor;transform-origin:left;pointer-events:none;
+  }
+  #studioDashboard #builderSaveStatus[data-state=saving]::before {
+    content:"";display:inline-block;width:.92em;height:.92em;vertical-align:middle;
+    border:1.5px solid #aea8a2;border-top-color:currentColor;border-radius:50%;margin-right:10px;
+  }
+  #studioDashboard #writingLimit {
+    align-self:flex-end;color:#473e37;font:400 15px/1.3 var(--press);
+    font-variant-numeric:tabular-nums;letter-spacing:0;text-transform:none;
+  }
+  #studioDashboard #writingLimit.at-limit {font-weight:700;color:#111}
+  #studioDashboard .removed-event {
+    display:flex;align-items:center;gap:10px;padding:6px 10px;
+    border-block:1px dashed #675b52;color:#181513;background:#fff7;
+  }
+  #studioDashboard .removed-event span {flex:1;overflow-wrap:anywhere;font:400 16px/1.35 var(--press)}
+  #studioDashboard .removed-event button {
+    flex:none;min-height:44px;min-width:44px;padding:0 8px;cursor:pointer;
+    font:600 16px/1.3 var(--press);border:0;background:transparent;color:#171513;
+  }
+  #studioDashboard .removed-event button:first-of-type {text-decoration:underline;text-underline-offset:4px}
+  #studioDashboard .removed-event button:disabled {opacity:.55;cursor:default}
+  #studioDashboard .removed-event button:last-child {font:400 25px/1 var(--press)}
+  #studioDashboard #checkoutDockPrice {display:inline-block;font-variant-numeric:tabular-nums}
+  body #studioDashboard #publishForm :is(#publishEmail,#publishSlug)[aria-invalid=true] {
+    outline:2px solid #171513 !important;outline-offset:1px !important;
+  }
+  body :is(#paperPublished,#paperShare,#publishSuccess) .copy-status:not(:empty) {
+    display:block;margin-top:10px !important;color:#171513 !important;
+    font:400 16px/1.3 var(--press) !important;letter-spacing:0 !important;text-transform:none !important;
+  }
+  .manual-link:not([hidden]) {width:100%;font:17px var(--press);padding:10px;margin-top:10px}
+  @media(prefers-reduced-motion:no-preference) {
+    #studioDashboard #builderSaveStatus[data-state=saving]::before {animation:ink-spin .95s linear infinite}
+    #studioDashboard #builderSaveStatus[data-state=saved]::before {animation:ink-settle .22s ease-out}
+    #studioDashboard .removed-event {animation:ink-settle .18s ease-out}
+    @supports (interpolate-size:allow-keywords) and selector(details::details-content) {
+      .home-faq-list details {interpolate-size:allow-keywords}
+      .home-faq-list details::details-content {
+        height:0;overflow:clip;
+        transition:height .2s ease,content-visibility .2s allow-discrete;
+      }
+      .home-faq-list details[open]::details-content {height:auto}
+    }
+  }
+}
+@keyframes ink-spin {to {transform:rotate(360deg)}}
+@keyframes ink-settle {from {opacity:.45;transform:translateY(3px)}}
+
+/* Move the artwork only. The surrounding hit areas stay in place. */
+@media (prefers-reduced-motion:no-preference) {
+  #paperMenu use {
+    transform-origin:center;
+    transition:opacity 130ms ease, transform 210ms cubic-bezier(.2,.7,.25,1);
+  }
+  #paperMenu[aria-expanded=false] use:last-child {transform:rotate(-22deg) scale(.85)}
+  #paperMenu[aria-expanded=true] use:first-child {transform:rotate(15deg) scale(.9)}
+
+  :is(.design-step-btn,#lookPrev,#lookNext) .ink-control {
+    transition:translate 180ms ease-out;
+  }
+  :is(#prevDesignBtn,#lookPrev) {--step-offset:-3px}
+  :is(#nextDesignBtn,#lookNext) {--step-offset:3px}
+  :is(.design-step-btn,#lookPrev,#lookNext):enabled:is(:active,.ink-touch) .ink-control {
+    translate:var(--step-offset) 0;
+    transition-duration:65ms;
+  }
+
+  /* Transition state changes without replaying on restored favorites. */
+  .look-heart svg use {
+    transform-origin:center;
+    transition:scale 200ms ease-out, fill 150ms ease-out;
+    fill:transparent;
+  }
+  .look-heart[aria-pressed=true] svg use {fill:currentColor;scale:1.08}
+  .look-heart:is(:active,.ink-touch) svg use {scale:.9;transition-duration:70ms}
+  :is(.event-picker,.note-picker) button svg {transition:scale 170ms ease-out}
+  :is(.event-picker,.note-picker) button[aria-pressed=true] svg {scale:1.06}
+  :is(.event-picker,.note-picker) button:is(:active,.ink-touch) svg {scale:.93;transition-duration:65ms}
+
+  :is(#faqDialog,#editingHelpDialog,#tabPublish) details > summary::after {
+    transition:transform 190ms ease-out;
+  }
+  :is(#builderActions,.review-actions) .secondary-glass-btn::before,
+  :is(#paperCopy,#paperShare .subtle-chip-btn,#publishCheckoutBtn)::before,
+  .coupon-field > summary::before,
+  :is(.quick-close,.close-modal-btn,.essentials-close,.look-dialog button) .ink-control {
+    transition:scale 170ms ease-out, translate 180ms ease-out;
+  }
+  :is(#builderActions,.review-actions) .secondary-glass-btn:enabled:is(:active,.ink-touch)::before,
+  :is(#paperCopy,#paperShare .subtle-chip-btn,#publishCheckoutBtn):not(:disabled):is(:active,.ink-touch)::before,
+  .coupon-field > summary:is(:active,.ink-touch)::before,
+  :is(.quick-close,.close-modal-btn,.essentials-close,.look-dialog button):is(:active,.ink-touch) .ink-control {
+    scale:.9;
+    transition-duration:65ms;
+  }
+
+  @media (hover:hover) and (pointer:fine) {
+    :is(.design-step-btn,#lookPrev,#lookNext):enabled:hover .ink-control {
+      translate:var(--step-offset) 0;
+    }
+    :is(#builderActions,.review-actions) [data-share-preview-btn]:enabled:hover::before {
+      translate:0 -2px;
+    }
+    :is(#previewEssentialsBtn,#reviewPreviewBtn):enabled:hover::before {
+      scale:1.08;
+    }
+  }
+}

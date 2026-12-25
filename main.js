@@ -1,4 +1,7 @@
-import { setupNotes, collectGuestNotes, restoreGuestNotes, renderGuestNote, syncStoryContent } from './story-editor.js';
+import { setupLookEditor } from './look-editor.js';
+import { setupEventIcons, setupStoryEditor, renderGuestNote, syncStoryContent, collectGuestNotes, restoreGuestNotes } from './story-editor.js';
+import { setupEventOrder, setupExitGuard, setupRecentDesigns, setupScrubber } from './studio-tools.js';
+import { copyInvitationLink, emphasize, scrollBehavior, setupIconPress, updateTotal } from './interaction-feedback.js';
 import { letteringStart, followInvitation } from './motion.js';
 import { watchScroll } from './compositions.js';
 import { matchOpening, printFoil, galleryInterior, editions, arrangeSuite, illustrateTime, replyUrl } from './stationery.js';
@@ -20,7 +23,7 @@ import { mountGoogleSignIn, postGoogleCredential } from './google-signin.js';
 const accountGoogle = { ready: false, mounting: null };
 
 const OCCASION_LABELS = Object.freeze({
-  wedding: 'Wedding', engagement: 'Engagement', nikah: 'Nikah', walima: 'Walima',
+  wedding: 'Wedding', engagement: 'Engagement',
   reception: 'Reception', anniversary: 'Anniversary', other: 'Celebration'
 });
 
@@ -31,7 +34,7 @@ function inferOccasion(config = {}) {
     return { type: explicitType, label: custom || OCCASION_LABELS[explicitType] };
   }
   const legacyText = `${config.invitationTagline || ''} ${config.greetingSubtitle || ''} ${config.event?.itineraryTitle || ''}`.toLowerCase();
-  const legacyTypes = ['engagement', 'walima', 'nikah', 'reception', 'anniversary'];
+  const legacyTypes = ['engagement', 'reception', 'anniversary'];
   const inferredType = legacyTypes.find((type) => legacyText.includes(type)) || 'wedding';
   return { type: inferredType, label: OCCASION_LABELS[inferredType] };
 }
@@ -53,7 +56,7 @@ function trackAnalyticsEvent(eventName, parameters = {}) {
   if (['diy.invitestory.in', 'localhost', '127.0.0.1'].includes(window.location.hostname) && !window.__INVITESTORY_INVITATION__) captureProductEvent(eventName, { ...designAttribution, ...parameters });
   if (window.location.hostname !== 'diy.invitestory.in' || typeof window.gtag !== 'function') return;
   const requestedDemo = new URLSearchParams(window.location.search).get('demo');
-  const demoVariant = ['hindu', 'nikah', 'christian', 'modern'].includes(requestedDemo) ? requestedDemo : 'modern';
+  const demoVariant = ['classic', 'romantic', 'formal', 'modern'].includes(requestedDemo) ? requestedDemo : 'modern';
   window.gtag('event', eventName, { demo_variant: demoVariant, journey_version: 'tap_to_edit_v4', ...designAttribution, ...parameters });
 }
 
@@ -186,6 +189,7 @@ function playLocalAudioFile(fileOrUrl, title, { autoplay = true } = {}) {
   try {
     if (!localAudioElement) {
       localAudioElement = new Audio();
+      setupScrubber(localAudioElement);
       localAudioElement.loop = true;
       localAudioElement.preload = 'auto';
       localAudioElement.setAttribute('playsinline', '');
@@ -379,15 +383,14 @@ function setupStudioWalkthrough({ enabled, activateTab, canStart }) {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
+  setupIconPress(document);
   setupAmplitudeConsent();
-  const isStudioHost = window.location.hostname === 'newweddinginvite.amnasahmd.workers.dev'
-    || window.location.hostname === 'diy.invitestory.in'
-    || window.location.hostname === 'localhost'
-    || window.location.hostname === '127.0.0.1';
+  const isStudioHost = document.body.hasAttribute('data-studio-host');
   const bootstrappedInvitation = window.__INVITESTORY_INVITATION__ || null;
   document.body.classList.toggle('builder-landing', isStudioHost && !bootstrappedInvitation);
-  // Match the phone's browser bar to the light landing page; guest invitations keep the dark bar.
-  if (isStudioHost && !bootstrappedInvitation) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#faf5ec');
+  if (isStudioHost && !bootstrappedInvitation) {
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#ffffff');
+  }
   const intro = document.querySelector('.creation-intro');
   const measureIntro = () => document.documentElement.style.setProperty('--landing-intro-height', `${intro?.getBoundingClientRect().height || 0}px`);
   if (intro && typeof ResizeObserver !== 'undefined') new ResizeObserver(measureIntro).observe(intro);
@@ -413,7 +416,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (open) {
       welcomeTermsCheck.checked = false;
       acceptWelcomeTermsBtn.disabled = true;
-      requestAnimationFrame(() => welcomeTermsCheck.focus());
+      requestAnimationFrame(() => {
+        welcomeTermsCard.scrollTop = 0;
+        document.getElementById('closeTermsBtn').focus({ preventScroll: true });
+      });
+    } else {
+      reviewTermsBtn?.focus({ preventScroll: true });
     }
   }
 
@@ -425,21 +433,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     try { window.localStorage.setItem(termsStorageKey, new Date().toISOString()); } catch {}
     trackAnalyticsEvent('welcome_terms_accepted');
     setWelcomeTermsOpen(false);
-    document.getElementById('openStudioBtn')?.focus();
   });
   reviewTermsBtn?.addEventListener('click', () => {
     trackAnalyticsEvent('publishing_terms_reviewed');
     setWelcomeTermsOpen(true);
   });
-  welcomeTermsModal?.addEventListener('keydown', (event) => {
-    if (event.key !== 'Tab' || welcomeTermsModal.classList.contains('hidden')) return;
-    const focusable = [...welcomeTermsModal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled])')];
+  function keepModalFocus(event) {
+    if (event.key !== 'Tab') return;
+    const focusable = [...event.currentTarget.querySelectorAll('a[href], button:enabled, input:enabled, iframe')].filter(el => el.getClientRects().length);
     if (!focusable.length) return;
     const first = focusable[0];
-    const last = focusable[focusable.length - 1];
+    const last = focusable.at(-1);
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
     if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
-  });
+  }
+  welcomeTermsModal?.addEventListener('keydown', keepModalFocus);
   document.getElementById('closeTermsBtn')?.addEventListener('click', () => setWelcomeTermsOpen(false));
   welcomeTermsModal?.addEventListener('keydown', (event) => { if (event.key === 'Escape') setWelcomeTermsOpen(false); });
 
@@ -463,7 +471,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }))
   ];
   let doorLibrary = FALLBACK_DOORS;
-  let currentRevealCategory = 'all';
+  let lookEditor;
   let siteSections = null; // null = every section visible (default)
 
   async function loadSiteConfig() {
@@ -488,7 +496,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       names: true,
       tagline: true,
       date: true,
-      countdown: true,
+      countdown: document.getElementById('toggleSectionCountdown')?.checked ?? true,
       venue: true,
       itinerary: document.getElementById('toggleSectionItinerary') ? document.getElementById('toggleSectionItinerary').checked : true,
       actions: document.getElementById('toggleSectionActions') ? document.getElementById('toggleSectionActions').checked : true,
@@ -513,11 +521,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     document.querySelectorAll('[data-section-target]').forEach((toggleInput) => {
       if (toggleInput.id === 'toggleSectionInvocation') {
-        const invocationGroup = document.getElementById('inputBismillah')?.closest('.form-group');
+        const invocationGroup = document.getElementById('inputOpeningLine')?.closest('.form-group');
         const presetCard = document.getElementById('culturalPresetGrid')?.closest('.preset-packs-card');
         if (invocationGroup) invocationGroup.classList.toggle('section-disabled', !toggleInput.checked);
         if (presetCard) presetCard.classList.toggle('section-disabled', !toggleInput.checked);
-      } else {
+      } else if (toggleInput.dataset.sectionTarget !== 'countdown') {
         const targetContainer = toggleInput.closest('.atelier-subcard')
           || toggleInput.closest('.editor-section:not(.atelier-tray)');
         if (targetContainer) {
@@ -544,61 +552,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     return getDoorById(doorId)?.videoUrl || `./assets/doors/${doorId}.mp4`;
   }
 
-  function renderDoorGrid() {
-    const grid = document.getElementById('doorOptionsGrid');
-    if (!grid) return;
-    grid.innerHTML = '';
-    const filteredDoors = currentRevealCategory === 'all'
-      ? doorLibrary
-      : doorLibrary.filter((door) => (door.category || 'door') === currentRevealCategory);
-
-    if (!filteredDoors.length) {
-      grid.innerHTML = '<p class="form-hint" style="text-align:center; padding: 28px 10px;">No reveal styles in this category yet. Choose another category above!</p>';
-      return;
-    }
-
-    filteredDoors.forEach((door) => {
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = 'door-option-card';
-      card.dataset.door = door.id;
-      card.setAttribute('aria-label', door.title || `Style ${door.id}`);
-      const categoryLabel = door.category === 'envelope' ? 'Envelope' : (door.category === 'window' ? 'Window' : (door.category === 'curtain' ? 'Curtain' : (door.category === 'special' ? 'Special' : 'Door / Arch')));
-      card.innerHTML = `
-        <div class="door-thumb"><img src="${doorThumbSrc(door)}" alt="${categoryLabel} - ${door.title || door.id}" loading="lazy"></div>
-        <div class="door-info">
-          <span class="door-title"></span>
-          <span class="door-desc"></span>
-        </div>`;
-      card.querySelector('.door-title').textContent = door.title || `Style ${door.id}`;
-      card.querySelector('.door-desc').textContent = door.description || '';
-      grid.appendChild(card);
-    });
-    markActiveDoorCard();
-  }
-
-  document.querySelectorAll('#revealCategoryFilter .preset-chip').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('#revealCategoryFilter .preset-chip').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      currentRevealCategory = btn.dataset.revealCategory || 'all';
-      renderDoorGrid();
-    });
-  });
-
-  // The design picker is the first thing customers need in the Design tab; keep it open.
-  document.getElementById('tabDoors')?.addEventListener('toggle', (event) => { if (!event.currentTarget.open) event.currentTarget.open = true; });
-
   function markActiveDoorCard() {
-    document.querySelectorAll('.door-option-card').forEach((card) => {
-      card.classList.toggle('active', card.dataset.door === currentDoorId);
-      card.setAttribute('aria-pressed', String(card.dataset.door === currentDoorId));
-    });
-    const editorRail = document.getElementById('doorOptionsGrid');
-    const activeCard = editorRail?.querySelector('.door-option-card.active');
-    if (editorRail && activeCard && editorRail.clientWidth) {
-      editorRail.scrollTo({ left: Math.max(0, activeCard.offsetLeft - (editorRail.clientWidth - activeCard.offsetWidth) / 2), behavior: 'smooth' });
-    }
+    lookEditor?.sync(currentDoorId);
     syncDesignSwitcher();
   }
 
@@ -606,7 +561,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   const REVEAL_CATEGORY_ORDER = ['door', 'envelope', 'window', 'curtain', 'special'];
   const REVEAL_CATEGORY_LABELS = { door: 'Door', envelope: 'Envelope', window: 'Window', curtain: 'Curtain', special: 'Special' };
   function switcherDoors() {
+    const featuredCovers = ['7', '6', '3'];
     const rank = door => {
+      const cover = featuredCovers.indexOf(String(door.id));
+      if (cover !== -1) return cover - featuredCovers.length;
       const index = REVEAL_CATEGORY_ORDER.indexOf(door.category || 'door');
       return index === -1 ? REVEAL_CATEGORY_ORDER.length : index;
     };
@@ -625,7 +583,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       button.setAttribute('aria-pressed', String(selected));
       if (selected && scroll) {
         const left = button.offsetLeft - (rail.clientWidth - button.offsetWidth) / 2;
-        rail.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+        rail.scrollTo({ left: Math.max(0, left), behavior: scrollBehavior() });
       }
     });
     if (hint && position !== -1) {
@@ -636,10 +594,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   await loadSiteConfig();
-  for (const chip of document.querySelectorAll('[data-reveal-category]')) {
-    const category = chip.dataset.revealCategory;
-    chip.hidden = category !== 'all' && !doorLibrary.some(door => door.category === category);
-  }
   if (['localhost','127.0.0.1'].includes(location.hostname)) {
     document.querySelector('.quick-privacy').textContent = 'Local preview · PostHog is off.';
   }
@@ -656,7 +610,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   try { rememberedId = sessionStorage.getItem(designStorageKey) || ''; } catch {}
   const designEntry = resolveDesignEntry({ ids, search: isStudioHost ? location.search : '',
     publishedId: bootstrappedInvitation?.config?.doorStyleId, draftId: draftDoorId, rememberedId,
-    randomIndex: crypto.getRandomValues(new Uint32Array(1))[0] });
+    // Use Amalfi for a fresh studio visit only. Campaigns and saved work take precedence.
+    randomIndex: isStudioHost && ids.includes('7') ? ids.indexOf('7') : crypto.getRandomValues(new Uint32Array(1))[0] });
   const initialDoorId = designEntry.selectedId;
   if (isStudioHost && !bootstrappedInvitation) {
     try { sessionStorage.setItem(designStorageKey, initialDoorId); } catch {}
@@ -701,7 +656,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   const openMapBtn = document.getElementById('openMapBtn');
   const closeMapModal = document.getElementById('closeMapModal');
   const addToCalendarBtn = document.getElementById('addToCalendarBtn');
-  document.getElementById('rsvpWhatsappBtn')?.addEventListener('click', () => {
+  document.getElementById('rsvpWhatsappBtn')?.addEventListener('click', event => {
+    if (isFreshDemo) {
+      event.preventDefault();
+      document.getElementById('demoReplyHint').hidden = false;
+      return;
+    }
     trackAnalyticsEvent('rsvp_clicked');
   });
   
@@ -714,6 +674,14 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Application State
   let currentDoorId = initialDoorId;
+  const recentDesigns = isStudioHost && !bootstrappedInvitation
+    ? setupRecentDesigns(designStorageKey + ':recent', getDoorById, doorThumbSrc, id => {
+        if (id === currentDoorId) return;
+        switchDoorStyle(id, 'editor');
+        updateBuildGuide();
+        scheduleCloudSave();
+      }) : null;
+  recentDesigns?.(currentDoorId);
   const insideToggle = document.getElementById('insideToggle');
   const stationery = document.getElementById('invitationContainer');
   const replyStylePicker = document.getElementById('inputReplyStyle');
@@ -726,7 +694,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   replyStylePicker?.addEventListener('change', () => {
     setReplyStyle(replyStylePicker.value);
     updateExportConfigJson();
-    if (hasOpened) attendance.closest('.reply-note')?.scrollIntoView({ block: 'center' });
+    scrollToInvitationSection('actions', true, attendance.closest('.reply-note'));
   });
   watchScroll(stationery);
   followInvitation(stationery);
@@ -740,6 +708,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Theme is read by the live-config exporter during the first form render.
   // Keep it with the other application state so it exists before that render.
   let currentTheme = 'champagne';
+  let heroMotion;
   let isPlaying = false;
   let hasOpened = false;
 
@@ -763,7 +732,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.body.classList.add('client-mode');
   }
 
-  renderDoorGrid();
+
 
   // --- 3D Depth Floating Sky Lanterns Engine ---
   function initFloatingLanterns() {
@@ -825,8 +794,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     stationery.classList.toggle('film-dissolve', dissolve);
     if (skipOpening) skipOpening.hidden = true;
     if (!playThrough) freezeFinalFrame();
+    if (staticCanvas.classList.contains('active')) posterImg.classList.add('fade-out');
     hasOpened = true;
     isPlaying = false;
+    if (document.body.matches('.builder-landing.has-design-switcher:not(.client-mode,.studio-open,.personal-preview,.essentials-open)')) {
+      document.getElementById('nextDesignBtn').before(insideToggle);
+    }
     insideToggle.textContent = 'View cover';
     insideToggle.setAttribute('aria-pressed', 'true');
 
@@ -1147,8 +1120,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     
     return {
-      x: clientX - rect.left,
-      y: clientY - rect.top
+      x: (clientX - rect.left) / (scratchCanvas.currentCSSZoom || 1),
+      y: (clientY - rect.top) / (scratchCanvas.currentCSSZoom || 1)
     };
   }
 
@@ -1382,12 +1355,82 @@ document.addEventListener('DOMContentLoaded', async () => {
     skipTimer = setTimeout(finishSkip, 900);
     video.currentTime = Math.max(0, video.duration - 0.06);
   });
+  // Capture the tilted cover and the upright player as the same moving card.
+  // Only the landing gallery participates. Media playback stays in the tap handler.
+  let heroTransition;
+  let playback;
+  function transitionHero(update) {
+    if (!heroMotion || !document.body.matches('.builder-landing:not(.client-mode,.studio-open,.personal-preview,.essentials-open)')) {
+      update();
+      return;
+    }
+    function fitCard() {
+      update();
+      // Include any required viewport adjustment in the same visual change.
+      const rect = stationery.getBoundingClientRect();
+      const gap = 16;
+      const delta = rect.top < gap ? rect.top - gap : Math.max(0, rect.bottom + gap - innerHeight);
+      if (delta) window.scrollBy({ top:delta, behavior:'instant' });
+    }
+    if (document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      fitCard();
+      return;
+    }
+    if (!document.startViewTransition) {
+      // Individual transforms leave the gallery's existing tilt and placement intact.
+      const before = stationery.getBoundingClientRect();
+      const width = stationery.offsetWidth;
+      fitCard();
+      const after = stationery.getBoundingClientRect();
+      if (!width || !stationery.offsetWidth || !stationery.animate) return;
+      const scale = width / stationery.offsetWidth;
+      const transform = getComputedStyle(stationery).transform;
+      const matrix = transform === 'none' ? new DOMMatrix() : new DOMMatrix(transform);
+      const x = before.x - after.x + (before.width - after.width) / 2 + (1 - scale) * matrix.e;
+      const y = before.y - after.y + (before.height - after.height) / 2 + (1 - scale) * matrix.f;
+      stationery.animate([
+        { translate:x + 'px ' + y + 'px', scale },
+        { translate:'0px 0px', scale:1 }
+      ], { duration:380, easing:'cubic-bezier(.22,.78,.22,1)' });
+      return;
+    }
+    heroTransition?.skipTransition();
+    document.documentElement.classList.add('hero-transition');
+    const transition = document.startViewTransition(fitCard);
+    heroTransition = transition;
+    transition.ready.catch(() => {}); // A resize or second tap can skip the animation.
+    transition.finished.finally(() => {
+      if (heroTransition !== transition) return;
+      heroTransition = null;
+      document.documentElement.classList.remove('hero-transition');
+    });
+  }
+
   function openDoorInvitation() {
     if (isPlaying || hasOpened) return;
-    if (skipOpening) skipOpening.hidden = false;
-    document.body.classList.add('invitation-experienced');
-    
     isPlaying = true;
+    playback?.abort();
+    playback = new AbortController();
+    const { signal } = playback;
+    video.classList.add('playing');
+    // The hidden letter normally requests fonts only after the film. Start
+    // those requests now so the first swipe is less likely to reflow the page.
+    if (document.fonts && stationery.matches('[data-layout="cinematic"][data-matched]')) {
+      const faces = ['500 16px Letter', 'italic 500 16px Letter', '16px Script', '16px Roman', '16px Detail'];
+      if (stationery.dataset.lettering === 'serif') faces.push('16px Display');
+      void Promise.allSettled(faces.map(face => document.fonts.load(face)));
+    }
+    transitionHero(() => {
+      if (signal.aborted) return;
+      heroMotion?.reset();
+      document.body.classList.add('invitation-experienced');
+      tapOverlay.classList.add('fade-out');
+      staticCanvas.classList.remove('active');
+      if (skipOpening && !hasOpened) {
+        skipOpening.style.setProperty('--skip-progress', '0');
+        skipOpening.hidden = false;
+      }
+    });
     if (isStudioHost && !publishedInvitation) {
       trackAnalyticsEvent(personalized ? 'personalized_preview_opened' : 'demo_opened');
       if (personalized) document.querySelector('.cta-title').textContent = 'Continue editing →';
@@ -1395,31 +1438,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     trackAnalyticsEvent('invitation_opened', { door_type: /^\d+$/.test(currentDoorId) ? `built_in_${currentDoorId}` : 'custom' });
     startInvitationAudio();
 
-    // 1. Hide tap callout overlay
-    if (tapOverlay) tapOverlay.classList.add('fade-out');
-    
-    // 2. Elevate video player & keep posterImg visible until first video frame renders
-    if (video) video.classList.add('playing');
-    if (staticCanvas) staticCanvas.classList.remove('active');
-    
-    // Smooth cross-fade callback: hide poster ONLY after video frame is actively rendering
-    const fadePosterOnFrame = () => {
-      if (posterImg) posterImg.classList.add('fade-out');
-    };
-    
+    // Keep the opaque cover above the decoder until a frame is available.
     if (video) {
-      video.addEventListener('playing', fadePosterOnFrame, { once: true });
+      const fadePosterOnFrame = () => {
+        if (!signal.aborted && isPlaying) posterImg.classList.add('fade-out');
+      };
+      video.addEventListener('playing', () => {
+        if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(fadePosterOnFrame);
+        else fadePosterOnFrame();
+      }, { once:true, signal });
       const onTimeUpdate = () => {
-        if (video.currentTime > 0.05) {
+        if (video.currentTime > .05 && video.readyState >= 2 && !video.seeking) {
           fadePosterOnFrame();
           video.removeEventListener('timeupdate', onTimeUpdate);
         }
       };
-      video.addEventListener('timeupdate', onTimeUpdate);
-    }
-    
-    // 3. Ensure video is muted for HTML5 autoplay policy compliance & play safely
-    if (video) {
+      video.addEventListener('timeupdate', onTimeUpdate, { signal });
       video.muted = true;
       const targetVideoPath = doorVideoUrl(currentDoorId);
 
@@ -1439,10 +1473,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         playPromise.then(() => {
           console.log(`[Video] Playing door ${currentDoorId} video successfully.`);
         }).catch(err => {
-          if (!isPlaying || hasOpened) return;
+          if (signal.aborted || !isPlaying || hasOpened) return;
           console.warn('[Video] Initial play promise rejected, setting up canplay retry:', err);
           
           const onCanPlay = () => {
+            if (signal.aborted || !isPlaying || hasOpened) return;
             video.removeEventListener('canplay', onCanPlay);
             video.removeEventListener('loadeddata', onCanPlay);
             if (video.readyState >= 1) {
@@ -1451,17 +1486,18 @@ document.addEventListener('DOMContentLoaded', async () => {
             video.play().then(() => {
               console.log(`[Video] Playing door ${currentDoorId} video after canplay retry.`);
             }).catch(err2 => {
+              if (signal.aborted || !isPlaying || hasOpened) return;
               console.warn('[Video] Retry failed, triggering reveal fallback:', err2);
               revealInvitationContent();
             });
           };
 
-          video.addEventListener('canplay', onCanPlay, { once: true });
-          video.addEventListener('loadeddata', onCanPlay, { once: true });
+          video.addEventListener('canplay', onCanPlay, { once: true, signal });
+          video.addEventListener('loadeddata', onCanPlay, { once: true, signal });
 
           // Safety timeout if media fails to load entirely
           setTimeout(() => {
-            if (isPlaying && !hasOpened && video.paused) {
+            if (!signal.aborted && isPlaying && !hasOpened && video.paused) {
               console.warn('[Video] Safety timeout reached, revealing invitation content.');
               revealInvitationContent();
             }
@@ -1491,6 +1527,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (lanternsContainer) lanternsContainer.classList.add('revealed');
     }
 
+    // Drive the delicate gold progress hairline beneath the skip cue.
+    if (skipOpening && !skipOpening.hidden && Number.isFinite(video.duration) && video.duration > 0) {
+      const progress = Math.max(0, Math.min(1, video.currentTime / video.duration));
+      skipOpening.style.setProperty('--skip-progress', progress.toFixed(3));
+    }
+
     // Blend over the moving final frames. The ended handler holds the last
     // frame in place for the remainder of the dissolve, including short films.
     if (isPlaying && !hasOpened && !video.seeking && !skipOpening.hidden &&
@@ -1513,12 +1555,14 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // --- Reset & Replay ---
   function resetDoorState() {
+    playback?.abort();
     stationery.classList.remove('film-dissolve');
     clearTimeout(skipTimer);
     video.removeEventListener('seeked', finishSkip);
     if (skipOpening) skipOpening.hidden = true;
     isPlaying = false;
     hasOpened = false;
+    if (insideToggle.parentElement.matches('.invitation-wrapper')) document.getElementById('pauseGallery').before(insideToggle);
     insideToggle.textContent = 'View inside';
     insideToggle.setAttribute('aria-pressed', 'false');
     hasScratchedCleared = false;
@@ -1548,6 +1592,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     invitationOverlay.classList.add('hidden');
     posterImg.classList.remove('fade-out');
     tapOverlay.classList.remove('fade-out');
+    heroMotion?.schedule();
   }
 
   // --- Door Selector Logic ---
@@ -1559,11 +1604,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
 
+    heroMotion?.reset();
+    const previousDoorId = currentDoorId;
     currentDoorId = doorId;
     syncStationery();
     if (isStudioHost && !publishedInvitation) {
+      if (source !== 'autoplay') recentDesigns?.(doorId, source !== 'restore', source === 'editor' ? previousDoorId : null);
       designAttribution.selected_design = doorId;
-      if (source !== 'restore') {
+      if (source !== 'restore' && source !== 'autoplay') {
         try { sessionStorage.setItem(designStorageKey, doorId); } catch {}
         if (personalized && !correctingInvitation) {
           try { localStorage.setItem('inviteStoryProgress', JSON.stringify(getClientConfigObject())); } catch {}
@@ -1571,6 +1619,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         captureAmplitudeEvent('design_changed', { selection_source: source, selected_design: ['1', '2', '3', '4', '6'].includes(doorId) ? doorId : 'custom' });
         trackAnalyticsEvent('design_changed', { selection_source: source });
       }
+    }
+    // Passive previews use the already cached thumbnail. Load the matching
+    // film on tap, without recording an automatic pass as a user selection.
+    if (source === 'autoplay') {
+      posterImg.src = doorThumbSrc(getDoorById(doorId));
+      video.preload = 'none';
+      video.poster = posterImg.src;
+      videoSource.src = video.src = doorVideoUrl(doorId);
+      markActiveDoorCard();
+      renderHeroFan();
+      return;
     }
     resetDoorState();
 
@@ -1594,8 +1653,46 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Update active highlight in studio grid
     markActiveDoorCard();
+    renderHeroFan();
 
     updateExportConfigJson();
+  }
+
+  // --- 3D Perspective Door Card Fan flanking the live center card on the landing hero ---
+  function renderHeroFan() {
+    if (!isStudioHost || bootstrappedInvitation) return;
+    const wrapper = document.querySelector('.invitation-wrapper');
+    const center = document.getElementById('invitationContainer');
+    if (!wrapper || !center || !Array.isArray(doorLibrary) || doorLibrary.length < 3) return;
+    wrapper.querySelectorAll('.hero-fan-card').forEach((node) => node.remove());
+    const orderedDoors = switcherDoors();
+    const activeIndex = Math.max(0, orderedDoors.findIndex((d) => String(d.id) === String(currentDoorId)));
+    const total = doorLibrary.length;
+    const radius = Math.min(4, Math.floor(total / 2));
+    const offsets = Array.from({ length: radius * 2 + 1 }, (_, i) => i - radius);
+    const used = new Set([String(currentDoorId)]);
+    for (const offset of offsets) {
+      const door = orderedDoors[((activeIndex + offset) % total + total) % total];
+      if (!door || used.has(String(door.id))) continue;
+      used.add(String(door.id));
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'hero-fan-card';
+      card.dataset.fanPos = String(offset);
+      card.style.setProperty('--slot', offset);
+      if (offset < 0 || offset > 2) card.tabIndex = -1;
+      card.setAttribute('aria-label', `Preview ${door.title || 'design'}`);
+      const img = document.createElement('img');
+      img.src = door.thumbUrl || door.posterUrl;
+      img.alt = door.title || 'Invitation design';
+      img.decoding = 'async';
+      img.loading = 'eager';
+      card.append(img);
+      card.addEventListener('click', () => chooseLandingDesign(String(door.id), 'hero_fan'));
+      if (offset < 0) wrapper.insertBefore(card, center);
+      else wrapper.append(card);
+    }
+    heroMotion?.schedule();
   }
 
   // Use one canonical click gesture. Android emits touchstart before click; trying
@@ -1613,7 +1710,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   if (replayBtn) replayBtn.addEventListener('click', () => {
     trackAnalyticsEvent('invitation_replayed');
-    resetDoorState();
+    transitionHero(resetDoorState);
   });
 
   // --- Visual Studio Dashboard Controls ---
@@ -1646,12 +1743,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   let personalized = false;
   function refreshLandingCopy() {
     if (!isStudioHost || bootstrappedInvitation) return;
-    document.querySelector('.creation-intro h1').innerHTML = personalized ? 'Your <em>invitation.</em>' : 'Invitations <em>in motion.</em>';
+    document.querySelector('.creation-intro h1').innerHTML = personalized ? 'Your story, <em>ready to open.</em>' : 'Before they arrive, <em>make them feel it.</em>';
     document.getElementById('samplePreviewLabel').hidden = personalized;
-    document.querySelector('#openStudioBtn span:last-child').textContent = personalized ? 'Edit invitation' : 'Create invitation';
-    document.querySelector('.cta-title').textContent = personalized ? 'Continue editing →' : 'Create invitation →';
-    document.getElementById('valueCreateBtn').textContent = personalized ? 'Continue editing →' : 'Create your invitation →';
-    document.getElementById('browseDesignsBtn').textContent = document.body.classList.contains('has-design-switcher') ? 'See all' : (personalized ? 'Change design →' : 'Browse designs →');
+    document.querySelector('#openStudioBtn span:last-child').textContent = personalized ? (document.getElementById('smartDatePicker').value ? 'Edit invitation' : 'Add event details') : 'Make mine →';
+    document.querySelector('.cta-title').textContent = personalized ? 'Continue personalising →' : 'Create your invitation →';
+    document.getElementById('valueCreateBtn').textContent = personalized ? 'Continue personalising →' : 'Create your invitation →';
+    document.getElementById('browseDesignsBtn').textContent = document.body.classList.contains('has-design-switcher') ? 'View all designs' : (personalized ? 'Change design →' : 'Browse designs →');
   }
   let isFreshDemo = false;
   const quickDialog = document.getElementById('quickStartDialog');
@@ -1686,13 +1783,42 @@ document.addEventListener('DOMContentLoaded', async () => {
     activateStudioTab('tabDetails');
     if (track) trackAnalyticsEvent('continue_personalizing');
   }
+  const desktopEditor = window.matchMedia('(min-width: 960px)');
+  function openDesktopDetails() {
+    showInvitationForEditing();
+    openFullEditor({ track: false });
+    builderUI.select('details', { reset: true });
+    document.getElementById('trayVenue').open = true;
+    const missing = document.getElementById('nextMissing');
+    const focusTarget = missing.hidden ? null : document.getElementById(missing.dataset.field);
+    (focusTarget || document.querySelector('[data-builder-view="details"]')).focus({ preventScroll: true });
+  }
+
   function continuePersonalizing() {
     if (!essentialsFlow || correctingInvitation || publishedInvitation) { openFullEditor(); return; }
     trackAnalyticsEvent('continue_personalizing');
-    essentialsFlow.open({ source: 'cta' });
+    if (desktopEditor.matches) openDesktopDetails();
+    else essentialsFlow.open({ source: 'cta' });
   }
   quickDialog?.addEventListener('close', () => quickReturnFocus?.focus({ preventScroll: true }));
   document.getElementById('closeQuickStart')?.addEventListener('click', () => quickDialog.close());
+  let quickSelectedPack = { classic: 'classic', romantic: 'romantic', formal: 'formal', modern: 'modern' }[new URLSearchParams(window.location.search).get('demo')] || 'modern';
+  function syncQuickTraditionPills() {
+    document.querySelectorAll('.quick-tradition-pill').forEach((pill) => {
+      pill.setAttribute('aria-pressed', String(pill.dataset.quickPack === quickSelectedPack));
+    });
+  }
+  syncQuickTraditionPills();
+  document.querySelectorAll('.quick-tradition-pill').forEach((pill) => {
+    pill.addEventListener('click', () => {
+      quickSelectedPack = pill.dataset.quickPack || 'modern';
+      syncQuickTraditionPills();
+    });
+  });
+  document.getElementById('quickAutofillBtn')?.addEventListener('click', () => {
+    quickDialog.close();
+    openImportEditor();
+  });
   quickForm?.addEventListener('submit', (event) => {
     event.preventDefault();
     const yourName = document.getElementById('quickYourName');
@@ -1702,9 +1828,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (!field.reportValidity()) return;
     }
     if (isFreshDemo && !correctingInvitation) startFreshInvitation();
+    personalized = true;
+    applyWordingPreset(quickSelectedPack);
     document.getElementById('inputGroom').value = yourName.value.trim();
     document.getElementById('inputBride').value = partnerName.value.trim();
-    personalized = true;
     refreshLandingCopy();
     trackAnalyticsEvent('names_completed');
     updateLiveDetails();
@@ -1746,8 +1873,21 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
   document.getElementById('closeEditingHelp')?.addEventListener('click', () => editingHelp.close());
   editingHelp?.addEventListener('close', () => editingHelpReturnFocus?.focus({ preventScroll: true }));
+  document.getElementById('paperLogin').addEventListener('click', () => document.getElementById('startPaidEditing').click());
   document.getElementById('startPaidEditing')?.addEventListener('click', () => {
     editingHelp.close();
+    if (!signedInClient) {
+      const access = document.getElementById('customerAccess');
+      const card = document.getElementById('accountCard');
+      const origin = card.parentElement;
+      access.append(card);
+      access.addEventListener('close', () => origin.append(card), { once: true });
+      access.showModal();
+      ensureAccountGoogleButton();
+      document.getElementById('accountEmail').focus();
+      trackAnalyticsEvent('paid_editing_started');
+      return;
+    }
     openStudioDashboard();
     document.getElementById('editExistingInvitationBtn')?.click();
     trackAnalyticsEvent('paid_editing_started');
@@ -1881,6 +2021,29 @@ document.addEventListener('DOMContentLoaded', async () => {
     trackAnalyticsEvent('design_gallery_viewed', { gallery_type: collectionOnly ? 'ad_collection' : 'all' });
     recordCurrentAmplitudeExposure();
   }
+  const comparison = document.getElementById('compareFormats');
+  comparison.addEventListener('click', () => {
+    const expanded = comparison.getAttribute('aria-expanded') === 'true';
+    comparison.setAttribute('aria-expanded', String(!expanded));
+    comparison.textContent = expanded ? 'Compare print, video and digital' : 'Hide comparison';
+  });
+  document.querySelectorAll('.home-faq-list details').forEach(item => item.name = 'homeQuestions');
+  const menu = document.getElementById('paperMenu');
+  function setMenu(open) {
+    menu.setAttribute('aria-expanded', String(open));
+    menu.setAttribute('aria-label', open ? 'Close menu' : 'Menu');
+  }
+  const closeMenu = () => setMenu(false);
+  menu.addEventListener('click', () => setMenu(menu.getAttribute('aria-expanded') !== 'true'));
+  document.addEventListener('click', event => {
+    if (!menu.contains(event.target)) closeMenu();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && menu.getAttribute('aria-expanded') === 'true') {
+      closeMenu();
+      menu.focus();
+    }
+  });
   document.getElementById('collectionLink')?.addEventListener('click', () => openDesignGallery(false));
   document.getElementById('browseDesignsBtn')?.addEventListener('click', () => openDesignGallery(Boolean(designEntry.collection.length)));
   document.getElementById('showEveryDesignBtn')?.addEventListener('click', () => openDesignGallery(false));
@@ -1899,8 +2062,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   const designSwitcherRail = document.getElementById('designSwitcherRail');
   const switcherEnabled = Boolean(designSwitcher && isStudioHost && !publishedInvitation
     && !document.body.classList.contains('client-mode') && doorLibrary.length > 1);
+  document.body.classList.toggle('has-design-switcher', switcherEnabled);
   function chooseLandingDesign(doorId, source) {
     if (doorId === currentDoorId) return;
+    if (source === 'autoplay') { switchDoorStyle(doorId, source); return; }
     const comparing = hasOpened && stationery.hasAttribute('data-matched');
     switchDoorStyle(doorId, source);
     if (comparing && stationery.hasAttribute('data-matched') && inviteLayout === 'cinematic') previewInside();
@@ -1913,6 +2078,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (next) chooseLandingDesign(String(next.id), source);
   }
   function previewInside() {
+    heroMotion?.reset();
     video.pause();
     document.body.classList.add('invitation-experienced');
     tapOverlay.classList.add('fade-out');
@@ -1921,10 +2087,35 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (switcherEnabled) {
     insideToggle.hidden = false;
     insideToggle.addEventListener('click', () => {
-      if (hasOpened || isPlaying) resetDoorState();
-      else previewInside();
+      transitionHero(hasOpened || isPlaying ? resetDoorState : previewInside);
     });
     const doors = switcherDoors();
+    const filters = document.getElementById('openingFilters');
+    const category = document.getElementById('openingCategory');
+    category.onchange = () => filters.children[category.selectedIndex].click();
+    const categories = DESIGN_CATEGORIES.filter(({ key }) =>
+      doors.some(door => (door.category || 'door') === key));
+    const featured = categories.map(({ key }) => doors.find(door => (door.category || 'door') === key));
+    for (const { key, title } of [{ key: 'featured', title: 'Featured' }, ...categories]) {
+      const filter = document.createElement('button');
+      filter.type = 'button';
+      filter.textContent = title;
+      category.add(new Option(title, key));
+      filter.setAttribute('aria-pressed', String(key === 'featured'));
+      filter.addEventListener('click', () => {
+        if (filter.getAttribute('aria-pressed') === 'true') return;
+        category.value = key;
+        for (const chip of filters.children) chip.setAttribute('aria-pressed', String(chip === filter));
+        let count = 0;
+        for (const card of designSwitcherRail.children) {
+          card.hidden = key === 'featured' ? !card.hasAttribute('data-featured') : card.dataset.category !== key;
+          if (!card.hidden) count++;
+        }
+        document.getElementById('filterResult').textContent = `${title} · ${count} ${count === 1 ? 'design' : 'designs'}`;
+        emphasize(designSwitcherRail);
+      });
+      filters.append(filter);
+    }
     for (const door of doors) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -1938,44 +2129,174 @@ document.addEventListener('DOMContentLoaded', async () => {
       image.loading = 'lazy';
       image.decoding = 'async';
       button.title = door.title;
-      button.append(image);
+      button.dataset.category = door.category || 'door';
+      button.toggleAttribute('data-featured', featured.includes(door));
+      button.hidden = !featured.includes(door);
+      const name = document.createElement('strong');
+      name.textContent = button.title;
+      const type = document.createElement('small');
+      type.textContent = label;
+      button.append(image, name, type);
       designSwitcherRail.append(button);
     }
     const seeAll = document.getElementById('browseDesignsBtn');
     seeAll.classList.add('design-switcher-all');
-    seeAll.textContent = 'See all';
+    seeAll.textContent = 'View all designs';
     designSwitcher.append(seeAll);
     designSwitcher.hidden = false;
-    document.body.classList.add('has-design-switcher');
     for (const id of ['prevDesignBtn', 'nextDesignBtn']) document.getElementById(id).hidden = false;
     designSwitcherRail.addEventListener('click', (event) => {
       const button = event.target.closest('button[data-design]');
-      if (button) chooseLandingDesign(button.dataset.design, 'landing_rail');
+      if (!button) return;
+      chooseLandingDesign(button.dataset.design, 'landing_rail');
+      document.querySelector('.invitation-wrapper').scrollIntoView({
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+        block: 'center'
+      });
     });
-    document.getElementById('prevDesignBtn').addEventListener('click', (event) => { event.stopPropagation(); stepDesign(-1, 'landing_arrow'); });
-    document.getElementById('nextDesignBtn').addEventListener('click', (event) => { event.stopPropagation(); stepDesign(1, 'landing_arrow'); });
+    const fan = document.querySelector('.invitation-wrapper');
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const pause = document.getElementById('pauseGallery');
+    const canBrowse = () => !isPlaying && !hasOpened &&
+      document.body.matches('.builder-landing:not(.studio-open):not(.client-mode):not(.personal-preview):not(.essentials-open)');
+    let paused = Boolean(draftDoorId || designEntry.advertisedId || designEntry.collection.length);
+    let visible = false;
+    let hovering = false;
+    let drag = null;
+    let phase = 0;
+    let frame = 0;
+    let resumeAt = performance.now() + 3400;
+    let settling;
+    let suppressClick = false;
 
-    // Horizontal swipe on the closed invitation flips to the neighbouring design.
-    const stage = document.getElementById('mediaStage');
-    let swipeStart = null;
-    let suppressTapUntil = 0;
-    stage?.addEventListener('touchstart', (event) => {
-      swipeStart = (isPlaying || hasOpened || event.touches.length !== 1) ? null
-        : { x: event.touches[0].clientX, y: event.touches[0].clientY };
-    }, { passive: true });
-    stage?.addEventListener('touchend', (event) => {
-      if (!swipeStart) return;
-      const touch = event.changedTouches[0];
-      const dx = touch.clientX - swipeStart.x;
-      const dy = touch.clientY - swipeStart.y;
-      swipeStart = null;
-      if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-      suppressTapUntil = Date.now() + 500;
-      stepDesign(dx < 0 ? 1 : -1, 'landing_swipe');
-    }, { passive: true });
-    stage?.addEventListener('click', (event) => {
-      if (Date.now() < suppressTapUntil) { event.stopPropagation(); event.preventDefault(); }
+    // A single offset moves the stack, including the incoming and departing cards.
+    function paintFan(value) {
+      phase = value;
+      fan.style.setProperty('--phase', value);
+    }
+
+    function resetFan() {
+      cancelAnimationFrame(frame);
+      frame = phase = 0;
+      settling = drag = null;
+      fan.style.removeProperty('--phase');
+      fan.classList.remove('fan-moving');
+    }
+
+    function autoReady() {
+      return doors.length >= 3 && visible && !document.hidden && canBrowse() && !personalized && !paused && !hovering &&
+        !reduced.matches && !drag && !fan.matches(':focus-within') && !document.querySelector('dialog[open]');
+    }
+
+    function scheduleFan() {
+      if (!frame && visible && !document.hidden && (settling || autoReady())) frame = requestAnimationFrame(advanceFan);
+    }
+
+    function advanceFan(now) {
+      frame = 0;
+      if (!canBrowse()) { resetFan(); return; }
+
+      if (settling) {
+        const { start, from, target, source } = settling;
+        const t = Math.min(1, Math.max(0, now - start) / (source === 'autoplay' ? 740 : 360));
+        paintFan(from + (target - from) * (1 - (1 - t) ** 3));
+        if (t === 1) {
+          resetFan();
+          if (target) stepDesign(target, source);
+        }
+      } else if (autoReady() && now >= resumeAt) {
+        // Hold each cover still long enough to read before sliding the next one in.
+        settleFan(-1, 'autoplay');
+      } else if (!autoReady() && phase) {
+        settleFan(0);
+      }
+      scheduleFan();
+    }
+
+    function settleFan(target, source) {
+      if (reduced.matches || doors.length < 3 || !canBrowse() || !visible) {
+        resetFan();
+        if (target) stepDesign(target, source);
+        return;
+      }
+      resumeAt = performance.now() + 4500;
+      fan.classList.add('fan-moving');
+      settling = { from: phase, target, source, start: performance.now() };
+      scheduleFan();
+    }
+
+    function updatePause() {
+      pause.hidden = reduced.matches || doors.length < 3;
+      pause.textContent = paused ? 'Play gallery' : 'Pause gallery';
+      if (reduced.matches) resetFan();
+      else scheduleFan();
+    }
+    pause.addEventListener('click', () => {
+      paused = !paused;
+      resumeAt = 0;
+      updatePause();
+    });
+    reduced.addEventListener('change', updatePause);
+    updatePause();
+
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (!visible) resetFan();
+      else scheduleFan();
+    }).observe(fan);
+
+    document.addEventListener('visibilitychange', () => document.hidden ? resetFan() : scheduleFan());
+    document.addEventListener('close', scheduleFan, true);
+    fan.addEventListener('pointerenter', event => { hovering = event.pointerType === 'mouse'; });
+    fan.addEventListener('pointerleave', () => { hovering = false; scheduleFan(); });
+    fan.addEventListener('focusout', () => requestAnimationFrame(scheduleFan));
+    for (const [id, direction] of [['prevDesignBtn', -1], ['nextDesignBtn', 1]]) {
+      document.getElementById(id).addEventListener('click', event => {
+        event.stopPropagation();
+        settleFan(direction, 'landing_arrow');
+      });
+    }
+
+    // Leave vertical gestures to the page and track horizontal gestures across
+    // the whole fan, not just the center poster.
+    fan.addEventListener('pointerdown', event => {
+      suppressClick = false;
+      if (!event.isPrimary || event.button !== 0 || !canBrowse() || event.target.closest('.design-step-btn')) return;
+      cancelAnimationFrame(frame);
+      frame = 0;
+      settling = null;
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, from: phase };
+    });
+    fan.addEventListener('pointermove', event => {
+      if (!drag || event.pointerId !== drag.id) return;
+      const dx = event.clientX - drag.x;
+      if (!suppressClick) {
+        if (Math.abs(dx) < 8 || Math.abs(dx) <= Math.abs(event.clientY - drag.y)) return;
+        suppressClick = true;
+        fan.setPointerCapture(event.pointerId);
+        fan.classList.add('fan-moving');
+      }
+      if (!reduced.matches && doors.length >= 3) paintFan(Math.max(-1, Math.min(1, drag.from - dx / stationery.offsetWidth)));
+    });
+    function endDrag(event) {
+      if (!drag || event.pointerId !== drag.id) return;
+      const dx = event.clientX - drag.x;
+      drag = null;
+      if (!suppressClick && !phase) { scheduleFan(); return; }
+      const commit = suppressClick && event.type === 'pointerup' && Math.abs(dx) > 36;
+      settleFan(commit ? -Math.sign(dx) : 0, 'landing_swipe');
+    }
+    window.addEventListener('pointerup', endDrag);
+    window.addEventListener('pointercancel', endDrag);
+    fan.addEventListener('click', event => {
+      if (suppressClick && event.detail) { event.stopPropagation(); event.preventDefault(); }
+      else if (!event.target.closest('.design-step-btn, #mediaStage, #tapOverlay')) resetFan();
     }, true);
+    fan.addEventListener('dragstart', event => { if (canBrowse()) event.preventDefault(); });
+    heroMotion = { reset: resetFan, schedule() {
+      resumeAt = performance.now() + 3400;
+      scheduleFan();
+    } };
     syncDesignSwitcher({ scroll: false });
     requestAnimationFrame(() => syncDesignSwitcher());
   }
@@ -2045,7 +2366,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   if (studioHeader && studioCard) {
     studioHeader.addEventListener('mousedown', (e) => {
-      if (window.matchMedia('(max-width: 700px)').matches) return;
+      if (desktopEditor.matches || window.matchMedia('(max-width: 700px)').matches) return;
       if (e.target.closest('button, a, input')) return;
 
       isDragging = true;
@@ -2117,6 +2438,58 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
+  // Transfer the current answer before switching from the mobile sheet.
+  desktopEditor.addEventListener('change', () => {
+    if (!desktopEditor.matches || !essentialsFlow?.isOpen()) return;
+    essentialsFlow.close();
+    openDesktopDetails();
+  });
+
+  // Follow the field being edited without scrolling the form or the page.
+  const previewSections = {
+    inputGroom: 'names', inputBride: 'names',
+    smartDatePicker: 'date', smartTimePicker: 'date',
+    inputVenue: 'venue', inputLocation: 'venue', inputMapUrl: 'venue',
+    inputQuote: 'quote', inputQuoteAttribution: 'quote', inputDressCode: 'dressCode',
+    inputDietaryNotes: 'guestNotes', showGuestNote: 'guestNotes', inputTagline: 'tagline', inputGreeting: 'greeting',
+    inputOpeningLine: 'invocation', inputConnector: 'names', inputItineraryTitle: 'itinerary',
+    inputRevealLabel: 'date', inputCalendarLabel: 'date', inputLocationLabel: 'venue',
+    inputReplyStyle: 'actions', inputRsvpLabel: 'actions', inputReplayLabel: 'footer'
+  };
+  function followDesktopField(event) {
+    if (!desktopEditor.matches || !document.body.classList.contains('studio-open')) return;
+    const key = previewSections[event.target.id] || event.target.dataset.sectionTarget
+      || (event.target.closest('#itineraryEditorList') && 'itinerary');
+    if (!key && !event.target.closest('.note-row')) return;
+    if (!hasOpened && event.target.closest('.story-panel')) previewInside();
+    const note = event.target.closest('.note-row');
+    if (note) {
+      const rows = [...document.querySelectorAll('#guestNotesEditor .note-row')].filter(row => row.querySelector('textarea').value.trim() || row.querySelector('.note-title').value.trim());
+      scrollToInvitationSection('guestNotes', false, document.getElementById('displayGuestNotes').children[rows.indexOf(note)]);
+      return;
+    }
+    const row = event.target.closest('.itinerary-editor-item');
+    const eventIndex = row && [...itineraryEditors()].filter(item =>
+      [...item.querySelectorAll('[data-field]')].some(field => field.value.trim())).indexOf(row);
+    scrollToInvitationSection(key, false, row && timelineWrapper.children[eventIndex]);
+  }
+  function scrollToInvitationSection(key, jump = false, target = null) {
+    const section = target || contentScrollable.querySelector(`[data-section="${key}"]`);
+    if (!section?.offsetHeight) return;
+    const rect = section.getBoundingClientRect();
+    const viewport = contentScrollable.getBoundingClientRect();
+    if (!jump && rect.top >= viewport.top && rect.bottom <= viewport.bottom) return;
+    contentScrollable.scrollBy({
+      top: (rect.top - viewport.top - Math.max(0, (viewport.height - rect.height) / 2)) / (contentScrollable.currentCSSZoom || 1),
+      behavior: jump || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+    });
+  }
+  studioDashboard?.addEventListener('focusin', followDesktopField);
+  // An empty venue becomes visible only after the first edit.
+  studioDashboard?.addEventListener('input', event => {
+    if (previewSections[event.target.id] === 'venue' || event.target.closest('.story-panel')) followDesktopField(event);
+  });
+
   // Keep card placeholders in step with edits made in the full form or by import.
   for (const type of ['input', 'change']) document.getElementById('editorForm')?.addEventListener(type, () => essentialsFlow.refresh());
 
@@ -2153,14 +2526,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         slug.value = updateSlugSuggestionText();
         slug.dispatchEvent(new Event('input', { bubbles: true }));
       }
+      document.getElementById('reviewCover').src = document.getElementById('doorPoster').src;
       document.getElementById('reviewNames').textContent = `${document.getElementById('inputGroom').value} & ${document.getElementById('inputBride').value}`;
       const date = document.getElementById('smartDatePicker').value;
       const time = document.getElementById('smartTimePicker').value;
       const event = new Date(`${date}T${time || '00:00'}`);
       const dateText = Number.isFinite(event.getTime()) ? event.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
       document.getElementById('reviewEvent').textContent = !dateText ? 'Check your event date'
-        : time ? `${dateText} · ${event.toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit', hour12: true })}` : `${dateText} · Start time can be added later`;
-      document.getElementById('reviewVenue').textContent = document.getElementById('inputVenue').value || 'Venue can be added later';
+        : time ? `${dateText} · ${event.toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit', hour12: true })}` : dateText;
+      document.getElementById('reviewVenue').textContent = document.getElementById('inputVenue').value;
       document.getElementById('reviewAddress').textContent = document.getElementById('inputLocation').value;
       document.getElementById('builderReviewTitle').focus({ preventScroll: true });
     }
@@ -2198,10 +2572,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     btn.addEventListener('click', () => activateStudioTab(btn.dataset.prevTab));
   });
 
-  document.getElementById('doorOptionsGrid')?.addEventListener('click', (event) => {
-    const card = event.target.closest('.door-option-card');
-    if (card?.dataset.door) switchDoorStyle(card.dataset.door, 'editor');
-  });
+  if (isStudioHost && !publishedInvitation) {
+    lookEditor = setupLookEditor({
+      designs: doorLibrary, categories: DESIGN_CATEGORIES, tracks: WEDDING_TRACKS,
+      current: currentDoorId, thumbnail: doorThumbSrc, stopAudio: stopAllAudio,
+      choose(id) {
+        if (id === currentDoorId) return;
+        switchDoorStyle(id, 'editor');
+        updateBuildGuide();
+        scheduleCloudSave();
+      }
+    });
+  }
 
 
   // --- Two-Way Live-Binding Realtime Text Updates ---
@@ -2327,13 +2709,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     stationery.style.setProperty('--name-length', longestName);
     const liveTextBindings = {
       inputTapTitle: 'displayTapTitle', inputTapSubtitle: 'displayTapSubtitle',
-      inputBismillah: 'displayBismillah',
+      inputOpeningLine: 'displayOpeningLine',
       inputGreeting: 'displayGreeting', inputConnector: 'displayConnector', inputTagline: 'displayTagline',
       inputDateNum: 'displayDateNum', inputMonth: 'displayMonth', inputYear: 'displayYear',
       inputDay: 'displayDay', inputTime: 'displayTime', inputVenue: 'displayVenue', inputLocation: 'displayLocation',
       inputRevealLabel: 'displayRevealLabel',
       inputItineraryTitle: 'displayItineraryTitle',
-      inputQuote: 'displayQuote', inputQuoteAttribution: 'displayQuoteAttribution', inputDressCode: 'displayDressCode',
+      inputQuote: 'displayQuote', inputQuoteAttribution: 'displayQuoteAttribution',
       inputCalendarLabel: 'displayCalendarLabel', inputLocationLabel: 'displayLocationLabel',
       inputRsvpLabel: 'displayRsvpLabel', inputReplayLabel: 'displayReplayLabel'
     };
@@ -2341,8 +2723,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       const display = document.getElementById(displayId);
       if (display) display.textContent = valueOf(inputId);
     });
-    renderItineraryTimeline();
     renderGuestNote(document);
+    renderItineraryTimeline();
     syncStoryContent(document);
 
     // Update Map Modal text
@@ -2380,7 +2762,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     const cleanPhone = getNormalizedRsvpPhone();
     const rsvpHint = document.getElementById('rsvpPhoneHint');
     if (rsvpBtn) {
-      if (cleanPhone) {
+      document.getElementById('demoReplyHint').hidden = true;
+      if (isFreshDemo) {
+        rsvpBtn.hidden = false;
+        rsvpBtn.href = '#demoReplyHint';
+      } else if (cleanPhone) {
         const occasion = getCurrentOccasion();
         const declined = Boolean(stationery.querySelector('.reply-note #rsvpWhatsappBtn') &&
           stationery.querySelector('.attendance input[value="no"]:checked'));
@@ -2411,20 +2797,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     updateLiveDetails();
   });
 
-  setupNotes();
-  document.getElementById('trayGuestNotes').addEventListener('input', event => {
-    if (event.target.id === 'inputDressCode') return;
-    updateLiveDetails();
-    scheduleCloudSave();
-  });
   // Bind live input listeners
   const inputIds = [
     'inputTapTitle', 'inputTapSubtitle', 'inputGroom', 'inputBride', 'inputConnector',
-    'inputBismillah', 'inputGreeting', 'inputTagline',
+    'inputOpeningLine', 'inputGreeting', 'inputTagline',
     'inputDateNum', 'inputMonth', 'inputYear', 'inputDay', 'inputTime',
     'inputVenue', 'inputLocation', 'inputMapUrl', 'inputRevealLabel',
     'inputItineraryTitle',
-    'inputQuote', 'inputQuoteAttribution', 'inputDressCode', 'inputRsvpPhone',
+    'inputQuote', 'inputQuoteAttribution', 'inputDressCode', 'showGuestNote', 'inputRsvpPhone',
     'inputCalendarLabel', 'inputLocationLabel', 'inputRsvpLabel', 'inputReplayLabel'
   ];
 
@@ -2440,10 +2820,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     scheduleCloudSave();
   });
 
+  const rsvpTestError = document.getElementById('rsvpTestError');
+  document.getElementById('inputRsvpPhone')?.addEventListener('input', () => { rsvpTestError.hidden = true; });
   document.getElementById('testWhatsappBtn')?.addEventListener('click', () => {
     const cleanPhone = getNormalizedRsvpPhone();
     if (!cleanPhone || cleanPhone.length < 7) {
-      alert('Please enter your WhatsApp phone number first so you can test it.');
+      rsvpTestError.hidden = false;
       document.getElementById('inputRsvpPhone')?.focus();
       return;
     }
@@ -2486,7 +2868,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       timeStr = `${displayHour}:${displayMin} ${ampm}`;
     }
 
-    badge.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block; vertical-align:-1px; margin-right:4px;"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>${shortDays[dateObj.getDay()] || 'Sat'}, ${shortMonths[monthNum] || 'Oct'} ${dayNum}, ${yearNum} · ${timeStr}</span>`;
+    badge.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" style="display:inline-block; vertical-align:-1px; margin-right:4px;" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"><use href="#ink-calendar"/></svg><span>${shortDays[dateObj.getDay()] || 'Sat'}, ${shortMonths[monthNum] || 'Oct'} ${dayNum}, ${yearNum} · ${timeStr}</span>`;
   }
 
   // --- Smart Date & Time Sync Helper ---
@@ -2581,10 +2963,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('#invocationChips .preset-chip').forEach(b => b.classList.remove('active'));
       btn.classList.add('active');
-      const inputBismillah = document.getElementById('inputBismillah');
-      if (inputBismillah) {
-        inputBismillah.value = btn.dataset.val;
-        inputBismillah.dispatchEvent(new Event('input', { bubbles: true }));
+      const inputOpeningLine = document.getElementById('inputOpeningLine');
+      if (inputOpeningLine) {
+        inputOpeningLine.value = btn.dataset.val;
+        inputOpeningLine.dispatchEvent(new Event('input', { bubbles: true }));
       }
     });
   });
@@ -2605,25 +2987,43 @@ document.addEventListener('DOMContentLoaded', async () => {
   const timelineItemTemplate = document.getElementById('timelineItemTemplate');
   let itineraryEditorCounter = 0;
 
+  function expandEvent(selected) {
+    for (const row of itineraryEditors()) {
+      row.querySelector('.itinerary-editor-label').setAttribute('aria-expanded', String(row === selected));
+    }
+  }
+
+  function updateEventLabel(item, index) {
+    const time = item.querySelector('[data-field=time]').value.trim();
+    const title = item.querySelector('[data-field=title]').value.trim();
+    item.querySelector('.itinerary-editor-label').textContent = [time, title || 'Event ' + (index + 1)].filter(Boolean).join(' · ');
+  }
+
   function createItineraryEditor(event = {}) {
     if (!itineraryList || !itineraryTemplate) return null;
     const item = itineraryTemplate.content.firstElementChild.cloneNode(true);
     itineraryEditorCounter += 1;
-    item.querySelectorAll('input[data-field]').forEach((input) => {
+    item.querySelectorAll('[data-field]').forEach((input) => {
       const field = input.dataset.field;
       input.id = `inputItinerary_${itineraryEditorCounter}_${field}`;
       const label = input.closest('.form-group')?.querySelector('label');
       if (label) label.htmlFor = input.id;
       input.value = event[field] || '';
     });
+    setupEventIcons(item, event.icon);
     itineraryList.appendChild(item);
+    const toggle = item.querySelector('.itinerary-editor-label');
+    if (itineraryEditors().length === 1) expandEvent(item);
+    toggle.addEventListener('click', () => expandEvent(toggle.getAttribute('aria-expanded') === 'true' ? null : item));
+    item.addEventListener('input', () => updateEventLabel(item, [...itineraryEditors()].indexOf(item)));
     return item;
   }
 
   function collectItineraryEvents() {
     if (!itineraryList) return [];
-    return [...itineraryList.querySelectorAll('.itinerary-editor-item')]
+    return [...itineraryEditors()]
       .map((item) => ({
+        ...(item.dataset.icon && {icon:item.dataset.icon}),
         time: item.querySelector('[data-field="time"]')?.value.trim() || '',
         title: item.querySelector('[data-field="title"]')?.value.trim() || '',
         description: item.querySelector('[data-field="description"]')?.value.trim() || ''
@@ -2642,23 +3042,38 @@ document.addEventListener('DOMContentLoaded', async () => {
       node.querySelector('[data-field="description"]').textContent = event.description;
       timelineWrapper.appendChild(node);
     });
-    // Hide the whole itinerary block when no events have content yet
-    document.getElementById('itinerarySection')?.classList.toggle('hidden', events.length === 0);
+  }
+
+  // Undo notices take the removed row's place but never count as events.
+  function itineraryEditors() {
+    return itineraryList.querySelectorAll('.itinerary-editor-item');
   }
 
   function refreshItineraryControls() {
     if (!itineraryList) return;
-    const count = itineraryList.children.length;
+    const items = itineraryEditors();
+    const count = items.length;
+    for (const undo of itineraryList.querySelectorAll('.undo-event')) {
+      undo.disabled = count >= MAX_ITINERARY_EVENTS;
+    }
     document.getElementById('addItineraryEventBtn')?.classList.toggle('hidden', count >= MAX_ITINERARY_EVENTS);
+    document.querySelectorAll('#itineraryQuickChips button').forEach(button => {
+      button.disabled = count >= MAX_ITINERARY_EVENTS;
+    });
     const hint = document.getElementById('itineraryLimitHint');
     if (hint) {
       hint.textContent = count >= MAX_ITINERARY_EVENTS
         ? `Up to ${MAX_ITINERARY_EVENTS} events can be included.`
         : 'Add as many events as you need.';
     }
-    [...itineraryList.children].forEach((item, index) => {
-      const label = item.querySelector('.itinerary-editor-label');
-      if (label) label.textContent = `Event ${index + 1}`;
+    items.forEach((item, index) => {
+      updateEventLabel(item, index);
+      item.querySelector('.event-order').hidden = count < 2;
+      for (const button of item.querySelectorAll('[data-move]')) {
+        const up = button.dataset.move === '-1';
+        button.disabled = up ? index === 0 : index === count - 1;
+        button.setAttribute('aria-label', 'Move event ' + (index + 1) + (up ? ' up' : ' down'));
+      }
       // Keep at least one editor on screen; a single empty editor renders no events.
       const removeBtn = item.querySelector('.remove-itinerary-btn');
       if (removeBtn) removeBtn.classList.toggle('hidden', count === 1);
@@ -2668,59 +3083,58 @@ document.addEventListener('DOMContentLoaded', async () => {
   function rebuildItineraryEditors(events) {
     if (!itineraryList) return;
     itineraryList.innerHTML = '';
-    itineraryEditorCounter = 0;
     const list = Array.isArray(events) && events.length ? events.slice(0, MAX_ITINERARY_EVENTS) : [{}];
     list.forEach((event) => createItineraryEditor(event));
     refreshItineraryControls();
   }
 
-  // --- 1-Click Cultural & Occasion Preset Packs ---
-  const CULTURAL_PRESET_PACKS = {
-    hindu: {
+  // --- 1-Click Wording presets ---
+  const WORDING_PRESETS = {
+    classic: {
       occasionType: 'wedding',
       couple: { groom: 'Rohan', bride: 'Ananya' },
-      bismillah: '|| Shree Ganeshay Namah ||',
+      openingLine: 'Together with our families',
       connector: '&',
-      greeting: 'TOGETHER WITH THEIR FAMILIES & ELDERS’ BLESSINGS',
-      tagline: 'CORDIALLY INVITE YOU TO CELEBRATE THE AUSPICIOUS WEDDING CEREMONY OF THEIR BELOVED CHILDREN',
-      quote: '“Two souls united in love and dharma — blessed by sacred vows, family, and lifelong togetherness.”',
-      quoteAttribution: '— Sacred Pheras & Mangalya',
-      dressCode: 'Traditional Indian / Festive',
+      greeting: 'THE MARRIAGE OF',
+      tagline: 'Join us as we exchange vows, followed by dinner with family and friends.',
+      quote: '“The best days are the ones we share.”',
+      quoteAttribution: '— A Celebration of Love',
+      dressCode: 'Festive Attire',
       itinerary: [
-        { time: '10:00 AM', title: 'Haldi Ceremony', description: 'Traditional turmeric ceremony, vibrant colors & blessings' },
-        { time: '4:30 PM', title: 'Baraat Procession', description: "Groom's grand celebratory arrival with family, music & dhol" },
-        { time: '6:30 PM', title: 'Sacred Pheras & Varmala', description: 'Solemn wedding rituals around the sacred fire' },
-        { time: '8:30 PM', title: 'Royal Banquet & Dinner', description: 'Celebratory feast, blessings & family photographs' }
+        { time: '10:00 AM', title: 'Welcome Breakfast', description: 'Breakfast with family and friends' },
+        { time: '4:30 PM', title: 'Couple’s Entrance', description: "Welcome the couple with music and applause" },
+        { time: '6:30 PM', title: 'Exchange of Vows', description: 'Personal vows and an exchange of rings' },
+        { time: '8:30 PM', title: 'Royal Banquet & Dinner', description: 'Dinner, toasts and family photographs' }
       ]
     },
-    islamic: {
-      occasionType: 'nikah',
+    romantic: {
+      occasionType: 'wedding',
       couple: { groom: 'Zayd', bride: 'Layla' },
-      bismillah: '﷽ Bismillahir Rahmanir Raheem',
+      openingLine: 'With love',
       connector: '&',
-      greeting: 'IN THE NAME OF ALLAH, TOGETHER WITH OUR FAMILIES',
-      tagline: 'REQUEST THE HONOR OF YOUR PRESENCE AND BLESSINGS AT THE AUSPICIOUS NIKAH CEREMONY & WALIMA BANQUET',
-      quote: '“And among His signs is that He created for you mates from among yourselves, that you may find tranquility in them.” (Surah Ar-Rum 30:21)',
-      quoteAttribution: '— Holy Quran',
-      dressCode: 'Modest Festive / Traditional',
+      greeting: 'OUR NEXT CHAPTER',
+      tagline: 'Come celebrate the day we say “I do” with lunch and a sunset party.',
+      quote: '“Of all the places we’ve been, my favourite is beside you.”',
+      quoteAttribution: '— A Celebration of Love',
+      dressCode: 'Garden Party',
       itinerary: [
-        { time: '11:30 AM', title: 'Nikah Ceremony', description: 'Solemnization of marriage & Dua for the newlyweds' },
-        { time: '1:30 PM', title: 'Dawat-e-Nikah Lunch', description: 'Traditional celebratory feast with family & loved ones' },
-        { time: '7:30 PM', title: 'Walima Reception', description: "Evening celebration & banquet hosted by the groom's family" }
+        { time: '11:30 AM', title: 'Wedding Ceremony', description: 'The couple exchange vows and rings' },
+        { time: '1:30 PM', title: 'Wedding Lunch', description: 'Traditional celebratory feast with family & loved ones' },
+        { time: '7:30 PM', title: 'Sunset Reception', description: "Evening celebration & banquet hosted by the groom's family" }
       ]
     },
-    christian: {
+    formal: {
       occasionType: 'wedding',
       couple: { groom: 'Julian', bride: 'Evangeline' },
-      bismillah: 'God Bless Our Union ✝',
+      openingLine: 'With great pleasure',
       connector: '&',
-      greeting: 'TOGETHER WITH PRAISE AND THANKSGIVING TO GOD',
-      tagline: 'REQUEST THE HONOR OF YOUR PRESENCE AS WE EXCHANGE SACRED VOWS OF HOLY MATRIMONY BEFORE GOD AND OUR LOVED ONES',
-      quote: '“Love is patient, love is kind. It always protects, always trusts, always hopes, always perseveres. Love never fails.” (1 Corinthians 13)',
-      quoteAttribution: '— Holy Bible',
+      greeting: 'TOGETHER WITH THEIR FAMILIES',
+      tagline: 'Request the pleasure of your company at their wedding and evening reception.',
+      quote: '“Today we make a promise to choose each other every day.”',
+      quoteAttribution: '— A Celebration of Love',
       dressCode: 'Black Tie / Formal Attire',
       itinerary: [
-        { time: '3:30 PM', title: 'Holy Matrimony Service', description: 'Sacred church ceremony, exchange of rings & vows' },
+        { time: '3:30 PM', title: 'Wedding Ceremony', description: 'Exchange of rings and vows' },
         { time: '5:30 PM', title: 'Cocktail Hour', description: 'Drinks, hors d’oeuvres, toasts & congratulations' },
         { time: '7:00 PM', title: 'Dinner & First Dance', description: 'Celebratory dinner, toasts, speeches & dancing' }
       ]
@@ -2728,7 +3142,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     modern: {
       occasionType: 'wedding',
       couple: { groom: 'Alex', bride: 'Jordan' },
-      bismillah: 'Together with our families',
+      openingLine: 'Together with our families',
       connector: '&',
       greeting: 'THE WEDDING OF',
       tagline: 'Please join us for an evening of vows, dinner and dancing.',
@@ -2743,12 +3157,52 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   };
 
-  function applyCulturalPresetPack(packKey) {
-    const pack = CULTURAL_PRESET_PACKS[packKey];
+  const undoPreset = document.getElementById('undoPreset');
+  const presetNotice = document.getElementById('presetNotice');
+  const presetFields = ['Groom', 'Bride', 'OccasionType', 'OpeningLine', 'Connector', 'Greeting',
+    'Tagline', 'Quote', 'QuoteAttribution', 'DressCode'].map(key => document.getElementById('input' + key));
+  const scheduleSnapshot = () => JSON.stringify(collectItineraryEvents());
+  let presetUndo;
+  function clearPresetUndo() {
+    presetUndo = null;
+    undoPreset.hidden = true;
+    presetNotice.textContent = '';
+  }
+  undoPreset.addEventListener('click', () => {
+    if (!presetUndo) return;
+    const { fields, events, after, pack } = presetUndo;
+    for (const [input, before, applied] of fields) {
+      if (input.value === applied) input.value = before;
+    }
+    const restoreEvents = scheduleSnapshot() === after;
+    if (restoreEvents) {
+      itineraryList.replaceChildren(...events);
+      refreshItineraryControls();
+    }
+    syncOccasionEditor();
+    for (const [grid, field] of [['invocationChips','inputOpeningLine'], ['connectorChips','inputConnector']]) {
+      document.querySelectorAll('#' + grid + ' .preset-chip').forEach(button =>
+        button.classList.toggle('active', button.dataset.val === document.getElementById(field).value));
+    }
+    document.querySelectorAll('#culturalPresetGrid .preset-pack-btn').forEach(button => {
+      button.classList.toggle('active', button === pack);
+      button.setAttribute('aria-pressed', String(button === pack));
+    });
+    clearPresetUndo();
+    presetNotice.textContent = restoreEvents ? 'Preset undone.' : 'Wording restored. Your edited schedule was kept.';
+    pack?.focus({ preventScroll: true });
+    updateLiveDetails();
+    scheduleCloudSave();
+  });
+
+  function applyWordingPreset(packKey) {
+    clearPresetUndo();
+    const pack = WORDING_PRESETS[packKey];
     if (!pack) return;
 
     document.querySelectorAll('#culturalPresetGrid .preset-pack-btn').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.pack === packKey);
+      btn.setAttribute('aria-pressed', String(btn.dataset.pack === packKey));
     });
 
     if (pack.couple && !personalized) {
@@ -2770,10 +3224,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       syncOccasionEditor();
     }
 
-    const inputBismillah = document.getElementById('inputBismillah');
-    if (inputBismillah) inputBismillah.value = pack.bismillah;
+    const inputOpeningLine = document.getElementById('inputOpeningLine');
+    if (inputOpeningLine) inputOpeningLine.value = pack.openingLine;
     document.querySelectorAll('#invocationChips .preset-chip').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.val === pack.bismillah);
+      btn.classList.toggle('active', btn.dataset.val === pack.openingLine);
     });
 
     const inputConnector = document.getElementById('inputConnector');
@@ -2803,31 +3257,37 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   document.querySelectorAll('#culturalPresetGrid .preset-pack-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      applyCulturalPresetPack(btn.dataset.pack);
+      const pack = document.querySelector('#culturalPresetGrid .active');
+      const fields = presetFields.filter(Boolean).map(input => [input, input.value]);
+      const events = [...itineraryList.children];
+      applyWordingPreset(btn.dataset.pack);
+      presetUndo = { pack, events, fields: fields.map(([input, before]) => [input, before, input.value]), after: scheduleSnapshot() };
+      undoPreset.hidden = false;
+      emphasize(undoPreset);
     });
   });
 
   // --- 1-Tap Quick Itinerary Presets ---
   const ITINERARY_PRESETS = {
-    haldi: {
+    breakfast: {
       time: '10:00 AM',
-      title: 'Haldi Ceremony',
-      description: 'Traditional turmeric ceremony with music, celebration & blessings'
+      title: 'Welcome Breakfast',
+      description: 'Breakfast with family and friends'
     },
-    sangeet: {
+    dancing: {
       time: '7:00 PM',
-      title: 'Sangeet Night',
+      title: 'Dance Night',
       description: 'An evening of musical performances, dance & joyous celebration'
     },
-    baraat: {
+    entrance: {
       time: '4:30 PM',
-      title: 'Baraat Procession',
-      description: "Groom's grand celebratory arrival with family, music & dhol"
+      title: 'Couple’s Entrance',
+      description: "Welcome the couple with music and applause"
     },
     ceremony: {
       time: '6:00 PM',
       title: 'Wedding Ceremony',
-      description: 'Sacred wedding rituals & exchange of garlands'
+      description: 'Personal vows and an exchange of rings'
     },
     reception: {
       time: '8:00 PM',
@@ -2844,10 +3304,16 @@ document.addEventListener('DOMContentLoaded', async () => {
       title: 'Ring Ceremony',
       description: 'Exchange of rings and celebration of our engagement'
     },
-    nikah: {
+    welcome: { time: '4:30 PM', title: 'Welcome drinks', description: 'Meet us for a drink before the celebration.' },
+    dinner: { time: '7:30 PM', title: 'Dinner', description: 'Join us for a meal around the table.' },
+    speeches: { time: '8:00 PM', title: 'Toasts', description: 'A few words from our favorite people.' },
+    cake: { time: '8:30 PM', title: 'Cake cutting', description: 'Save room for a slice!' },
+    party: { time: '10:00 PM', title: 'After-party', description: 'See you on the dance floor.' },
+    brunch: { time: '11:00 AM', title: 'Farewell brunch', description: 'One last coffee together before we say goodbye.' },
+    photos: {
       time: '11:30 AM',
-      title: 'Nikah Ceremony',
-      description: 'Solemnization of marriage & Dua for the newlyweds'
+      title: 'Family Photos',
+      description: 'Group portraits with family and friends'
     }
   };
 
@@ -2860,16 +3326,16 @@ document.addEventListener('DOMContentLoaded', async () => {
       const preset = ITINERARY_PRESETS[presetKey];
       if (!preset || !itineraryList) return;
 
-      if (itineraryList.children.length >= MAX_ITINERARY_EVENTS) {
-        alert(`You have reached the maximum of ${MAX_ITINERARY_EVENTS} itinerary events.`);
+      if (itineraryEditors().length >= MAX_ITINERARY_EVENTS) {
+        refreshItineraryControls();
         return;
       }
 
       // Check if the only existing item is completely empty; if so, populate it
       let targetItem = null;
-      if (itineraryList.children.length === 1) {
-        const singleItem = itineraryList.children[0];
-        const hasContent = [...singleItem.querySelectorAll('input')].some((input) => input.value.trim().length > 0);
+      if (itineraryEditors().length === 1) {
+        const singleItem = itineraryEditors()[0];
+        const hasContent = [...singleItem.querySelectorAll('[data-field]')].some((input) => input.value.trim().length > 0);
         if (!hasContent) {
           targetItem = singleItem;
           const timeInput = targetItem.querySelector('[data-field="time"]');
@@ -2878,6 +3344,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           if (timeInput) timeInput.value = preset.time;
           if (titleInput) titleInput.value = preset.title;
           if (descInput) descInput.value = preset.description;
+          titleInput.dispatchEvent(new Event('input', {bubbles:true}));
         }
       }
 
@@ -2890,6 +3357,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       scheduleCloudSave();
       trackAnalyticsEvent('itinerary_preset_added', { preset: presetKey });
 
+      document.getElementById('eventOptions').open = false;
+      expandEvent(targetItem);
       // Smoothly scroll the newly added/populated event item into view
       targetItem?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 
@@ -2900,8 +3369,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   document.getElementById('addItineraryEventBtn')?.addEventListener('click', () => {
-    if (!itineraryList || itineraryList.children.length >= MAX_ITINERARY_EVENTS) return;
+    if (!itineraryList || itineraryEditors().length >= MAX_ITINERARY_EVENTS) return;
     const editor = createItineraryEditor();
+    document.getElementById('eventOptions').open = false;
+    expandEvent(editor);
     refreshItineraryControls();
     editor?.querySelector('input')?.focus();
     updateLiveDetails();
@@ -2914,15 +3385,49 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!button) return;
     const item = button.closest('.itinerary-editor-item');
     if (!item) return;
-    if (itineraryList.children.length > 1) {
-      item.remove();
-    } else {
-      item.querySelectorAll('input').forEach((input) => { input.value = ''; });
-    }
+    if (itineraryEditors().length <= 1) return;
+    const notice = document.createElement('div');
+    notice.className = 'removed-event';
+    const message = document.createElement('span');
+    const title = item.querySelector('[data-field="title"]').value.trim();
+    message.textContent = title ? `Removed “${title}”` : 'Event removed';
+    const undo = document.createElement('button');
+    undo.type = 'button';
+    undo.className = 'undo-event';
+    undo.textContent = 'Undo';
+    undo.setAttribute('aria-label', `Undo removal of ${title || 'event'}`);
+    const dismiss = document.createElement('button');
+    dismiss.type = 'button';
+    dismiss.innerHTML = '<svg class="ink-control" aria-hidden="true" viewBox="0 0 24 24"><use href="#ink-close"/></svg>';
+    dismiss.setAttribute('aria-label', 'Dismiss removal notice');
+    notice.append(message, undo, dismiss);
+    item.replaceWith(notice);
+    undo.focus({ preventScroll: true });
+    undo.addEventListener('click', () => {
+      if (itineraryEditors().length >= MAX_ITINERARY_EVENTS) return;
+      notice.replaceWith(item);
+      expandEvent(item);
+      refreshItineraryControls();
+      updateLiveDetails();
+      scheduleCloudSave();
+      item.querySelector('[data-field="title"]').focus();
+      emphasize(item);
+    });
+    dismiss.addEventListener('click', () => {
+      const next = notice.nextElementSibling || notice.previousElementSibling;
+      notice.remove();
+      next?.querySelector('input,button:not(:disabled)')?.focus({ preventScroll: true });
+    });
     refreshItineraryControls();
     updateLiveDetails();
     scheduleCloudSave();
     trackAnalyticsEvent('itinerary_event_removed');
+  });
+
+  setupEventOrder(itineraryList, () => {
+    refreshItineraryControls();
+    updateLiveDetails();
+    scheduleCloudSave();
   });
 
   // Dynamic editors need delegated input handling (they are created after page load)
@@ -2932,8 +3437,25 @@ document.addEventListener('DOMContentLoaded', async () => {
     scheduleCloudSave();
   });
 
+  document.getElementById('guestNotesEditor').addEventListener('input', () => {
+    updateLiveDetails();
+    scheduleCloudSave();
+  });
+  if (isStudioHost && !bootstrappedInvitation) setupStoryEditor(editorForm, key => {
+    toggleClientMode();
+    if (key === 'opening') return;
+    previewInside();
+    // The guest preview can change size after the editor closes.
+    const resize = new ResizeObserver(() => {
+      if (document.body.classList.contains('client-mode')) scrollToInvitationSection(key, true);
+      else resize.disconnect();
+    });
+    resize.observe(contentScrollable);
+    setTimeout(() => resize.disconnect(), 500);
+  });
+
   // Seed the first event editor with the original sample content
-  createItineraryEditor({ time: '5:00 PM', title: 'Baraat & Welcome', description: 'Baraat procession & grand welcome' });
+  createItineraryEditor({ time: '5:00 PM', title: 'Entrance & Welcome', description: 'Entrance procession & grand welcome' });
   refreshItineraryControls();
   updateLiveDetails();
 
@@ -3016,7 +3538,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         bride: document.getElementById('inputBride')?.value || '',
         connector: document.getElementById('inputConnector')?.value || '',
       },
-      headerInvocation: document.getElementById('inputBismillah')?.value || '',
+      headerInvocation: document.getElementById('inputOpeningLine')?.value || '',
       greetingSubtitle: document.getElementById('inputGreeting')?.value || '',
       invitationTagline: document.getElementById('inputTagline')?.value || '',
       event: {
@@ -3035,9 +3557,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         itineraryTitle: document.getElementById('inputItineraryTitle')?.value || '',
         itinerary: collectItineraryEvents(),
         dressCode: document.getElementById('inputDressCode')?.value || '',
+        dietaryNotes: document.getElementById('inputDietaryNotes')?.value || '',
         guestNotes: collectGuestNotes(),
         showGuestNote: document.getElementById('showGuestNote').checked,
-        dietaryNotes: document.getElementById('inputDietaryNotes')?.value || '',
         rsvpPhone: getNormalizedRsvpPhone() ? `+${getNormalizedRsvpPhone()}` : (document.getElementById('inputRsvpPhone')?.value || ''),
       },
       closing: {
@@ -3073,11 +3595,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (correctingInvitation) studioWalkthrough?.stop();
     document.body.classList.toggle('editing-paid', Boolean(correctingInvitation));
     document.getElementById('studioHeading').textContent = 'Edit invitation';
-    document.querySelector('#builderActions [data-next-tab="tabPublish"]').textContent = correctingInvitation ? 'Review changes' : 'Review & publish';
+    document.querySelector('#builderActions [data-next-tab="tabPublish"]').textContent = 'Review & publish';
+    document.getElementById('builderReviewTitle').textContent = correctingInvitation ? 'Review changes' : 'Checkout';
     if (correctingInvitation) document.getElementById('checkoutActions').classList.add('hidden');
   }
   let ownedInvitations = [];
   let cloudSaveTimer = null;
+  const exitGuard = setupExitGuard(window);
+  let correctionVersion = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden || !cloudSaveTimer || correctingInvitation) return;
+    clearTimeout(cloudSaveTimer);
+    saveCloudProject({ quiet: true }).catch(() => {});
+  });
 
   document.getElementById('editExistingInvitationBtn')?.addEventListener('click', () => {
     studioWalkthrough?.stop();
@@ -3111,6 +3641,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       ? 'Your account & published invitations'
       : 'Sign in to save across devices';
     if (!client) {
+      if (correctingInvitation) exitGuard.clear();
       correctingInvitation = null;
       syncEditorMode();
       ownedInvitations = [];
@@ -3202,6 +3733,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
   document.getElementById('newInvitationBtn')?.addEventListener('click', () => {
     correctingInvitation = null;
+    clearPresetUndo();
+    scheduleCloudSave();
     setInviteLayout(NEW_INVITE_LAYOUT);
     syncEditorMode();
     currentProjectId = null;
@@ -3237,6 +3770,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     try {
       const body = new FormData();
       const config = getClientConfigObject();
+      const version = correctionVersion;
       body.set('config', JSON.stringify(config));
       if (selectedAudioFile) body.set('audio', selectedAudioFile);
       try {
@@ -3248,6 +3782,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const response = await fetch(`/api/invitations/${encodeURIComponent(target.slug)}`, { method: 'PATCH', body });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'The update failed. Please retry.');
+      if (version === correctionVersion && target === correctingInvitation) exitGuard.clear();
       target.config = config;
       if (config.media.hasCustomAudio) target.config.media.audioUrl = `/media/${target.slug}/soundtrack?v=${Date.now()}`;
       setCorrectionStatus('Your live invitation is updated. Guests will see the change within one minute.');
@@ -3276,6 +3811,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   async function saveCloudProject({ quiet = false } = {}) {
+    cloudSaveTimer = null;
     if (correctingInvitation) {
       if (!quiet) setAccountMessage('Preview your corrections, then select Publish changes below.');
       return { local: true };
@@ -3283,8 +3819,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const config = getClientConfigObject();
     try {
       localStorage.setItem('inviteStoryProgress', JSON.stringify(config));
+      exitGuard.clear();
       setBuilderSaveStatus('Saved on this device');
     } catch (error) {
+      exitGuard.arm();
       captureAmplitudeEvent('builder_save_failed', { stage: 'local' });
       setBuilderSaveStatus('Draft not saved', 'Your changes could not be saved. Keep this page open and try saving again.');
       throw error;
@@ -3303,7 +3841,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (!response.ok) throw new Error(result.error || 'Cloud save failed.');
       currentProjectId = result.project.id;
       setBuilderSaveStatus('Saved to your account');
-      if (!quiet) setAccountMessage('Saved securely to your InviteStory account.', 'success');
+      if (!quiet) setAccountMessage('Saved securely to your Vowvel account.', 'success');
       return result.project;
     } catch (error) {
       captureAmplitudeEvent('builder_save_failed', { stage: 'account_sync' });
@@ -3313,9 +3851,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function scheduleCloudSave() {
-    queueMicrotask(() => builderUI.refresh());
+    if (isFreshDemo) return;
+    queueMicrotask(() => {
+      builderUI.refresh();
+      importEditor.refreshComparison();
+    });
     clearTimeout(cloudSaveTimer);
+    cloudSaveTimer = null;
     if (correctingInvitation) {
+      correctionVersion++;
+      exitGuard.arm();
       setBuilderSaveStatus('Changes not published');
       return;
     }
@@ -3325,8 +3870,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function setBuilderSaveStatus(message, error = '') {
     const status = document.getElementById('builderSaveStatus');
-    status.textContent = message;
-    status.dataset.state = error ? 'error' : '';
+    const state = error ? 'error' : message.startsWith('Saved') ? 'saved' : message === 'Saving…' ? 'saving' : '';
+    if (status.textContent !== message) status.textContent = message;
+    if (status.dataset.state !== state) status.dataset.state = state;
     // Keep recovery instructions visible until saving succeeds.
     if (message === 'Saving…') return;
     document.getElementById('builderSaveError').textContent = error;
@@ -3380,12 +3926,19 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   async function completeAccountSignIn(client, method) {
+    const access = document.getElementById('customerAccess');
+    const returning = access.open;
+    if (returning) access.close();
     setAccountState(client);
     setAccountMessage('Signed in. Your work now saves across devices.', 'success');
     trackAnalyticsEvent('login', { method });
     trackMetaEvent('CompleteRegistration', { content_category: 'diy', status: true });
     await loadLatestCloudProject();
     await loadOwnedInvitations();
+    if (returning) {
+      openStudioDashboard();
+      document.getElementById('editExistingInvitationBtn').click();
+    }
     if (!currentProjectId && !correctingInvitation) await saveCloudProject({ quiet: true });
   }
 
@@ -3440,7 +3993,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.querySelectorAll('.theme-swatch-btn').forEach((element) => {
     element.addEventListener('click', () => { updateBuildGuide(); scheduleCloudSave(); });
   });
-  document.getElementById('doorOptionsGrid')?.addEventListener('click', () => { updateBuildGuide(); scheduleCloudSave(); });
   document.getElementById('localAudioFileInput')?.addEventListener('change', () => { updateBuildGuide(); scheduleCloudSave(); });
   updateBuildGuide();
   refreshAccount();
@@ -3575,13 +4127,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         const exportTextBindings = {
           inputTapTitle: 'displayTapTitle', inputTapSubtitle: 'displayTapSubtitle',
           inputGroom: 'displayGroom', inputBride: 'displayBride', inputConnector: 'displayConnector',
-          inputBismillah: 'displayBismillah',
+          inputOpeningLine: 'displayOpeningLine',
           inputGreeting: 'displayGreeting', inputTagline: 'displayTagline',
           inputDateNum: 'displayDateNum', inputMonth: 'displayMonth', inputYear: 'displayYear',
           inputDay: 'displayDay', inputTime: 'displayTime', inputVenue: 'displayVenue', inputLocation: 'displayLocation',
           inputRevealLabel: 'displayRevealLabel',
           inputItineraryTitle: 'displayItineraryTitle',
-          inputQuote: 'displayQuote', inputQuoteAttribution: 'displayQuoteAttribution', inputDressCode: 'displayDressCode',
+          inputQuote: 'displayQuote', inputQuoteAttribution: 'displayQuoteAttribution',
           inputCalendarLabel: 'displayCalendarLabel', inputLocationLabel: 'displayLocationLabel', inputRsvpLabel: 'displayRsvpLabel', inputReplayLabel: 'displayReplayLabel'
         };
         const exportDoc = new DOMParser().parseFromString(indexHtmlText, 'text/html');
@@ -3590,8 +4142,8 @@ document.addEventListener('DOMContentLoaded', async () => {
           const display = exportDoc.getElementById(displayId);
           if (display) display.textContent = document.getElementById(inputId)?.value || '';
         });
-        // Pre-bake every itinerary event into the standalone timeline
         renderGuestNote(exportDoc);
+        // Pre-bake every itinerary event into the standalone timeline
         const exportTimeline = exportDoc.getElementById('timelineWrapper');
         const exportTimelineTemplate = exportDoc.getElementById('timelineItemTemplate');
         if (exportTimeline && exportTimelineTemplate) {
@@ -3605,6 +4157,10 @@ document.addEventListener('DOMContentLoaded', async () => {
           });
         }
         syncStoryContent(exportDoc);
+        const sections = collectCurrentSections();
+        exportDoc.querySelectorAll('[data-section]').forEach(node => {
+          node.classList.toggle('section-hidden', sections[node.dataset.section] === false);
+        });
         indexHtmlText = '<!DOCTYPE html>\n' + exportDoc.documentElement.outerHTML;
 
         // Pre-bake selected door poster, video paths, and link preload href
@@ -3632,7 +4188,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (r.ok) styleCssText = await r.text();
           } catch(e) {}
         }
-        zip.file('style.css', styleCssText || '/* InviteStory Wedding Invitation Styles */');
+        zip.file('style.css', styleCssText || '/* Vowvel Wedding Invitation Styles */');
 
         // 3. Get main.js content safely (supporting Vite hashed asset paths)
         let mainJsText = '';
@@ -3850,7 +4406,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (musicPlayPauseBtn) {
     musicPlayPauseBtn.addEventListener('click', () => {
       if (isAudioPlaying) {
-        stopAllAudio();
+        localAudioElement?.pause();
+        isAudioPlaying = false;
+        updateMusicUIState(0);
       } else {
         if (localAudioElement && localAudioElement.src) {
           localAudioElement.play().then(() => {
@@ -3944,13 +4502,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   let couponDiscountBps = 0;
   let appliedCouponCode = '';
   let razorpayVerification = null;
-  let publishSettings = { rootDomain: 'invitestory.in', priceLabel: '₹999', amountPaise: 99900, currency: 'INR', market: 'india', provider: 'razorpay' };
+  let publishSettings = { rootDomain: 'invitestory.in', priceLabel: '₹1,999', amountPaise: 199900, currency: 'INR', market: 'india', provider: 'razorpay' };
   const paymentRegionHelp = document.getElementById('paymentRegionHelp');
   const checkoutPaymentMethods = document.getElementById('checkoutPaymentMethods');
+  const couponAppliedChip = document.getElementById('couponAppliedChip');
   let settingsRequest = 0;
   let checkoutBusy = false;
   let metaCheckoutTrackedFor = '';
-  let checkoutAmount = 99900;
+  let checkoutAmount = 199900;
   let slugCheckTimer = null;
 
   function normaliseSlug(value) {
@@ -3959,8 +4518,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function setPublishMessage(message, type = '') {
     if (!publishMessage) return;
-    publishMessage.textContent = message;
-    publishMessage.dataset.type = type;
+    const recovery = document.getElementById('paypalRecovery');
+    const target = recovery.classList.contains('hidden') ? publishMessage : document.getElementById('recoveryMessage');
+    target.textContent = message;
+    target.dataset.type = type;
   }
 
   function formatCheckoutPrice(amountPaise) {
@@ -3980,13 +4541,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     const months = selectedValidityMonths();
     const quote = invitationQuote(publishSettings.amountPaise, publishSettings.currency, months, couponDiscountBps);
     checkoutAmount = quote.amount;
-    document.getElementById('publishPrice').textContent = formatCheckoutPrice(quote.amount);
-    document.getElementById('checkoutDockPrice').textContent = formatCheckoutPrice(quote.amount);
+    document.getElementById('publishPrice').textContent = formatCheckoutPrice(quote.amount - quote.extensionAmount);
+    updateTotal(document.getElementById('checkoutDockPrice'), formatCheckoutPrice(quote.amount));
+    document.getElementById('checkoutPlanMonths').textContent = `${months} months`;
     document.getElementById('checkoutDockPeriod').textContent = `${months} months included`;
-    document.getElementById('checkoutValiditySummary').textContent = `${months} months of hosting & editing`;
+    document.getElementById('checkoutValiditySummary').textContent = couponDiscountBps ? 'Coupon applied to base price' : 'Hosting & unlimited edits';
     document.getElementById('extensionPriceLabel').textContent = `+${formatCheckoutPrice(extensionPrice(publishSettings.currency))}`;
     const original = document.getElementById('publishOriginalPrice');
-    original.textContent = formatCheckoutPrice(quote.originalAmount);
+    original.textContent = formatCheckoutPrice(publishSettings.amountPaise);
     original.classList.toggle('hidden', !couponDiscountBps);
     publishCheckoutBtn.textContent = paymentLabel();
   }
@@ -4001,7 +4563,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const couponMarket = publishSettings.market;
     if (!code) {
       appliedCouponCode = ''; couponDiscountBps = 0; refreshCheckoutQuote();
-      if (couponStatus) couponStatus.textContent = 'Have a coupon? Apply it to see your discount.';
+      if (couponAppliedChip) couponAppliedChip.classList.add('hidden');
+      if (couponStatus) couponStatus.textContent = 'Partner codes are applied automatically from invite links.';
       return;
     }
     applyCouponBtn.disabled = true;
@@ -4015,12 +4578,18 @@ document.addEventListener('DOMContentLoaded', async () => {
       couponDiscountBps = result.discountPercent * 100;
       couponCodeInput.value = result.code;
       refreshCheckoutQuote();
+      const savedText = `${result.discountPercent}% off (${formatCheckoutPrice(result.discountPaise)} saved)`;
       if (couponStatus) couponStatus.textContent = `${result.discountPercent}% off your invitation. You save ${formatCheckoutPrice(result.discountPaise)}. The extension price stays the same.`;
+      if (couponAppliedChip) {
+        couponAppliedChip.textContent = `✓ Code ${result.code} applied — ${savedText}`;
+        couponAppliedChip.classList.remove('hidden');
+      }
       trackAnalyticsEvent('coupon_applied', { coupon_code: result.code });
     } catch (error) {
       if (couponMarket !== publishSettings.market || code !== couponCodeInput.value.toUpperCase().trim()) return;
       captureAmplitudeEvent('coupon_rejected');
       appliedCouponCode = ''; couponDiscountBps = 0; refreshCheckoutQuote();
+      if (couponAppliedChip) couponAppliedChip.classList.add('hidden');
       if (couponStatus) couponStatus.textContent = error.message;
     } finally { applyCouponBtn.disabled = checkoutBusy; }
   }
@@ -4028,6 +4597,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   applyCouponBtn?.addEventListener('click', applyCoupon);
   couponCodeInput?.addEventListener('input', () => {
     appliedCouponCode = ''; couponDiscountBps = 0; refreshCheckoutQuote();
+    if (couponAppliedChip) couponAppliedChip.classList.add('hidden');
     couponCodeInput.value = couponCodeInput.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '');
     if (couponStatus) couponStatus.textContent = 'Select Apply to validate this code.';
   });
@@ -4040,15 +4610,24 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function paymentLabel() {
-    return `Pay ${formatCheckoutPrice(checkoutAmount)} & publish`;
+    return 'Pay & publish';
   }
   function showMarketPricing() {
     if (bootstrappedInvitation || !isStudioHost) return;
-    document.querySelectorAll('[data-managed-price]').forEach(el => { el.textContent = publishSettings.market === 'international' ? 'US$22' : '₹1,499'; });
+    const managedText = publishSettings.managedPriceLabel || (publishSettings.market === 'international' ? 'US$44' : `${publishSettings.priceLabel} + US$25`);
+    document.querySelectorAll('[data-managed-price]').forEach(el => {
+      el.textContent = managedText;
+      if (managedText.includes('₹') && managedText.includes('US$')) {
+        const fee = document.createElement('small');
+        fee.textContent = 'Publishing in rupees, plus the service fee in US dollars.';
+        el.append(fee);
+      }
+    });
+    document.querySelectorAll('[data-managed-addon]').forEach(el => { el.textContent = el.textContent.trim().startsWith('+') ? '+US$25' : 'US$25'; });
     document.querySelectorAll('[data-price-label]').forEach(el => { el.textContent = publishSettings.priceLabel; });
     const customise = document.querySelector('#openStudioBtn span:last-child');
     if (customise) refreshLandingCopy();
-    document.title = `InviteStory DIY — Cinematic Celebration Invitation for ${publishSettings.priceLabel}`;
+    document.title = `Vowvel DIY — Cinematic Celebration Invitation for ${publishSettings.priceLabel}`;
     document.getElementById('publishDomainSuffix').textContent = `.${publishSettings.rootDomain}`;
     document.getElementById('publishPrice').textContent = publishSettings.priceLabel;
     document.getElementById('publishOriginalPrice').classList.add('hidden');
@@ -4064,8 +4643,19 @@ document.addEventListener('DOMContentLoaded', async () => {
       badge.textContent = label;
       return badge;
     }));
+    const homeBadges = document.getElementById('homePaymentBadges');
+    homeBadges?.replaceChildren(...paymentLabels.map((label) => {
+      const badge = document.createElement('strong');
+      badge.textContent = label;
+      return badge;
+    }));
     refreshCheckoutQuote();
-    if (publishSettings.available === false) setPublishMessage('This payment option is not available yet. Please contact support.', 'info');
+    const unavailable = publishSettings.available === false && !razorpayVerification;
+    document.getElementById('tabPublish').classList.toggle('payment-unavailable', unavailable);
+    publishCheckoutBtn.hidden = unavailable;
+    document.getElementById('paymentSupport').hidden = !unavailable;
+    document.getElementById('paymentUnavailable').hidden = !unavailable;
+    document.getElementById('checkoutTermsNote').hidden = unavailable;
   }
   async function loadPublishSettings(region = '') {
     if (!isStudioHost || bootstrappedInvitation || !publishCheckoutBtn) return;
@@ -4087,7 +4677,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (currentRequest !== settingsRequest) return;
       configureAmplitudeAnalytics();
       // UI-only Vite previews still let the owner review both price presentations.
-      if (region) publishSettings = { ...publishSettings, market: region, provider: 'razorpay', currency: region === 'international' ? 'USD' : 'INR', amountPaise: region === 'international' ? 1400 : 99900, priceLabel: region === 'international' ? 'US$14' : '₹999', available: true };
+      if (region) publishSettings = { ...publishSettings, market: region, provider: 'razorpay', currency: region === 'international' ? 'USD' : 'INR', amountPaise: region === 'international' ? 1900 : 199900, priceLabel: region === 'international' ? 'US$19' : '₹1,999', managedPriceLabel: region === 'international' ? 'US$44' : '₹1,999 + US$25', available: true };
     }
     if (currentRequest !== settingsRequest) return;
     checkoutAmount = publishSettings.amountPaise;
@@ -4097,7 +4687,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     trackMetaEvent('ViewContent', { content_ids: ['cinematic_invitation'], content_category: 'diy', content_type: 'product', value: publishSettings.amountPaise / 100, currency: publishSettings.currency });
     publishCheckoutBtn.disabled = checkoutBusy || publishSettings.available === false;
   }
-  const referralCode = new URLSearchParams(window.location.search).get('ref');
+  const referralCode = new URLSearchParams(window.location.search).get('coupon') || new URLSearchParams(window.location.search).get('ref');
   loadPublishSettings().then(async () => {
     await handlePayPalReturn();
     if (referralCode && couponCodeInput) {
@@ -4108,8 +4698,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   if (publishSlug) {
     publishSlug.addEventListener('input', () => {
+      publishSlug.removeAttribute('aria-invalid');
       document.getElementById('publishSlugError')?.classList.add('hidden');
       const slug = normaliseSlug(publishSlug.value);
+      document.querySelector('.subdomain-suggestion').hidden = slug === document.getElementById('suggestSlugText').textContent;
       publishSlug.value = slug;
       if (slugStatus) slugStatus.dataset.available = 'false';
       clearTimeout(slugCheckTimer);
@@ -4165,7 +4757,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   publishSlug?.addEventListener('change', () => { publishSlug.dataset.edited = 'true'; });
-  publishEmail?.addEventListener('input', () => { document.getElementById('publishEmailError')?.classList.add('hidden'); });
+  publishEmail?.addEventListener('input', () => {
+    publishEmail.removeAttribute('aria-invalid');
+    document.getElementById('publishEmailError')?.classList.add('hidden');
+  });
   document.getElementById('inputGroom')?.addEventListener('input', updateSlugSuggestionText);
   document.getElementById('inputBride')?.addEventListener('input', updateSlugSuggestionText);
   updateSlugSuggestionText();
@@ -4322,21 +4917,33 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     if (deliveredEmail) deliveredEmail.textContent = draft.email || publishEmail.value;
     success?.classList.remove('hidden');
+    success?.focus();
+    const publishedDialog = document.getElementById('paperPublished');
+    document.getElementById('paperView').href = result.url;
+    document.getElementById('paperCouple').textContent = document.getElementById('reviewNames').textContent;
+    const copy = document.getElementById('paperCopy');
+    copy.textContent = 'Copy link';
+    for (const prefix of ['live', 'published']) {
+      document.getElementById(prefix + 'CopyStatus').textContent = '';
+      document.getElementById(prefix + 'ManualLink').hidden = true;
+    }
+    copy.onclick = () => copyInvitationLink(result.url, document.getElementById('liveManualLink'), document.getElementById('liveCopyStatus'));
+    publishedDialog.showModal();
     updateBuildGuide(true);
     trackAnalyticsEvent('purchase', {
       ...(draft.designAttribution || {}),
       purchased_design: draft.designAttribution?.selected_design || 'unknown',
       transaction_id: draft.orderId,
       validity_months: result.validityMonths || draft.validityMonths || 6,
-      value: Number(draft.amount || 99900) / 100,
+      value: Number(draft.amount || 199900) / 100,
       currency: draft.currency || 'INR',
-      items: [{ item_id: 'cinematic_invitation', item_name: 'Cinematic Wedding Invitation', price: Number(draft.amount || 99900) / 100, quantity: 1 }]
+      items: [{ item_id: 'cinematic_invitation', item_name: 'Cinematic Wedding Invitation', price: Number(draft.amount || 199900) / 100, quantity: 1 }]
     });
     trackMetaEvent('Purchase', {
-      value: Number(draft.amount || 99900) / 100,
+      value: Number(draft.amount || 199900) / 100,
       currency: draft.currency || 'INR',
       content_ids: ['diy_invitation_499'],
-      content_name: 'InviteStory DIY Wedding Invitation',
+      content_name: 'Vowvel DIY Wedding Invitation',
       content_category: 'diy',
       content_type: 'product',
       num_items: 1
@@ -4426,6 +5033,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
       }
       if (pendingPayPal) return showPayPalRecovery('Continue your existing PayPal checkout or check its payment status.');
+      if (publishSettings.available === false) return;
       if (correctingInvitation) return setPublishMessage('This invitation is already paid. Open Personalise and select Publish changes.', 'error');
       if (typeof navigator !== 'undefined' && navigator.onLine === false) { blocked('', 'offline'); return setPublishMessage("You're offline — your draft is saved on this device. Reconnect to pay.", 'error'); }
       if (!validateEssentials()) { blocked('', 'essentials_missing'); return; }
@@ -4442,30 +5050,31 @@ document.addEventListener('DOMContentLoaded', async () => {
       };
       const focusField = (input) => {
         if (!input) return;
-        try { input.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch {}
-        setTimeout(() => { try { input.focus({ preventScroll: true }); } catch {} }, 250);
+        input.setAttribute('aria-invalid', 'true');
+        input.focus({ preventScroll: true });
+        input.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
+        emphasize(document.getElementById(input.id + 'Error'));
       };
+      publishEmail.removeAttribute('aria-invalid');
+      publishSlug.removeAttribute('aria-invalid');
       showFieldError(emailError, '');
       showFieldError(slugError, '');
       showFieldError(termsError, '');
       if (!/^\S+@\S+\.\S+$/.test(email)) {
         blocked('email', 'invalid_email');
         showFieldError(emailError, 'Enter a valid email — your link and receipt go here.');
-        setPublishMessage('Enter a valid email address.', 'error');
         focusField(publishEmail);
         return;
       }
       if (!slug) {
         blocked('link', 'missing_link');
         showFieldError(slugError, 'Choose your invitation address before paying.');
-        setPublishMessage('Choose your invitation address before continuing to payment.', 'error');
         focusField(publishSlug);
         return;
       }
       if (!/^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/.test(slug)) {
         blocked('link', 'invalid_link');
         showFieldError(slugError, 'Use 3–40 lowercase letters, numbers or hyphens.');
-        setPublishMessage('Choose a valid subdomain with 3–40 characters.', 'error');
         focusField(publishSlug);
         return;
       }
@@ -4542,11 +5151,11 @@ document.addEventListener('DOMContentLoaded', async () => {
           key: draft.keyId,
           amount: draft.amount,
           currency: draft.currency,
-          name: 'InviteStory',
+          name: 'Vowvel',
           description: 'Hosted cinematic wedding invitation',
           order_id: draft.orderId,
           prefill: { email },
-          theme: { color: '#D4A338' },
+          theme: { color: '#000000' },
           handler: async (payment) => {
             paymentReceived = true;
             publishCheckoutBtn.textContent = 'Finalising media…';
@@ -4583,7 +5192,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         checkout.open();
         trackAnalyticsEvent('checkout_opened');
         trackMetaEvent('AddPaymentInfo', {
-          value: Number(draft.amount || 99900) / 100,
+          value: Number(draft.amount || 199900) / 100,
           currency: draft.currency || 'INR',
           content_ids: ['diy_invitation_499'],
           content_category: 'diy'
@@ -4601,29 +5210,28 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  document.getElementById('copyPublishedLinkBtn')?.addEventListener('click', async (event) => {
+  document.getElementById('copyPublishedLinkBtn')?.addEventListener('click', async () => {
     const url = document.getElementById('publishedLink')?.href;
     if (!url) return;
-    await navigator.clipboard.writeText(url);
-    event.currentTarget.textContent = 'Link copied';
-    trackAnalyticsEvent('published_link_copied');
+    if (await copyInvitationLink(url, document.getElementById('publishedManualLink'), document.getElementById('publishedCopyStatus'))) {
+      trackAnalyticsEvent('published_link_copied');
+    }
   });
 
   // --- Map Modal Controls ---
   openMapBtn.addEventListener('click', () => {
     trackAnalyticsEvent('map_opened');
     mapModal.classList.remove('hidden');
+    closeMapModal.focus({ preventScroll: true });
   });
-  closeMapModal.addEventListener('click', () => mapModal.classList.add('hidden'));
-
-  // Close map modal when clicking backdrop
-  if (mapModal) {
-    mapModal.addEventListener('click', (e) => {
-      if (e.target === mapModal) {
-        mapModal.classList.add('hidden');
-      }
-    });
+  function dismissMap() {
+    mapModal.classList.add('hidden');
+    openMapBtn.focus({ preventScroll: true });
   }
+  closeMapModal.addEventListener('click', dismissMap);
+  mapModal.addEventListener('click', event => { if (event.target === mapModal) dismissMap(); });
+  mapModal.addEventListener('keydown', keepModalFocus);
+  mapModal.addEventListener('keydown', event => { if (event.key === 'Escape') dismissMap(); });
 
   // --- Tutorial Video Modal Controls ---
   const tutorialModal = document.getElementById('tutorialModal');
@@ -4634,7 +5242,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   const tutorialIframe = document.getElementById('tutorialIframe');
   const tutorialExternalLink = document.getElementById('tutorialExternalLink');
 
-  function openTutorialModal() {
+  let tutorialReturnFocus;
+  tutorialModal?.addEventListener('keydown', keepModalFocus);
+  function openTutorialModal(event) {
+    tutorialReturnFocus = event.currentTarget;
     const isMobile = window.innerWidth <= 768 || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
     trackAnalyticsEvent('tutorial_opened', { view_type: isMobile ? 'mobile_shorts' : 'web_video' });
 
@@ -4664,12 +5275,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
     }
 
-    if (tutorialModal) tutorialModal.classList.remove('hidden');
+    tutorialModal?.classList.remove('hidden');
+    closeTutorialModal?.focus({ preventScroll: true });
   }
 
   function closeTutorialModalFunc() {
     if (tutorialModal) tutorialModal.classList.add('hidden');
     if (tutorialIframe) tutorialIframe.src = '';
+    tutorialReturnFocus?.focus({ preventScroll: true });
   }
 
   tutorialBtn?.addEventListener('click', openTutorialModal);
@@ -4713,7 +5326,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const icsContent = [
           'BEGIN:VCALENDAR',
           'VERSION:2.0',
-          'PRODID:-//InviteStory//Event Invitation//EN',
+          'PRODID:-//Vowvel//Event Invitation//EN',
           'CALSCALE:GREGORIAN',
           'METHOD:PUBLISH',
           'BEGIN:VEVENT',
@@ -4790,7 +5403,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function applyInvitationConfig(config, { fallbackLayout = 'classic', upgradeDraftStyle = false } = {}) {
     if (!config) return;
-    const layout = upgradeDraftStyle && ['golden-vellum', 'golden-vellum-large'].includes(config.layout) ? 'golden-vellum-seal' : config.layout;
+    clearPresetUndo();
+    exitGuard.clear();
+    clearTimeout(cloudSaveTimer);
+    cloudSaveTimer = null;
+    const retiredLayouts = ['golden-vellum-seal', 'golden-vellum-large', 'golden-vellum', 'botanical-vellum', 'cinematic-heart', 'royal', 'garden', 'floral'];
+    const layout = upgradeDraftStyle && retiredLayouts.includes(config.layout) ? NEW_INVITE_LAYOUT : config.layout;
     setInviteLayout(savedLayout(layout, fallbackLayout));
     isFreshDemo = false;
     const savedItinerary = Array.isArray(config.event?.itinerary) ? config.event.itinerary : [];
@@ -4804,7 +5422,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       inputGroom: config.couple?.groom,
       inputBride: config.couple?.bride,
       inputConnector: config.couple?.connector,
-      inputBismillah: config.headerInvocation,
+      inputOpeningLine: config.headerInvocation,
       inputGreeting: config.greetingSubtitle,
       inputTagline: config.invitationTagline,
       inputDateNum: config.event?.dateNum,
@@ -4821,7 +5439,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       inputQuote: config.closing?.quote,
       inputQuoteAttribution: config.closing?.attribution,
       inputDressCode: config.event?.dressCode,
-      inputDietaryNotes: config.event?.dietaryNotes,
+      inputDietaryNotes: config.event?.dietaryNotes ?? '',
       inputRsvpPhone: config.event?.rsvpPhone,
       inputCalendarLabel: config.actions?.calendarLabel,
       inputLocationLabel: config.actions?.locationLabel,
@@ -4862,30 +5480,27 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (localAudioElement) { localAudioElement.removeAttribute('src'); localAudioElement.load(); }
       setMusicControlsEnabled(false);
     }
-    if (config.sections && typeof config.sections === 'object') {
-      const toggleInv = document.getElementById('toggleSectionInvocation');
-      if (toggleInv && typeof config.sections.invocation === 'boolean') toggleInv.checked = config.sections.invocation;
-      const toggleItin = document.getElementById('toggleSectionItinerary');
-      if (toggleItin && typeof config.sections.itinerary === 'boolean') toggleItin.checked = config.sections.itinerary;
-      const toggleActs = document.getElementById('toggleSectionActions');
-      if (toggleActs && typeof config.sections.actions === 'boolean') toggleActs.checked = config.sections.actions;
-      const toggleQuote = document.getElementById('toggleSectionQuote');
-      if (toggleQuote && typeof config.sections.quote === 'boolean') toggleQuote.checked = config.sections.quote;
-      applySectionVisibility(config.sections);
-    }
+    document.querySelectorAll('[data-section-target]').forEach(toggle => {
+      toggle.checked = config.sections?.[toggle.dataset.sectionTarget] !== false;
+    });
+    applySectionVisibility(config.sections);
     updateLiveDetails();
   }
 
   function startFreshInvitation() {
     setReplyStyle();
-    restoreGuestNotes();
+    clearPresetUndo();
+    exitGuard.clear();
     isFreshDemo = false;
+    restoreGuestNotes();
     for (const id of ['smartDatePicker', 'smartTimePicker', 'inputDateNum', 'inputMonth', 'inputYear', 'inputDay', 'inputTime', 'inputVenue', 'inputLocation', 'inputMapUrl', 'inputRsvpPhone', 'inputDressCode', 'inputDietaryNotes']) {
       document.getElementById(id).value = '';
     }
     document.getElementById('liveDateTimeBadge').textContent = 'Choose your date & time';
     rebuildItineraryEditors([]);
-    document.getElementById('toggleSectionItinerary').checked = false;
+    // Empty schedules hide automatically. New events should be visible unless explicitly disabled.
+    document.getElementById('toggleSectionItinerary').checked = true;
+    applySectionVisibility();
   }
   function validateEssentials() {
     if (publishedInvitation || correctingInvitation) return true;
@@ -4903,9 +5518,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   const importEditor = setupInvitationImport({
     track: trackAnalyticsEvent, getItinerary: collectItineraryEvents,
-    setItinerary: events => { rebuildItineraryEditors(events); document.getElementById('toggleSectionItinerary').checked = events.length > 0; },
+    setItinerary: events => {
+      rebuildItineraryEditors(events);
+      if (events.length) document.getElementById('toggleSectionItinerary').checked = true;
+    },
     syncPhone: syncRsvpPhoneUI,
     onChange: () => {
+      applySectionVisibility();
       syncOccasionEditor();
       if (!document.getElementById('smartDatePicker').value) {
         for (const id of ['inputDateNum', 'inputMonth', 'inputYear', 'inputDay', 'inputTime']) document.getElementById(id).value = '';
@@ -4966,24 +5585,33 @@ document.addEventListener('DOMContentLoaded', async () => {
     try { savedDraft = Boolean(localStorage.getItem('inviteStoryProgress')); } catch {}
     if (!savedDraft) {
       isFreshDemo = true;
+      restoreGuestNotes({
+        showGuestNote: true,
+        guestNotes: [
+          { icon: 'parking', title: 'Parking', text: 'Free parking is available by the main entrance.' },
+          { icon: 'food', title: 'Dinner', text: 'Please let us know about any food allergies when you RSVP.' }
+        ]
+      });
+      document.getElementById('inputVenue').value = 'The Garden Pavilion';
       // Keep the sample countdown live without touching saved dates.
       const sample = new Date();
       sample.setDate(sample.getDate() + 120 + (12 - sample.getDay()) % 7);
       document.getElementById('smartDatePicker').value = [sample.getFullYear(), sample.getMonth()+1, sample.getDate()].map(n => String(n).padStart(2, '0')).join('-');
       syncFromSmartDatePicker();
       const variants = {
-        hindu: ['hindu', 'Aarav', 'Meera'],
-        nikah: ['islamic', 'Fathima', 'Shamil'],
-        christian: ['christian', 'Maria', 'Joel'],
+        classic: ['classic', 'Aarav', 'Meera'],
+        romantic: ['romantic', 'Fathima', 'Shamil'],
+        formal: ['formal', 'Maria', 'Joel'],
         modern: ['modern', 'Alex', 'Jordan']
       };
       const variant = variants[campaign] || variants.modern;
-      applyCulturalPresetPack(variant[0]);
+      applyWordingPreset(variant[0]);
       document.getElementById('inputGroom').value = variant[1];
       document.getElementById('inputBride').value = variant[2];
       document.getElementById('inputLocation').value = 'Kochi, Kerala';
       updateLiveDetails();
       clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = null;
       trackAnalyticsEvent('demo_variant_viewed', { variant: variants[campaign] ? campaign : 'modern' });
     }
     loadSavedProgress();
@@ -4999,5 +5627,179 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (designEntry.collection.length && !personalized && !signedInClient) openDesignGallery(true);
   }
 
+  // --- One-tap Wording Switcher & Live Ceremony Showcase ---
+  renderHeroFan();
+  if (document.body.classList.contains('gallery-loading')) {
+    const revealGallery = () => document.body.classList.remove('gallery-loading');
+    if (!switcherEnabled || posterImg.complete) revealGallery();
+    else {
+      posterImg.addEventListener('load', revealGallery, { once: true });
+      posterImg.addEventListener('error', revealGallery, { once: true });
+    }
+  }
+  const DEMO_VARIANTS = {
+    classic: ['classic', 'Aarav', 'Meera'],
+    romantic: ['romantic', 'Fathima', 'Shamil'],
+    formal: ['formal', 'Maria', 'Joel'],
+    modern: ['modern', 'Alex', 'Jordan']
+  };
+  function syncTraditionPills(activeKey) {
+    document.querySelectorAll('[data-demo-preset]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.demoPreset === activeKey));
+    });
+  }
+  const initialDemo = new URLSearchParams(window.location.search).get('demo');
+  syncTraditionPills(DEMO_VARIANTS[initialDemo] ? initialDemo : 'modern');
+  document.querySelectorAll('[data-demo-preset]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.demoPreset;
+      const variant = DEMO_VARIANTS[key];
+      if (!variant) return;
+      applyWordingPreset(variant[0]);
+      if (!personalized) {
+        const groomInput = document.getElementById('inputGroom');
+        const brideInput = document.getElementById('inputBride');
+        if (groomInput) groomInput.value = variant[1];
+        if (brideInput) brideInput.value = variant[2];
+      }
+      updateLiveDetails();
+      syncTraditionPills(key);
+      quickSelectedPack = key;
+      syncQuickTraditionPills();
+      try {
+        const nextUrl = new URL(window.location.href);
+        nextUrl.searchParams.set('demo', key);
+        window.history.replaceState({}, '', nextUrl.toString());
+      } catch {}
+      trackAnalyticsEvent('demo_variant_viewed', { variant: key });
+      if (btn.classList.contains('wording-sample')) {
+        document.getElementById('invitationContainer')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'center' });
+      }
+    });
+  });
+
+  // --- Landing Card Auto-Fill Hook (opens studio straight to Start tab) ---
+  function openImportEditor() {
+    openFullEditor({ track: false });
+    builderUI.select('start', { reset: true });
+    const importDetails = document.getElementById('invitationImport');
+    importDetails.open = true;
+    requestAnimationFrame(() => importDetails.scrollIntoView({ block: 'start' }));
+  }
+  document.getElementById('heroAutofillBtn')?.addEventListener('click', openImportEditor);
+
+  // --- Direct Tap-to-Edit on the live invitation canvas when editing ---
+  const tapSectionMap = {
+    opening: { view: 'look', target: 'tabDoors' },
+    invocation: { view: 'story', target: 'inputOpeningLine' },
+    greeting: { view: 'story', target: 'inputGreeting' },
+    names: { view: 'details', target: 'inputGroom' },
+    tagline: { view: 'story', target: 'inputTagline' },
+    date: { view: 'details', target: 'smartDatePicker' },
+    countdown: { view: 'details', target: 'smartDatePicker' },
+    venue: { view: 'details', target: 'inputVenue' },
+    itinerary: { view: 'story', target: 'trayExtras' },
+    quote: { view: 'story', target: 'inputQuote' },
+    dressCode: { view: 'story', target: 'inputDressCode' },
+    guestNotes: { view: 'story', target: 'inputDietaryNotes' },
+    actions: { view: 'details', target: 'inputRsvpPhone' }
+  };
+  document.getElementById('invitationContainer')?.addEventListener('click', (event) => {
+    if (!document.body.classList.contains('studio-open') || document.body.classList.contains('client-mode')) return;
+    if (event.target.closest('button, a, input, canvas')) return;
+    const section = event.target.closest('[data-section]');
+    const mapping = section && tapSectionMap[section.dataset.section];
+    if (!mapping) return;
+    document.querySelectorAll('.studio-nav-tab').forEach((tab) => { if (tab.dataset.tab === 'tabDetails') tab.click(); });
+    builderUI.select(mapping.view);
+    const el = document.getElementById(mapping.target);
+    if (el) {
+      for (let p = el; p; p = p.parentElement) if (p.tagName === 'DETAILS') p.open = true;
+      requestAnimationFrame(() => {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) el.focus({ preventScroll: true });
+      });
+    }
+  });
+
+  // --- Shareable Watermarked Preview Link ---
+  const sharePreviewResult = document.getElementById('sharePreviewResult');
+  document.querySelectorAll('[data-share-preview-btn]').forEach((btn) => {
+    let resetLabel;
+    let originalLabel;
+    btn.addEventListener('click', async () => {
+      if (!resetLabel) originalLabel = btn.textContent;
+      clearTimeout(resetLabel);
+      resetLabel = null;
+      btn.disabled = true;
+      btn.textContent = 'Creating preview link…';
+      try {
+        const response = await fetch('/api/preview-links', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ config: getClientConfigObject() })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.url) throw new Error(result.error || 'Could not create preview link.');
+        const shareText = `Check out our wedding invitation preview! ${result.url}`;
+        const whatsappHref = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+        const feedback = document.createElement('span');
+        feedback.className = 'copy-status';
+        if (sharePreviewResult) {
+          sharePreviewResult.replaceChildren();
+          const row = document.createElement('div');
+          row.className = 'share-preview-links';
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'subtle-chip-btn';
+          copyBtn.textContent = 'Copy link';
+          const waLink = document.createElement('a');
+          waLink.href = whatsappHref;
+          waLink.target = '_blank';
+          waLink.rel = 'noopener noreferrer';
+          waLink.className = 'subtle-chip-btn share-preview-wa';
+          waLink.textContent = 'WhatsApp';
+          row.append(copyBtn, waLink);
+          const note = document.createElement('small');
+          note.textContent = 'Let someone see your invitation before you publish.';
+          note.title = 'Watermarked preview valid for 7 days. Pay only when ready to go live.';
+          const url = document.createElement('input');
+          url.readOnly = true;
+          url.value = result.url;
+          url.setAttribute('aria-label', 'Preview link');
+          url.addEventListener('focus', () => url.select());
+          copyBtn.addEventListener('click', () => copyInvitationLink(result.url, url, feedback));
+          const field = document.createElement('div');
+          field.className = 'preview-link-field';
+          field.append(url);
+          sharePreviewResult.append(note, field, row, feedback);
+          sharePreviewResult.classList.remove('hidden');
+          document.getElementById('paperShare').showModal();
+        }
+        let copied = false;
+        try {
+          await navigator.clipboard.writeText(result.url);
+          copied = true;
+        } catch {
+          feedback.textContent = 'Select the link above to copy it manually.';
+        }
+        if (typeof navigator.share === 'function' && window.matchMedia('(max-width: 768px)').matches) {
+          navigator.share({ title: 'Invitation Preview', text: 'Check out our wedding invitation preview!', url: result.url }).catch(() => {});
+        }
+        btn.textContent = copied ? 'Preview link copied ✓' : 'Preview link ready';
+        resetLabel = setTimeout(() => { btn.textContent = originalLabel; resetLabel = null; }, 3200);
+        trackAnalyticsEvent('preview_opened', { source: 'share_preview_link' });
+      } catch (error) {
+        btn.textContent = originalLabel;
+        if (sharePreviewResult) {
+          sharePreviewResult.textContent = error.message || 'Could not create preview link right now.';
+          sharePreviewResult.classList.remove('hidden');
+          document.getElementById('paperShare').showModal();
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  });
 
 });

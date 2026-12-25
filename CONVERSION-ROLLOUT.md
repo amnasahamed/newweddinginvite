@@ -1,13 +1,13 @@
 # Names-first conversion journey
 
-Implemented: Create Mine → two names → personalised door → Personalise → Publish. Optional opening, colours, music, traditions and guest features are collapsed. Existing paid invitation corrections and payment verification remain in place.
+Implemented: Create Mine → two names → personalised door → Personalise → Publish. Optional opening, colours, music, wording styles and guest features are collapsed. Existing paid invitation corrections and payment verification remain in place.
 
 ## Campaign links
 
-- `/?demo=hindu`: Aarav & Meera, Hindu wording.
-- `/?demo=nikah`: Fathima & Shamil, Nikah wording.
-- `/?demo=christian`: Maria & Joel, Christian wording.
-- `/?demo=modern`: Alex & Jordan, secular wording (default).
+- `/?demo=classic`: Aarav & Meera, Classic wording.
+- `/?demo=romantic`: Fathima & Shamil, Romantic wording.
+- `/?demo=formal`: Maria & Joel, Formal wording.
+- `/?demo=modern`: Alex & Jordan, Modern wording (default).
 
 Existing local drafts take precedence over campaign samples. The demo address is an example in Kochi; these examples are not customer endorsements.
 
@@ -19,7 +19,7 @@ After deployment, use a separate destination per ad, for example:
 
 - Blue Royal Mediterranean door: `https://diy.invitestory.in/?design=2&utm_source=meta&utm_medium=paid_social&utm_campaign=blue_door`
 - Montage of designs 1, 2 and 3: `https://diy.invitestory.in/?designs=1,2,3&utm_source=meta&utm_medium=paid_social&utm_campaign=door_collection`
-- Combine culture and design: `https://diy.invitestory.in/?design=3&demo=nikah`
+- Combine wording and design: `https://diy.invitestory.in/?design=3&demo=romantic`
 
 Use IDs from the current door catalogue, including custom design IDs. Unknown or removed IDs fall back safely. Existing ads must have their destination URLs updated in Meta; no ad-account changes were made here.
 

@@ -1,0 +1,24 @@
+body {background:#faf8f6 url('/paper/stock.webp');color:#191714}
+body :is(.brand,h1,h2,.hero h1,.card h2) {font-family:Georgia,'Times New Roman',serif;font-weight:400;letter-spacing:-.035em}
+body :is(h1,.hero h1) {font-style:italic;line-height:1.05}
+body .brand {font-size:27px}
+.maker-cover {width:24%;max-width:190px;aspect-ratio:9/16;object-fit:cover;float:right;margin:0 0 24px 6%;border:3px solid white;border-radius:14px;box-shadow:0 10px 20px #30291e29}
+main:has(.maker-cover) h2 {clear:both}
+body .cta.secondary {background:none;border:none;text-decoration:underline;text-underline-offset:4px;font-weight:400}
+.jump-register {display:none}
+#partnerAccess {scroll-margin-top:14px}
+#authView:has(#loginTab.active) :is(.lead,.terms-strip,.jump-register) {display:none}
+@media(max-width:820px){
+  #authView {display:flex;flex-direction:column;gap:20px}
+  #authView.hidden {display:none}
+  #authView>div:first-child {display:contents}
+  #authView .terms-strip {order:2}
+  #partnerAccess {width:100%}
+  .jump-register {display:block;color:#222;text-decoration:underline;text-underline-offset:4px}
+  #authView:has(#loginTab.active) h1 {display:none}
+}
+@media(max-width:540px){
+  .maker-cover {width:27%}
+  main:has(.maker-cover) h1 {font-size:clamp(32px,9vw,44px)}
+  main:has(.maker-cover) .lede {clear:both}
+}

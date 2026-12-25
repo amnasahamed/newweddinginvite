@@ -23,7 +23,7 @@
   },
   "build": {
     "appId": "com.invitestory.studio",
-    "productName": "InviteStory Studio",
+    "productName": "Vowvel Studio",
     "directories": {
       "output": "release"
     },

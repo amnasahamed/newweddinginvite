@@ -55,7 +55,7 @@ body.builder-landing.has-design-switcher:not(.client-mode):not(.studio-open):not
   & .design-switcher-card{flex-basis:calc((100% - 44px)/5);height:auto;aspect-ratio: .72;box-shadow:none;border:0}
   & .design-switcher-card[aria-pressed=true]{outline:2px solid var(--wine);outline-offset:2px;box-shadow:none}
   & .creation-intro #designSwitcher #browseDesignsBtn{border:1px solid #d7babc;background:#fff8f4;color:var(--wine);height:auto;aspect-ratio:.72;flex:0 0 14%;padding:4px;align-content:center;gap:7px;font:600 12px Studio,sans-serif}
-  & #browseDesignsBtn:before{content:"";width:18px;height:18px;background:linear-gradient(currentColor 0 0) 0 0/7px 7px space}
+  & #browseDesignsBtn:before{content:"";width:18px;height:18px;background:currentColor;mask:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.55' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6.5a3.5 3.5 0 0 1 7 0v3.5h-7Z M3 17.5a3.5 3.5 0 0 1 7 0v3.5h-7Z M14 6.5a3.5 3.5 0 0 1 7 0v3.5h-7Z M14 17.5a3.5 3.5 0 0 1 7 0v3.5h-7Z'/%3E%3C/svg%3E")}
   & .invitation-wrapper{
     grid-area:2/3/6/4;position:relative;isolation:isolate;align-self:center;justify-self:center;
     display:flex;align-items:center;justify-content:center;width:100%;max-width:none;
@@ -114,7 +114,7 @@ body.builder-landing:not(.client-mode){
     & .design-category-count{color:var(--wine)}
     & .design-category-rail{grid-auto-flow:row;grid-template-columns:repeat(auto-fill,minmax(min(145px,42%),1fr));gap:12px;overflow:visible}
     & .design-gallery-card{min-width:0;background:transparent;border-color:transparent}
-    & .design-gallery-card:is(:hover,[aria-pressed=true]){border-color:var(--wine);background:white;box-shadow:0 4px 16px #742b4414}
+    & .design-gallery-card:is(:hover,[aria-pressed=true]){border-color:var(--wine);background:white;box-shadow:0 4px 16px #0001}
     & .design-gallery-card>span{font:600 14px Studio,sans-serif;color:var(--ink)}
   }
   & .studio-dashboard-card{--gold-gradient:var(--wine);font-family:Studio,sans-serif}
@@ -144,6 +144,153 @@ body.builder-landing:is(.personal-preview,.studio-open):not(.client-mode){
   & .landing-cta-btn{background:var(--wine);border:none;color:white}
   & .landing-cta-btn :is(.cta-title,.cta-price,.cta-action,.cta-badge){color:white}
 }
+
+/* Reimagined flat 4-tab editor (Start · Details · Look · Story) */
+body.builder-landing:not(.client-mode) {
+  & #studioDragHandle,
+  & .studio-preview-dock,
+  & .atelier-hero-banner { display: none !important; }
+  & .builder-nav-4 {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px;
+    padding: 0 12px;
+  }
+  & .builder-nav-4 button {
+    font-size: 13px;
+    font-weight: 600;
+    padding: 11px 6px 9px;
+    letter-spacing: 0.01em;
+  }
+  & .start-import-card {
+    margin: 0 0 14px !important;
+    border: 1.5px solid #c9a75a;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #fffdf9 0%, #f9efe0 100%);
+    padding: 12px 14px;
+  }
+  & .start-import-card > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    list-style: none;
+    cursor: pointer;
+    color: var(--ink);
+    font-size: 14px;
+  }
+  & .start-import-card > summary span {
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--wine);
+    color: #fff;
+    font: 600 10px/1 Studio, sans-serif;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  & .start-presets-card,
+  & .start-occasion-card {
+    margin: 0 0 14px;
+    padding: 14px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    background: #fffdf9;
+    box-shadow: none;
+  }
+  & .studio-dashboard-card .atelier-tray {
+    box-shadow: none;
+    border-color: var(--line);
+    border-radius: 14px;
+    background: #fffdf9;
+  }
+  & .theme-swatch-btn.active {
+    border-color: var(--wine);
+    box-shadow: 0 0 0 2px rgba(116, 43, 68, 0.16);
+  }
+  & #builderActions {
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    gap: 8px;
+  }
+  & #builderActions .share-dock-btn {
+    padding-inline: 14px;
+    font-weight: 600;
+  }
+}
+/* Subtle hover cue on live preview sections while the editor is open */
+body.builder-landing.studio-open:not(.client-mode) #invitationContainer [data-section] {
+  cursor: pointer;
+  transition: outline-color 0.18s ease;
+  outline: 1.5px dashed transparent;
+  outline-offset: 4px;
+  border-radius: 8px;
+}
+body.builder-landing.studio-open:not(.client-mode) #invitationContainer [data-section]:hover {
+  outline-color: rgba(255, 232, 180, 0.72);
+}
+
+/* Cinematic Auto-match harmonizes colors to each door; keep swatch grid for legacy paid edits only. */
+body:not(.editing-paid) #tabThemes { display: none !important; }
+
+/* 30-Second Magic Start ceremony pills + auto-fill shortcut */
+.quick-tradition-group {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 12px 0 14px;
+}
+.quick-tradition-pill {
+  padding: 9px 6px;
+  border-radius: 999px;
+  border: 1px solid #d9c5bf;
+  background: #fffdf9;
+  color: #5b434b;
+  font: 600 12px/1 Studio, sans-serif;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+.quick-tradition-pill[aria-pressed="true"] {
+  background: #742b44;
+  border-color: #742b44;
+  color: #fff;
+}
+.quick-autofill-link {
+  display: block;
+  width: 100%;
+  margin: 10px 0 2px;
+  padding: 8px 6px;
+  border: 0;
+  background: transparent;
+  color: #742b44;
+  font: 600 12.5px/1.3 Studio, sans-serif;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.essentials-rescue {
+  margin: 10px 0 0;
+  text-align: center;
+  font: 400 12px/1.4 Studio, sans-serif;
+  color: #6c5960;
+}
+.essentials-rescue a {
+  color: #742b44;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.fine-tune-details {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #e7d6d1;
+}
+.fine-tune-details > summary {
+  cursor: pointer;
+  font: 600 12.5px/1.3 Studio, sans-serif;
+  color: #742b44;
+  margin-bottom: 10px;
+}
 body.builder-landing:not(.client-mode) #designGallery .design-gallery-card{
   display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start
 }
@@ -155,3 +302,175 @@ body.builder-landing:not(.client-mode) .invitation-wrapper{overflow-anchor:none}
     & .design-switcher-card,& .creation-intro #designSwitcher #browseDesignsBtn{aspect-ratio:.92}
   }
 }
+
+/* Form typography stays independent of the invitation's decorative fonts. */
+body.builder-landing:not(.client-mode) {
+  & .quick-start-dialog {
+    max-height: calc(100dvh - 24px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    & :is(label, p, .quick-autofill-link, .quick-tradition-pill) {
+      font-size: 15px;
+      line-height: 1.45;
+      color: #51463e;
+    }
+    & :is(.quick-privacy, .quick-reassurance) { font-size: 14px !important; line-height: 1.5 !important; color: #554b43; }
+    & .quick-tradition-pill { font-size: 14px; min-height: 42px; }
+    & .quick-tradition-pill[aria-pressed=true] { color: white; }
+    & .quick-autofill-link { color: #742b44; text-wrap: balance; }
+    & summary { font-size: 15px; line-height: 1.5; }
+    & .design-category-count { font-size: 14px; letter-spacing: .04em; }
+    & .design-category-header { flex-wrap: wrap; }
+    & .primary-gold-btn { letter-spacing: normal; white-space: normal; }
+    & :is(input, textarea, select) { font-size: 16px; }
+  }
+  & :is(.quick-start-dialog, #studioDashboard, #essentialsSheet) :is(input, textarea)::placeholder {
+    opacity: 1;
+    color: #6b625d;
+  }
+  & #essentialsSheet {
+    & .essentials-title { font-size: clamp(30px, 8vw, 40px); line-height: 1.1; }
+    & :is(.essentials-hint, .essentials-cue, .essentials-rescue) { font-size: 15px; line-height: 1.5; }
+    & .essentials-count { font-size: 14px; }
+  }
+  @media (max-width: 460px) {
+    & .quick-start-dialog { padding: 22px 18px; }
+    & .quick-start-dialog h2 { font-size: 34px; line-height: 1.1; }
+    & .quick-tradition-group { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+}
+body.builder-landing.personal-preview:not(.client-mode) {
+  & .top-controls #openStudioBtn span, & #landingEditPurchased { font-size: 14px; }
+  & .landing-cta-btn { gap: 12px; }
+  & .landing-cta-btn :is(.cta-badge, .cta-action) { font-size: 13px; line-height: 1.4; box-shadow: none; }
+  & .landing-cta-btn .cta-title { text-wrap: balance; }
+  & #tapOverlay { background: linear-gradient(to top, #000e, #000a 25%, transparent 50%); }
+  & #doorCoupleNames, & #displayTapTitle { color: #fff; text-shadow: 0 1px 4px #000; }
+}
+
+#studioDashboard {
+  & .studio-title-group { min-width: 0; }
+  & #builderSaveStatus { font-size: 13px; color: #554841; white-space: normal; }
+  & #builderSaveStatus[data-state=error] { color: #92251e; }
+  & :is(.builder-utility, .builder-nav button, .builder-field-error, .builder-date-warning,
+    .builder-save-notice p, .extras-intro, .analytics-choice, .builder-assistance,
+    .preset-packs-subtitle, .pack-info small, .draft-save-hint, #draftSaveHint,
+    .account-summary-text span, .toggle-text, .preset-chip, .music-tips p, .music-tips strong,
+    .now-playing-label, #nowPlayingStatus, #audioFileName, .divider-with-text span,
+    .fine-tune-details summary, .subtray-summary, .optional-label, .design-step > summary span,
+    .form-hint, .field-help, .editor-section-copy, .tray-caption, .tab-subtitle) {
+    font-size: 14px !important;
+    line-height: 1.45 !important;
+    letter-spacing: normal;
+  }
+  & :is(.studio-tab-content-container, .atelier-tray-body, .form-group, .subtray-body) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  & .studio-tab-content-container :is(label:not(.section-toggle-switch), .pack-info strong,
+    .account-summary-text strong, .import-body p, .builder-review p, .publish-intro p) {
+    font-size: 15px !important;
+    line-height: 1.45;
+  }
+  & :is(#tabDetails, #tabPublish) :is(input:not([type=checkbox],[type=range]), textarea, select) {
+    font: 400 16px/1.4 Studio, sans-serif !important;
+    letter-spacing: normal;
+    min-width: 0;
+    max-width: 100%;
+  }
+  & textarea { resize: vertical; }
+  & :is(.primary-gold-btn, .secondary-glass-btn, .builder-utility, .text-link-btn) {
+    letter-spacing: normal !important;
+    white-space: normal;
+    line-height: 1.35;
+    height: auto;
+    text-align: center;
+  }
+  & :is(.optional-label, .design-step > summary em, .quick-chips-label, .account-chevron) {
+    color: #625349;
+  }
+  & #invitationImport > summary { font-size: 15px; line-height: 1.4; }
+  & #invitationImport > summary span { font-size: 12px; padding-block: 5px; letter-spacing: .04em; }
+  & .import-body .import-consent { display: flex; align-items: flex-start; font-weight: 400; gap: 10px; }
+  & .import-body, & .import-body > * { min-width: 0; }
+  & p.analytics-choice { display: block; }
+  & #tabDetails .form-row:has(#inputQuoteAttribution) { grid-template-columns: 1fr; }
+  & #tabDetails .itinerary-editor-item {
+    background: #fffdf9;
+    border: 1px solid #decfbe;
+    padding: 12px;
+    border-radius: 12px;
+  }
+  & .itinerary-editor-label, & .quick-chips-label {
+    font: 600 15px/1.4 Studio, sans-serif;
+    color: #39242b;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+  & .remove-itinerary-btn {
+    font: 600 14px/1.4 Studio, sans-serif;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    color: #84263b;
+    opacity: 1;
+  }
+  & .itinerary-editor-item textarea { width: 100%; field-sizing: content; min-height: 5.8em; }
+  & #tabDoors .door-options-grid {
+    & .door-option-card { flex-basis: 132px; width: 132px !important; }
+    & .door-info { min-height: 44px !important; }
+    & .door-title {
+      font: 600 14px/1.35 Studio, sans-serif !important;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+  }
+  & #tabMusic {
+    & .music-controls-row { flex-wrap: wrap; }
+    & .volume-slider-group { flex: 1 1 124px; min-width: 0; }
+    & .volume-slider { min-width: 0; width: 100%; }
+    & #nowPlayingTitle, & #audioFileName { white-space: normal; overflow-wrap: anywhere; }
+  }
+  & #tabPublish :is(summary, .field-help, .checkout-agreement-note, .payment-region-status,
+    .checkout-payment-methods span, .checkout-trust-row, .publish-legal-links,
+    .validity-option small, .validity-note, .slug-status, .field-error, .publish-addons-note,
+    .checkout-privacy-choice, .coupon-status, .publish-guidance, .terms-review-button,
+    #publishDomainSuffix, #suggestSlugBtn, #checkoutValiditySummary, #extensionPriceLabel) {
+    font-size: 14px !important;
+    line-height: 1.5;
+    letter-spacing: normal;
+  }
+  & #tabPublish :is(.checkout-payment-methods, .checkout-trust-row) { flex-wrap: wrap; }
+  & #tabPublish .checkout-agreement-note a { color: var(--wine); }
+  & #checkoutDockPeriod, & #checkoutTermsNote { font-size: 13px; line-height: 1.4; }
+  & #checkoutActions > div { flex-shrink: 1; }
+  & #publishCheckoutBtn { min-width: 50%; }
+  & #builderActions button { min-width: 0; text-wrap: balance; }
+  @container (max-width: 410px) {
+    & #tabDetails .personalise-option > summary { flex-wrap: wrap; gap: 4px 8px; }
+    & #tabDetails .personalise-option > summary span { max-width: 100%; white-space: normal; }
+    & #tabMusic .volume-slider-group { flex-basis: 100%; }
+    & .studio-tab-content-container :is(.preset-packs-grid, .form-row.itinerary-editor-row) { grid-template-columns: minmax(0,1fr); }
+    & #builderActions button { padding-inline: 6px !important; font-size: 14px !important; }
+    & #checkoutActions { gap: 6px; padding-inline: 10px; }
+  }
+}
+
+/* Keep publishing terms readable in the existing dark modal. */
+#welcomeTermsModal {
+  & :is(.terms-checklist p, #welcomeTermsSummary, .terms-consent) {
+    color: #e5e2dc;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  & :is(.terms-checklist > div > span, .terms-kicker, .terms-policy-links, .terms-support-link,
+    #closeTermsBtn, #acceptWelcomeTermsBtn) {
+    font-size: 14px;
+    line-height: 1.45;
+    letter-spacing: normal;
+    white-space: normal;
+  }
+  & .terms-policy-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 16px; }
+  & .terms-policy-links span { display: none; }
+  & .terms-policy-links a { white-space: nowrap; }
+}
+#tutorialModal :is(.tutorial-kicker,.tutorial-modal-hint) { font-size: 14px; line-height: 1.5; }

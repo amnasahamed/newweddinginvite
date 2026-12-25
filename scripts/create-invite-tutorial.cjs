@@ -34,9 +34,9 @@ const scenes = [
   },
   {
     title: 'Optional · Personalise the wording',
-    subtitle: 'Customise blessings, event schedule, WhatsApp RSVP and button labels.',
+    subtitle: 'Customise greetings, event schedule, WhatsApp RSVP and button labels.',
     action: `
-      const target=document.getElementById('inputBismillah') || document.getElementById('itineraryEditorList');
+      const target=document.getElementById('inputOpeningLine') || document.getElementById('itineraryEditorList');
       const scroller=document.querySelector('.studio-tab-content-container');
       if(scroller&&target) scroller.scrollTop=Math.max(0,target.closest('.editor-section')?.offsetTop || target.offsetTop-120);
     `

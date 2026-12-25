@@ -3,20 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>InviteStory Admin — sales, customers, partners & content</title>
+  <title>Vowvel Admin — sales, customers, partners & content</title>
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Cormorant+Garamond:wght@500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/console.css">
+  <link rel="stylesheet" href="/paper-atelier.css">
 </head>
 <body>
   <div class="wrap">
     <header class="topbar">
-      <a class="brand" href="/admin" aria-label="InviteStory Admin home">
+      <a class="brand" href="/admin" aria-label="Vowvel Admin home">
         <span class="brand-mark" aria-hidden="true">✦</span>
-        <span class="brand-text">InviteStory<small>Business admin</small></span>
+        <span class="brand-text">Vowvel<small>Business admin</small></span>
       </a>
       <nav class="tabs hidden" id="adminTabs" aria-label="Admin sections">
         <button class="active" data-tab="overview" type="button">Overview</button>
@@ -39,7 +40,7 @@
     <div class="card login-card" id="loginView">
       <span class="brand-mark" aria-hidden="true">✦</span>
       <h2>Admin sign in</h2>
-      <p id="loginHelp">Sign in with Google, or request a one-time code by email.</p>
+      <p id="loginHelp">Use your authorized email to sign in.</p>
       <div class="google-group hidden" id="adminGoogleGroup" data-google-signin-group>
         <div class="google-slot" id="adminGoogleBtn"></div>
         <p class="login-divider"><span>or email me a code</span></p>
@@ -97,7 +98,7 @@
                   <button type="button" data-metric="sales">Orders</button>
                 </div>
               </div>
-              <div class="chart-legend"><span><i style="background:#c9ccd3"></i>Below average</span><span><i style="background:var(--green)"></i>Above average</span><span id="chartPeak"></span></div>
+              <div class="chart-legend"><span><i style="background:#ccc"></i>Below average</span><span><i style="background:var(--ink)"></i>Above average</span><span id="chartPeak"></span></div>
               <div class="chart-wrap" id="overviewChart"><div class="chart-empty">Loading…</div></div>
               <div class="chart-axis" id="overviewChartAxis"></div>
             </div>
@@ -338,7 +339,7 @@
           <summary><div><h3 class="card-title" id="adLinksTitle">Ad links</h3><p class="hint" id="adSelectionCount">0 designs selected</p></div></summary>
           <p class="hint" style="margin-bottom:12px">Copy one design’s link from its card for a single-design ad. For a montage, tick “Include in montage link” on up to 20 visible designs. Existing customer drafts keep their own design.</p>
           <div class="fields">
-            <div><label for="adLinkTradition">Demo wording</label><select id="adLinkTradition"><option value="">Default · Modern</option><option value="hindu">Hindu</option><option value="nikah">Nikah</option><option value="christian">Christian</option><option value="modern">Modern</option></select></div>
+            <div><label for="adLinkTradition">Demo wording</label><select id="adLinkTradition"><option value="">Default · Modern</option><option value="classic">Classic</option><option value="formal">Formal</option><option value="modern">Modern</option></select></div>
             <div><label for="adLinkCampaign">Campaign name · optional</label><input id="adLinkCampaign" maxlength="100" placeholder="e.g. september_doors"></div>
           </div>
           <label for="montageAdLink">Selected designs’ ad link</label>
@@ -458,9 +459,9 @@
           <div><label for="adminBride">Second name</label><input id="adminBride" type="text" maxlength="60"></div>
           <div class="wide"><label for="adminTagline">Invitation message</label><textarea id="adminTagline" maxlength="240"></textarea></div>
           <div><label for="adminConnector">Name connector</label><input id="adminConnector" type="text" maxlength="8"></div>
-          <div><label for="adminOccasion">Occasion</label><select id="adminOccasion"><option value="wedding">Wedding</option><option value="nikah">Nikah</option><option value="walima">Walima</option><option value="engagement">Engagement</option><option value="reception">Reception</option><option value="other">Other</option></select></div>
+          <div><label for="adminOccasion">Occasion</label><select id="adminOccasion"><option value="wedding">Wedding</option><option value="engagement">Engagement</option><option value="reception">Reception</option><option value="other">Other</option></select></div>
           <div><label for="adminOccasionLabel">Custom occasion name</label><input id="adminOccasionLabel" type="text" maxlength="40"></div>
-          <div><label for="adminInvocation">Header invocation</label><input id="adminInvocation" type="text" maxlength="120"></div>
+          <div><label for="adminInvocation">Opening greeting</label><input id="adminInvocation" type="text" maxlength="120"></div>
           <div class="wide"><label for="adminGreeting">Greeting subtitle</label><input id="adminGreeting" type="text" maxlength="120"></div>
         </div></div>
         <div class="editor-section"><strong>Event details</strong><div class="settings-fields">
@@ -497,7 +498,7 @@
         <div class="detail-actions"><button class="btn-primary" type="submit" id="previewInvitationBtn">Preview changes</button></div>
         <p class="message" id="invitationEditorMessage" role="status"></p>
       </form>
-      <div class="drawer-section" style="border-color:#efc9c9">
+      <div class="drawer-section" style="border-color:#ddd">
         <h4 style="color:var(--red)">Danger zone</h4>
         <p class="hint" style="margin-bottom:12px">Permanently deletes the invitation and its custom media. This cannot be undone.</p>
         <button class="btn-danger" type="button" id="deleteInvitationBtn">Permanently delete invitation</button>

@@ -81,13 +81,13 @@ test('existing INR and USD purchases retain payment details and deadlines when c
     ['USD', 900, 810, 90, 81]
   ]) {
     const f = fixture();
-    f.env.INVITATION_PRICE_PAISE = '99900';
+    f.env.INVITATION_PRICE_PAISE = '199900';
     f.sql.prepare(`UPDATE invitations SET currency = ?, original_amount_paise = ?, amount_paise = ?,
       discount_paise = ?, commission_paise = ?, coupon_code = 'OLD10', razorpay_order_id = 'old-order'
       WHERE slug = 'our-wedding'`).run(currency, originalAmount, amount, discount, commission);
     const before = f.sql.prepare('SELECT * FROM invitations').get();
     const settings = await (await f.request(`/api/settings?region=${currency === 'USD' ? 'international' : 'india'}`)).json();
-    assert.equal(settings.amountPaise, currency === 'USD' ? 1400 : 99900);
+    assert.equal(settings.amountPaise, currency === 'USD' ? 1900 : 199900);
     const response = await f.request('/api/invitations/our-wedding', f.correction());
     assert.equal(response.status, 200, await response.text());
     const after = f.sql.prepare('SELECT * FROM invitations').get();
@@ -183,7 +183,7 @@ test('a pending INR checkout keeps its old price and receipt after the price inc
   assert.equal(response.status, 200, await response.text());
   await Promise.all(f.pending);
   assert.equal(receipt.to, 'owner@example.com');
-  assert.match(receipt.text, /Thank you for choosing InviteStory/);
+  assert.match(receipt.text, /Thank you for choosing Vowvel/);
   assert.match(receipt.text, /https:\/\/new-wedding.invitestory.in/);
   assert.match(receipt.html, /COPY &amp; SHARE/);
   assert.match(receipt.html, />https:\/\/new-wedding.invitestory.in<\/a>/);
@@ -225,7 +225,7 @@ test('permanent influencer coupon can be reused and server calculates discount a
     }
     const drafts = f.sql.prepare('SELECT coupon_code, original_amount_paise, amount_paise, discount_paise, commission_paise FROM drafts WHERE coupon_code = ? ORDER BY slug').all('CREATOR10');
     assert.equal(drafts.length, 2);
-    assert.deepEqual({ ...drafts[0] }, { coupon_code: 'CREATOR10', original_amount_paise: 99900, amount_paise: 89910, discount_paise: 9990, commission_paise: 8991 });
+    assert.deepEqual({ ...drafts[0] }, { coupon_code: 'CREATOR10', original_amount_paise: 199900, amount_paise: 179910, discount_paise: 19990, commission_paise: 17991 });
     assert.deepEqual({ ...drafts[1] }, { ...drafts[0] });
   } finally { globalThis.fetch = originalFetch; }
 });
@@ -258,7 +258,7 @@ test('admin can bulk-create promotion coupons and a successful-use limit stops l
 test('admin deletes unused coupons and safely archives coupons with sales', async () => {
   const f = fixture();
   f.sql.prepare(`INSERT INTO influencer_coupons (code, influencer_name, influencer_email, discount_bps, commission_bps, coupon_type)
-    VALUES ('UNUSED10', 'InviteStory promotion', '', 1000, 0, 'promotion'), ('USED10', 'InviteStory promotion', '', 1000, 0, 'promotion')`).run();
+    VALUES ('UNUSED10', 'Vowvel promotion', '', 1000, 0, 'promotion'), ('USED10', 'Vowvel promotion', '', 1000, 0, 'promotion')`).run();
   f.sql.prepare(`INSERT INTO invitations (slug,email,config_json,payment_id,published_at,edit_until,hosted_until,coupon_code)
     VALUES (?,?,?,?,?,?,?,?)`).run('used-sale', 'buyer@example.com', '{}', 'pay-used', f.now, f.now + 100, f.now + 1000, 'USED10');
 
@@ -328,7 +328,7 @@ test('99 percent coupons work for individual, bulk and edited coupons; invalid d
   }
   const quote = await (await f.request('/api/coupons/SAVE99')).json();
   assert.equal(quote.discountPercent, 99);
-  assert.equal(quote.amountPaise, 999);
+  assert.equal(quote.amountPaise, 1999);
 });
 
 test('admin verification binds OTP to entered email, rejects wrong codes and prevents reuse', async () => {
@@ -371,7 +371,7 @@ test('existing purchased invitations keep their data and serve the canonical Stu
   const response = await worker.fetch(new Request('https://our-wedding.invitestory.in/'), f.env, {});
   assert.equal(response.status, 200);
   const html = await response.text();
-  assert.match(html, /href="https:\/\/diy\.invitestory\.in\/"[^>]+class="attribution-link"/);
+  assert.match(html, /href="https:\/\/diy\.invitestory\.in\/\?utm_source=guest_footer&amp;ref=our-wedding"[^>]+class="attribution-link"/);
   assert.match(html, /__INVITESTORY_INVITATION__/);
   assert.deepEqual(f.sql.prepare('SELECT * FROM invitations WHERE slug = ?').get('our-wedding'), before);
 });
@@ -401,7 +401,7 @@ test('server prices the six-month extension in both currencies, retains coupon b
     return new Response(JSON.stringify({ id: `order-extension-${++number}` }), { headers: { 'content-type': 'application/json' } });
   };
   try {
-    for (const [region, currency, base, extra] of [['india','INR',99900,49900],['international','USD',1400,499]]) {
+    for (const [region, currency, base, extra] of [['india','INR',199900,49900],['international','USD',1900,499]]) {
       for (const months of [6,12]) {
         const slug = `extension-${region}-${months}`;
         const body = { region, slug, email: 'owner@example.com', validityMonths: months, amount: 1, extensionAmount: 1, currency: 'FAKE', couponCode: 'SAVE10', termsAccepted: true, termsVersion: '2026-10-04', publicLinkAcknowledged: true, config: { couple: { groom: 'A', bride: 'B' }, media: {} } };
@@ -432,7 +432,7 @@ test('server prices the six-month extension in both currencies, retains coupon b
     assert.match(partnerMails[0].subject, /^New sale with SAVE10/);
     assert.match(receipts[1].text, /12 months of unlimited editing and guaranteed hosting/);
     assert.match(receipts[3].text, /12 months/);
-    assert.match(receipts[3].text, /17\.59/);
+    assert.match(receipts[3].text, /22\.09/);
     const count = sentOrders.length;
     for (const validityMonths of [0, 7, 24, '12']) {
       const response = await f.request('/api/orders', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ validityMonths }) });

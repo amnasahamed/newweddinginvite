@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>InviteStory Partner manager — partners, payouts & disputes</title>
+  <title>Vowvel Partner manager — partners, payouts & disputes</title>
   <meta name="robots" content="noindex, nofollow">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/console.css">
+  <link rel="stylesheet" href="/paper-atelier.css">
   <style>
     .viewer-badge { max-width: 220px; overflow: hidden; text-overflow: ellipsis; font-size: .72rem; font-weight: 700; padding: 6px 12px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); color: var(--ink-2); white-space: nowrap; }
     .summary-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
@@ -20,15 +21,15 @@
     .bubble { max-width: 88%; padding: 11px 14px; border-radius: 14px; font-size: .84rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
     .bubble small { display: block; margin-bottom: 4px; color: var(--muted); font-size: .68rem; font-weight: 700; letter-spacing: .02em; white-space: normal; }
     .bubble.partner { background: var(--surface); border: 1px solid var(--line); justify-self: start; border-bottom-left-radius: 4px; }
-    .bubble.manager { background: var(--dark); color: #f2f3f5; justify-self: end; border-bottom-right-radius: 4px; }
-    .bubble.manager small { color: #a9adb6; }
-    .resolution-box { background: #effaf1; border: 1px solid #cdeed3; border-radius: 12px; padding: 12px 14px; font-size: .82rem; line-height: 1.5; margin-bottom: 12px; }
+    .bubble.manager { background: var(--dark); color: #f7f7f7; justify-self: end; border-bottom-right-radius: 4px; }
+    .bubble.manager small { color: #ccc; }
+    .resolution-box { background: #f7f7f7; border: 1px solid #ddd; border-radius: 12px; padding: 12px 14px; font-size: .82rem; line-height: 1.5; margin-bottom: 12px; }
     .resolution-box.rejected { background: var(--surface); border-color: var(--line); }
     .reply-form { display: grid; gap: 10px; }
     .reply-form textarea { min-height: 96px; }
     .reply-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; }
     .period-table td, .period-table th { white-space: nowrap; }
-    .notice { border-radius: 12px; padding: 10px 12px; font-size: .8rem; line-height: 1.5; background: #fff7e6; border: 1px solid #f3dfb2; color: #6b4e12; }
+    .notice { border-radius: 12px; padding: 10px 12px; font-size: .8rem; line-height: 1.5; background: #f7f7f7; border: 1px solid #ddd; color: #111; }
     .notice.info { background: var(--surface); border-color: var(--line); color: var(--ink-2); }
     .ref-tag { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .74rem; font-weight: 700; letter-spacing: .04em; color: var(--ink-2); }
     @media (max-width: 900px) { .summary-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -38,9 +39,9 @@
 <body>
   <div class="wrap">
     <header class="topbar">
-      <a class="brand" href="/manager" aria-label="InviteStory partner manager home">
+      <a class="brand" href="/manager" aria-label="Vowvel partner manager home">
         <span class="brand-mark" aria-hidden="true">✦</span>
-        <span class="brand-text">InviteStory<small>Partner manager</small></span>
+        <span class="brand-text">Vowvel<small>Partner manager</small></span>
       </a>
       <nav class="tabs hidden" id="managerTabs" aria-label="Manager sections">
         <button class="active" data-tab="overview" type="button">Overview</button>
@@ -60,7 +61,7 @@
     <div class="card login-card" id="loginView">
       <span class="brand-mark" aria-hidden="true">✦</span>
       <h2>Partner manager sign in</h2>
-      <p id="loginHelp">Sign in with Google, or request a one-time code by email.</p>
+      <p id="loginHelp">Use your authorized email to sign in.</p>
       <div class="google-group hidden" data-google-signin-group>
         <div class="google-slot" id="managerGoogleBtn"></div>
         <p class="login-divider"><span>or email me a code</span></p>

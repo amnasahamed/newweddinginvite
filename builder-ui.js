@@ -1,3 +1,5 @@
+import { setupScrollHint } from './studio-tools.js';
+import { moveTabIndicator, revealSelection, setupWritingHints } from './interaction-feedback.js';
 import { validEventDate } from './invitation-import.js';
 
 export const essentialRules = [
@@ -53,6 +55,18 @@ export function setupBuilderUI({ activateEditor, getMusicLabel, onViewChange = (
   const root = document.getElementById('studioDashboard');
   const scroller = root.querySelector('.studio-tab-content-container');
   const status = document.getElementById('essentialsStatus');
+  setupWritingHints(root);
+  setupScrollHint(scroller);
+  const jump = document.getElementById('nextMissing');
+  function focusDetail(id) {
+    const field = document.getElementById(id);
+    for (let parent = field.parentElement; parent; parent = parent.parentElement) {
+      if (parent.tagName === 'DETAILS') parent.open = true;
+    }
+    field.scrollIntoView({ block: 'center' });
+    field.focus({ preventScroll: true });
+  }
+  jump.addEventListener('click', () => focusDetail(jump.dataset.field));
   const scrollPositions = new Map();
   let currentView = 'details';
   let validationStarted = false;
@@ -93,6 +107,21 @@ export function setupBuilderUI({ activateEditor, getMusicLabel, onViewChange = (
   }
 
   function refresh() {
+    const current = values();
+    const required = getPublishErrors(current)[0];
+    const next = required || getEssentialErrors(current)[0];
+    jump.hidden = !next;
+    if (next) {
+      const [id, key] = next;
+      const tray = document.querySelector('#trayVenue .atelier-tray-body');
+      const inVenue = !required && ['inputVenue', 'inputLocation'].includes(id);
+      const anchor = inVenue ? tray : document.querySelector('#sectionCoreDetails legend');
+      if (inVenue && jump.parentElement !== tray) tray.prepend(jump);
+      if (!inVenue && anchor.nextElementSibling !== jump) anchor.after(jump);
+      const label = id === 'inputBride' ? 'partner’s name' : id === 'inputGroom' ? 'your name' : ESSENTIAL_LABELS[key];
+      jump.dataset.field = id;
+      jump.textContent = (required ? 'Next' : 'Optional') + ' · ' + label + ' →';
+    }
     dateWarning.hidden = !isPastEventDate(dateField.value);
     document.getElementById('venueSummary').textContent = document.getElementById('inputVenue').value.trim() || 'Add your venue';
     root.querySelectorAll('.theme-swatch-btn').forEach(button => {
@@ -103,27 +132,45 @@ export function setupBuilderUI({ activateEditor, getMusicLabel, onViewChange = (
     document.querySelector('#tabMusic > summary span').textContent = getMusicLabel();
     if (validationStarted) renderErrors();
     else {
-      status.textContent = essentialsProgressText(getEssentialErrors(values()));
+      const missing = getEssentialErrors(values());
+      status.textContent = essentialsProgressText(missing);
+      status.style.setProperty('--completion', (essentialRules.length - missing.length) / essentialRules.length);
+      status.style.setProperty('--steps', essentialRules.length);
       status.dataset.state = 'progress';
     }
   }
 
-  function select(view, { focus = false, reset = false } = {}) {
-    if (!['details', 'design', 'extras', 'support'].includes(view)) return;
+  function select(rawView, { focus = false, reset = false } = {}) {
+    const aliases = { design: 'look', extras: 'story' };
+    const view = aliases[rawView] || rawView;
+    if (!['start', 'details', 'look', 'story', 'support'].includes(view)) return;
+    const previous = root.querySelector('[data-builder-view][aria-current]');
     scrollPositions.set(currentView, scroller.scrollTop);
     currentView = view;
-    root.querySelectorAll('[data-builder-panel]').forEach(panel => { panel.hidden = panel.dataset.builderPanel !== view; });
+    root.querySelectorAll('[data-builder-panel]').forEach(panel => {
+      const panelView = aliases[panel.dataset.builderPanel] || panel.dataset.builderPanel;
+      panel.hidden = panelView !== view;
+    });
     root.querySelectorAll('[data-builder-view]').forEach(button => {
-      if (button.dataset.builderView === view) button.setAttribute('aria-current', 'page');
+      const buttonView = aliases[button.dataset.builderView] || button.dataset.builderView;
+      if (buttonView === view) button.setAttribute('aria-current', 'page');
       else button.removeAttribute('aria-current');
     });
     const heading = document.getElementById('editorViewHeading');
-    heading.textContent = { details: '', design: 'Make it yours', extras: 'Extras', support: 'Save & help' }[view];
+    heading.textContent = {
+      start: 'Start fast',
+      details: 'Event details',
+      look: 'Look & music',
+      story: 'Tell your story',
+      support: 'Save & help'
+    }[view];
     heading.hidden = view === 'details';
     document.getElementById('builderHelpBtn').setAttribute('aria-expanded', String(view === 'support'));
     scroller.scrollTop = reset ? 0 : scrollPositions.get(view) || 0;
     refresh();
     if (focus && !heading.hidden) heading.focus({ preventScroll: true });
+    moveTabIndicator(previous, root.querySelector('[data-builder-view][aria-current]'));
+    if (view === 'look') revealSelection(document.getElementById('doorOptionsGrid'));
     onViewChange();
   }
 
@@ -145,6 +192,13 @@ export function setupBuilderUI({ activateEditor, getMusicLabel, onViewChange = (
     const viewport = window.visualViewport;
     // Keyboard resizing should not interfere with pinch zoom.
     if (!viewport || viewport.scale !== 1) return;
+    card.classList.toggle('compact-viewport', viewport.height < 520);
+    if (viewport.height < 520 && scroller.contains(document.activeElement)) {
+      const active = document.activeElement;
+      requestAnimationFrame(() => {
+        if (active === document.activeElement) active.scrollIntoView({ block: 'nearest' });
+      });
+    }
     card.style.setProperty('--builder-viewport-height', `${viewport.height}px`);
     card.style.setProperty('--builder-viewport-top', `${viewport.offsetTop}px`);
   }
@@ -162,12 +216,7 @@ export function setupBuilderUI({ activateEditor, getMusicLabel, onViewChange = (
       if (errors.length) {
         activateEditor();
         select('details');
-        const field = document.getElementById(errors[0][0]);
-        for (let parent = field.parentElement; parent; parent = parent.parentElement) {
-          if (parent.tagName === 'DETAILS') parent.open = true;
-        }
-        field.scrollIntoView({ block: 'center' });
-        field.focus({ preventScroll: true });
+        focusDetail(errors[0][0]);
       }
       return errors;
     }

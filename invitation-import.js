@@ -23,7 +23,7 @@ export function cleanImportResult(value) {
     if (!text) continue;
     if (key === 'eventDate' && !validEventDate(text)) continue;
     if (key === 'eventTime' && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(text)) continue;
-    if (key === 'occasionType' && !['wedding', 'engagement', 'nikah', 'walima', 'reception', 'anniversary', 'other'].includes(text)) continue;
+    if (key === 'occasionType' && !['wedding', 'engagement', 'reception', 'anniversary', 'other'].includes(text)) continue;
     if (key === 'rsvpPhone' && !/^\+?[\d ()-]{7,20}$/.test(text)) continue;
     if (key === 'mapUrl') {
       try {

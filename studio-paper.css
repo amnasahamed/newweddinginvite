@@ -1,0 +1,368 @@
+/* Match the collection's type, hand-drawn foliage and paper stock.
+   Scope rules to controls so that guest templates and previews keep their themes. */
+@layer proof {
+  /* Only the Preview action in the editor and checkout shows this return button. */
+  body.builder-landing.client-mode:not(.deliverable-mode):has(#exitClientModeBtn:not(.hidden)) {
+    & .invitation-wrapper {
+      padding: max(64px, env(safe-area-inset-top) + 52px) 0 max(16px, env(safe-area-inset-bottom)) !important;
+      container-type:size;
+    }
+    & #invitationContainer {
+      width:min(100cqw, 56.25cqh, 440px) !important;
+      height:auto !important;
+      max-height:none !important;
+      aspect-ratio:9 / 16 !important;
+      zoom:1 !important;
+    }
+  }
+
+  :root {
+    --studio-olive: url('/paper/olive.webp') center / contain no-repeat;
+    --studio-hairline: 1px solid #271c1738;
+    --studio-relief: 0 8px 18px -10px #30190838, 0 1px 3px #291f1a0d;
+    --studio-field: inset 0 1px 2px #34221a09, 0 1px 0 #fffc;
+  }
+
+  body.builder-landing #studioDashboard {
+    & .studio-tab-content-container {
+      scrollbar-color:#48382b57 transparent !important;
+      scrollbar-width:thin;
+      scroll-padding-block:16px;
+    }
+    & :is(#studioHeading,#builderReviewTitle) {
+      position:relative;
+      letter-spacing:-.045em !important;
+    }
+    & :is(#studioHeading,#builderReviewTitle)::after {
+      content:"";position:absolute;right:var(--studio-padding);top:54%;
+      transform:translateY(-50%);pointer-events:none;
+      width:18%;height:68%;background:var(--studio-olive);
+    }
+    & #tabPublish .builder-review > div:first-child {position:relative;width:100% !important}
+    & #tabPublish #builderReviewTitle {display:block !important;width:100% !important;max-width:none !important}
+    & #builderReviewTitle::after {right:0;top:50%;width:24%;height:94%}
+    & .builder-nav button {border-bottom-width:2px !important;min-height:44px;color:#463d38 !important}
+    & .builder-nav button[aria-current] {color:#100f0e !important;border-bottom-width:3px !important}
+    & .builder-nav button:not([aria-current]):hover {background:none !important;border-bottom-color:#908780 !important}
+    & #tabDetails :is(#editorViewHeading,.atelier-legend) {
+      font:italic 400 clamp(32px,3.35vw,46px)/1.1 var(--press) !important;
+      letter-spacing:-.04em !important;
+    }
+    & #tabDetails #editorViewHeading {margin:0 0 16px !important}
+    & #tabDetails :is(.atelier-tray,#accountAccordion,#invitationImport,.preset-pack-btn),
+    & #tabPublish :is(.validity-option,.coupon-field[open]) {
+      border-radius:12px !important;background:#ffffff45 !important;
+      border:1px solid #45382f70 !important;box-shadow:var(--studio-field) !important;
+    }
+    & #tabDetails :is(.atelier-tray,#accountAccordion,#invitationImport)[open],
+    & #tabPublish :is(.validity-option:has(:checked),.coupon-field[open]) {
+      background:#ffffff69 !important;box-shadow:var(--studio-relief) !important;
+      border-color:#4b413c99 !important;
+    }
+    & #tabDetails :is(.atelier-subcard,.account-card,.atelier-cloud-tray .account-accordion-body,.itinerary-editor-item,.import-body) {
+      background:transparent !important;box-shadow:none !important;border:none !important;
+      border-radius:0 !important;padding-inline:0 !important;
+    }
+    & #tabDetails :is(.atelier-subcard,.itinerary-editor-item,.import-body) {
+      border-top:var(--studio-hairline) !important;padding-top:14px !important;
+    }
+    & #tabDetails .itinerary-editor-heading {margin-bottom:12px}
+    & #tabDetails .itinerary-editor-label {font:italic 400 24px/1.1 var(--press) !important;letter-spacing:-.03em !important}
+    & #tabDetails :is(.tray-caption,.preset-packs-subtitle,.import-body p,.form-hint,.pack-info small,#draftSaveHint,.account-summary-text span) {
+      color:#493e38 !important;font:400 16px/1.4 var(--press) !important;letter-spacing:0 !important;text-transform:none !important;
+    }
+    & #tabDetails .tray-summary-text strong {letter-spacing:.125em !important;line-height:1.4 !important}
+    & #tabDetails :is(.atelier-tray-summary,.personalise-option>summary,.builder-help>summary,#accountAccordion>summary) {min-height:46px !important}
+    & #tabDetails .atelier-gold-badge {display:none !important}
+    & #tabDetails #invitationImport summary span {
+      font:600 11px/1.4 var(--press) !important;letter-spacing:.1em !important;
+      color:#39332e !important;border:var(--studio-hairline);border-radius:20px;background:none !important;
+    }
+    @media(max-width:600px) {& #tabDetails #invitationImport summary span {display:none !important}}
+    & #invitationImport {padding:0 18px !important;scroll-margin-top:94px}
+    & #invitationImport summary {min-height:60px;gap:12px;padding:12px 0 !important}
+    & #invitationImport summary::before {
+      content:"";display:block;background:url('/paper/letter.webp') center/contain no-repeat;
+      width:76px;height:38px;flex:none;mix-blend-mode:darken;
+    }
+    & #invitationImport summary::after {content:"+";font:400 24px/1 var(--press);margin-left:auto}
+    & #invitationImport[open] summary::after {content:"−"}
+    & #invitationImport summary strong {font:400 19px/1.18 var(--press) !important;letter-spacing:-.02em !important}
+    & #importImage {font:400 16px/1.4 var(--press) !important;max-width:100%;padding:4px 0 !important}
+    & #importImage::file-selector-button {
+      background:none;border:1px solid #171513;color:#171513;border-radius:24px;
+      font:600 15px/1.2 var(--press);padding:11px 16px;cursor:pointer;margin-right:10px;
+    }
+    & #tabDetails .preset-packs-title {font:italic 400 28px/1.12 var(--press) !important;letter-spacing:-.03em !important}
+    & #tabDetails #culturalPresetGrid .preset-pack-btn {padding:13px !important;gap:12px !important}
+    & #tabDetails #culturalPresetGrid .preset-pack-btn.active {background:#191714 !important;border-color:#191714 !important;box-shadow:var(--studio-relief) !important}
+    & #tabDetails #culturalPresetGrid .preset-pack-btn.active :is(.pack-icon,.pack-info,strong,small,svg) {color:white !important}
+    & #tabDetails .pack-info strong {font:400 20px/1.18 var(--press) !important;letter-spacing:-.02em !important}
+    & #tabDetails .pack-icon {background:none !important}
+    & #tabDetails .pack-icon svg {width:20px;height:20px}
+    & #tabDetails :is(.design-step,.builder-help)>summary {font:400 20px/1.23 var(--press) !important;letter-spacing:-.02em !important}
+    & #tabDetails .design-step>summary span {font:italic 400 17px/1.2 var(--press) !important}
+    & #tabDetails .design-step {background:none !important;border-color:#271c1738 !important}
+    & #tabDetails #doorOptionsGrid {padding:8px 6px 14px !important;gap:16px !important;scrollbar-color:#51453b55 transparent}
+    & #doorOptionsGrid .door-option-card {
+      background:none !important;box-shadow:none !important;border:none !important;
+      padding:0 !important;overflow:visible !important;align-self:start;
+    }
+    & #doorOptionsGrid .door-thumb {
+      height:auto !important;aspect-ratio:9 / 16 !important;
+      background:white !important;box-shadow:0 0 0 3px white,var(--studio-relief) !important;
+      border:0 !important;border-radius:10px !important;overflow:hidden;
+    }
+    & #doorOptionsGrid .active .door-thumb {outline:1px solid black;outline-offset:5px}
+    & #doorOptionsGrid .door-info {padding:12px 0 0 !important;background:none !important}
+    & #doorOptionsGrid .door-title {font:italic 400 18px/1.12 var(--press) !important;letter-spacing:-.025em !important;text-align:center;text-wrap:balance}
+    & #tabDetails .preset-chip {border-radius:22px !important;min-height:40px;padding-inline:14px !important}
+    & #saveProgressBtn {background:#151413 !important;color:#fff !important;border-radius:12px !important}
+    & #tabDetails .account-accordion-summary {background:none !important}
+    & #draftSaveHint {margin:10px 0 18px !important;text-wrap:balance}
+
+    /* Checkout keeps the fixed summary and the existing disclosure controls. */
+    & #tabPublish .builder-review {border-radius:0 !important;padding-bottom:22px !important;border-bottom:var(--studio-hairline) !important}
+    & #tabPublish #reviewNames {overflow-wrap:anywhere;text-wrap:balance}
+    & #tabPublish #reviewCover {border-radius:11px !important;box-shadow:0 0 0 3px white,var(--lift) !important}
+    & #tabPublish #publishForm {gap:18px !important}
+    & #tabPublish :is(.review-details,.publish-guidance,.checkout-privacy-choice) {
+      background:none !important;box-shadow:none !important;margin:0 !important;border:0 !important;
+      border-top:var(--studio-hairline) !important;border-radius:0 !important;padding:0 !important;
+    }
+    & #tabPublish :is(.review-details,.publish-guidance,.checkout-privacy-choice)>summary {
+      font:400 19px/1.3 var(--press) !important;color:#1a1613 !important;letter-spacing:-.015em !important;
+      display:flex !important;align-items:center;justify-content:space-between;
+      min-height:46px;padding:12px 0 4px !important;list-style:none;
+    }
+    & #tabPublish :is(.review-details,.publish-guidance,.checkout-privacy-choice)>summary::after {
+      content:"+" !important;background:none !important;display:inline-block !important;position:static !important;
+      font:400 24px/1 var(--press) !important;transform:none !important;
+    }
+    & #tabPublish :is(.review-details,.publish-guidance,.checkout-privacy-choice)[open]>summary::after {content:"−" !important}
+    & #tabPublish .publish-summary {gap:8px}
+    & #tabPublish #publishDomainSuffix {font-size:clamp(14px,4vw,17px) !important}
+    & #tabPublish .coupon-field[open] {padding:12px 16px 16px !important}
+    & #tabPublish .coupon-field>summary {justify-content:flex-start !important;gap:12px !important}
+    & #tabPublish .coupon-field[open]>summary {border-bottom:var(--studio-hairline) !important;padding-bottom:12px !important;margin-bottom:14px !important}
+    & #tabPublish .coupon-field[open]>summary::after {background:none !important;transform:none !important;display:block !important;content:"−" !important;margin-left:auto;font:400 24px/1 var(--press)}
+    & #tabPublish .validity-option {padding:18px !important}
+    & #tabPublish .validity-option strong {font:400 20px/1.25 var(--press) !important;letter-spacing:-.02em !important}
+    & #tabPublish .validity-option small {display:block;margin-top:5px;font:400 16px/1.4 var(--press) !important}
+    & #tabPublish .publish-summary {
+      background:transparent !important;color:#12110f !important;border-block:1px dashed #271c1780 !important;
+      box-shadow:none !important;border-radius:0 !important;padding:18px 0 !important;
+      & :is(span,small,strong,s) {color:inherit !important}
+      & > div:first-child > span {font:italic 400 23px/1.2 var(--press) !important}
+      & #publishPrice {font:400 27px/1.2 var(--press) !important}
+    }
+    & #tabPublish :is(#publishTermsNotice,#checkoutPaymentMethods span,.checkout-trust-row span) {background:none !important;box-shadow:none !important}
+    & #tabPublish #checkoutPaymentMethods span {border:none !important;padding:4px 8px !important;letter-spacing:.04em !important}
+    & #tabPublish :is(.field-help,.publish-legal-links,.checkout-agreement,.publish-guidance>span,#paymentRegionHelp) {
+      font:400 16px/1.5 var(--press) !important;color:#433c36 !important;
+    }
+    & :is(#builderActions,#checkoutActions) .primary-gold-btn {box-shadow:0 5px 10px #21150914 !important}
+
+    @media(min-width:960px) and (max-height:820px) {
+      & #studioHeading {padding-block:10px 4px !important}
+      & :is(#studioHeading,#builderReviewTitle) {font-size:56px !important}
+      & #sectionCoreDetails .atelier-legend {font-size:36px !important;padding-bottom:10px !important}
+      & .studio-tab-content-container {padding-top:14px !important}
+      & #builderActions {padding-block:18px !important}
+        & #tabPublish .publish-intro {margin:8px 0 12px !important}
+      & #tabPublish #publishForm {gap:14px !important}
+      & #tabPublish .builder-review {padding-bottom:10px !important;margin-bottom:12px !important}
+    }
+    @media(max-width:959px) {
+      & #studioHeading {font-size:clamp(34px,10vw,52px) !important}
+      & #studioHeading::after {width:19%}
+      & #tabDetails :is(#sectionCoreDetails,#trayVenue) input {height:44px !important;min-height:44px !important}
+      & #tabDetails #editorViewHeading {font-size:clamp(30px,8vw,38px) !important}
+      & #tabPublish .builder-review {margin-bottom:18px !important;padding-bottom:18px !important}
+      & #tabPublish .builder-review>div:first-child {margin-bottom:18px !important}
+      & #tabPublish #reviewNames {font-size:clamp(24px,7.7vw,36px) !important}
+      & #tabPublish .publish-intro {letter-spacing:.12em !important}
+      & #tabDetails #invitationImport {padding-inline:14px !important}
+      & #invitationImport summary::before {width:54px}
+      & #invitationImport summary strong {font-size:17px !important}
+      & #builderActions {gap:10px !important;padding-block:14px max(16px,env(safe-area-inset-bottom)) !important}
+      @media(min-height:761px) {
+        & #checkoutActions:not(.hidden) {gap:10px !important;padding-block:14px max(16px,env(safe-area-inset-bottom)) !important}
+      }
+      @media(max-height:575px) {
+        & #builderActions {padding-block:6px !important;gap:4px !important}
+      }
+    }
+  }
+
+  /* Keep the editor tools within thumb reach and leave room for the form. */
+  @media (max-width:959px) {
+    body.builder-landing.studio-open:not(.client-mode) #studioDashboard:not(:has(#tabPublish.active)) {
+      & #studioHeading {position:absolute;clip-path:inset(50%);width:1px;height:1px;padding:0 !important;overflow:hidden}
+      & #studioHeader {
+        min-height:54px !important;padding:4px 0 !important;gap:4px !important;
+        margin-inline:clamp(12px,4vw,24px) !important;
+      }
+      & #studioHeader .studio-title-group {display:flex !important;align-items:center;gap:6px !important}
+      & #studioHeader .editor-emblem {width:29px !important;height:28px !important;flex:none}
+      & #studioHeader .paper-brand {font-size:24px !important}
+      & #studioHeader .studio-title-group > div {display:block;min-width:0;margin-left:6px !important}
+      & #studioHeader #builderSaveStatus {
+        display:flex !important;align-items:center;font:400 14px/1.12 var(--press) !important;
+        color:#49433e !important;letter-spacing:0 !important;text-transform:none !important;
+      }
+      & #builderSaveStatus::before {flex:none;margin-right:5px !important;font-size:11px !important}
+      & .studio-header-actions {gap:0 !important}
+      & #studioHeader :is(#builderHelpBtn,#closeStudioBtn) {width:44px !important;height:44px !important;min-height:44px !important}
+      & .builder-nav button {min-height:44px !important;height:44px !important}
+      & .studio-tab-content-container {padding-top:14px !important}
+      & #builderActions:not(.hidden) {
+        display:grid !important;grid-template-columns:clamp(56px,16vw,90px) clamp(48px,14vw,85px) 1fr !important;
+        align-items:center;gap:clamp(5px,2vw,14px) !important;
+        padding:10px clamp(12px,4vw,28px) max(10px,env(safe-area-inset-bottom)) !important;
+        border-top:1px solid #17131042 !important;background:#fffdfb !important;
+        box-shadow:0 -6px 18px #24190c0d !important;
+        &::before,&::after {display:none !important}
+        & button {
+          display:flex !important;align-items:center;justify-content:center;grid-column:auto !important;
+          height:auto !important;min-height:48px !important;padding:4px !important;
+        }
+        & .secondary-glass-btn {
+          flex-direction:column !important;gap:3px !important;background:none !important;
+          border:0 !important;box-shadow:none !important;border-radius:8px !important;
+          font:600 14px/1.1 var(--press) !important;letter-spacing:0 !important;text-transform:none !important;
+        }
+        & .secondary-glass-btn::before {display:block !important;width:20px !important;height:20px !important}
+        & .secondary-glass-btn:active {background:#0001 !important}
+        & .primary-gold-btn {
+          border-radius:12px !important;font-size:clamp(12px,3.5vw,16px) !important;
+          letter-spacing:.075em !important;box-shadow:0 3px 7px #0002 !important;
+        }
+      }
+      @media (max-width:359px) {
+        & #studioHeader .paper-brand {font-size:21px !important}
+        & #studioHeader .editor-emblem {width:23px !important}
+        & #studioHeader #builderSaveStatus {font-size:13px !important}
+        & #builderActions:not(.hidden) .primary-gold-btn {letter-spacing:.035em !important}
+      }
+    }
+  }
+
+  /* Engraved headers, consistent paper edges and readable dialog content. */
+  body :is(dialog.quick-start-dialog,.welcome-terms-card,.modal-card,#essentialsSheet,#studioDashboard) {
+    & :is(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color]),textarea,select) {
+      background-color:#ffffff80 !important;border-color:#5a514bba !important;
+      box-shadow:var(--studio-field) !important;border-radius:9px !important;
+      &:focus {outline:2px solid #1a1715 !important;outline-offset:2px !important;background-color:white !important}
+      &[aria-invalid=true] {border-color:#111 !important;box-shadow:inset 0 0 0 1px #111 !important}
+    }
+    & :is(button,a,summary):focus-visible {outline:2px solid #211d19 !important;outline-offset:3px !important}
+    & :is(.primary-gold-btn,.essentials-next,#saveProgressBtn) {
+      font:600 clamp(13px,1.15vw,16px)/1.4 var(--press) !important;
+      letter-spacing:.115em !important;text-transform:uppercase !important;
+    }
+    & :is(.dialog-bar,.modal-header) {
+      padding-block:10px !important;margin-bottom:20px !important;
+      border-bottom:var(--studio-hairline) !important;
+    }
+    & .dialog-bar::before {background:var(--studio-olive) !important;flex:none;width:60px !important}
+    & .dialog-bar span {font:600 13px/1.4 var(--press) !important;letter-spacing:.15em !important;text-transform:uppercase}
+    & :is(.quick-close,.close-modal-btn,.essentials-close) {border-radius:50% !important;background:transparent !important;border:0 !important;box-shadow:none !important;color:black !important;font:400 29px/1 var(--press) !important}
+  }
+  body :is(#editingHelpDialog,#faqDialog,#designGallery,.welcome-terms-card,#tutorialCard,#mapModal .map-card) {
+    & :is(p,li) {font:400 clamp(16px,1.34vw,18px)/1.48 var(--press) !important;color:#413933 !important}
+    & :is(h2,#mapDialogTitle) {font:italic 400 clamp(34px,5vw,52px)/1.02 var(--press) !important;letter-spacing:-.04em !important}
+    & :is(.terms-checklist,.terms-checklist>div,.terms-consent,.editing-help-steps,.home-faq-list details,.location-details,.tutorial-modal-footer) {
+      background:transparent !important;box-shadow:none !important;border-radius:0 !important;
+    }
+    & :is(.terms-checklist>div,.home-faq-list details,.terms-consent) {border-block-start:var(--studio-hairline) !important;padding-block:14px !important}
+    & .terms-checklist>div>span {background:none !important;border:0 !important;font:italic 400 22px/1 var(--press) !important}
+    & #startPaidEditing {font-size:clamp(12px,3.3vw,14px) !important;letter-spacing:.075em !important}
+    & .terms-checklist p strong {font-size:18px !important}
+    & .home-faq-list summary {font:400 20px/1.25 var(--press) !important;letter-spacing:-.018em !important}
+    & .home-faq-list details {margin:0 !important;border-inline:none !important;padding:0 !important}
+    & .editing-help-steps {padding-block:8px !important}
+    & .editing-help-steps li {padding:10px 0;border-top:var(--studio-hairline)}
+    & .editing-help-steps li::marker {font:italic 20px var(--press)}
+    & .modal-header {padding-inline:18px !important}
+    & .tutorial-header-info .sparkle {font-size:0 !important;background:var(--studio-olive) !important;height:40px;width:70px;border-radius:0 !important}
+    & :is(#tutorialModalTitle,#mapDialogTitle) {text-transform:none !important;font-size:clamp(27px,7.4vw,38px) !important}
+    & .tutorial-modal-body {background:none !important}
+    & .tutorial-modal-footer {padding-bottom:20px !important}
+    & .tutorial-kicker {letter-spacing:.14em !important;font-size:12px !important}
+    & #mapVenueTitle {font:italic 400 28px/1.2 var(--press) !important;letter-spacing:-.025em !important}
+  }
+  body #designGallery {
+    width:min(1020px,100% - 24px) !important;max-width:none !important;
+    padding-inline:clamp(20px,4vw,52px) !important;
+    & #designGalleryTitle {font-size:clamp(35px,5vw,60px) !important}
+    & .design-category-header {border-top:var(--studio-hairline);padding-top:20px !important;margin:18px 0 12px !important}
+    & .design-category-header h3 {font:italic 400 clamp(26px,3vw,36px)/1.15 var(--press) !important;letter-spacing:-.035em !important}
+    & .design-category-count {background:none !important;font:600 12px/1.5 var(--press) !important;letter-spacing:.12em !important;padding:0 !important}
+    & .design-category-rail {
+      display:grid !important;grid-auto-flow:row !important;grid-template-columns:repeat(4,minmax(0,1fr)) !important;
+      gap:24px !important;padding:6px !important;margin:0 !important;overflow:visible !important;
+    }
+    & .design-gallery-card {
+      padding:0 !important;background:none !important;box-shadow:none !important;border:0 !important;
+      overflow:visible !important;align-self:start;min-width:0;
+      & > :is(img,.gallery-interior) {width:100% !important;aspect-ratio:9 / 16 !important;object-fit:cover;border:3px solid white;border-radius:12px !important;box-shadow:var(--lift) !important}
+      & .gallery-interior img {object-fit:cover}
+      &[aria-pressed=true] > :is(img,.gallery-interior) {outline:1px solid;outline-offset:3px}
+      & > span {font:italic 400 clamp(18px,2vw,24px)/1.14 var(--press) !important;letter-spacing:-.025em !important;margin-top:10px !important;text-wrap:balance}
+    }
+    @media(max-width:760px) {& .design-category-rail {grid-template-columns:repeat(3,minmax(0,1fr)) !important;gap:18px !important}}
+    @media(max-width:560px) {& .design-category-rail {grid-template-columns:repeat(2,minmax(0,1fr)) !important;gap:16px !important}}
+  }
+  body #quickStartDialog {
+    width:min(540px,100% - 24px) !important;
+    & .dialog-bar {margin:0 !important;border:0 !important}
+    & .dialog-bar::before {background:var(--ring-mark) !important;width:36px !important}
+    & #quickStartTitle {font-size:clamp(42px,10vw,62px) !important;letter-spacing:-.05em !important;text-align:center;margin-bottom:6px !important}
+    & #quickStartTitle::before {content:"";display:block;background:url('/paper/letter.webp') center/contain no-repeat;width:54%;height:clamp(62px,10dvh,96px);margin:0 auto 14px;mix-blend-mode:darken}
+    & #quickStartTitle+p {font:400 17px/1.4 var(--press) !important;text-align:center;text-wrap:balance;color:#3d3631 !important}
+    & .quick-names {margin-block:24px 16px !important;gap:16px !important}
+    & .quick-names label {font:600 clamp(12px,3vw,14px)/1.4 var(--press) !important;letter-spacing:.105em !important}
+    & .quick-names input {font-size:18px !important}
+    & .quick-tradition-group {padding:0 !important;gap:8px !important;background:none !important}
+    & .quick-tradition-pill {
+      border:1px solid #5b524c77 !important;box-shadow:none !important;border-radius:24px !important;
+      font:400 17px/1.2 var(--press) !important;letter-spacing:0 !important;
+      &[aria-pressed=true] {background:#181614 !important;color:white !important}
+      &[aria-pressed=false] {background:transparent !important;color:#171513 !important}
+    }
+    & #quickAutofillBtn {font:400 17px/1.25 var(--press) !important;border:1px solid #201a1680 !important;background:none !important}
+    & .quick-reassurance {padding-top:14px !important;border-top:1px dashed #372d2760;margin-top:18px !important}
+    & :is(.quick-privacy,.quick-reassurance) {font-size:15px !important;text-wrap:balance}
+    @media(max-height:740px) {
+      & #quickStartTitle::before {display:none}
+      & .quick-names {margin-block:14px !important}
+    }
+    @media(max-width:370px) {& .quick-names {gap:8px !important}}
+  }
+  body.builder-landing:is(.personal-preview,.essentials-open):not(.client-mode) .top-controls {
+    & .brand-tag {font:400 clamp(22px,6.7vw,32px)/1 var(--press) !important;letter-spacing:-.04em !important}
+    & .studio-mark {background:var(--ring-mark) !important;color:transparent !important;width:34px !important;height:30px !important}
+    & #openStudioBtn {border-radius:12px !important;font:600 clamp(12px,3.35vw,14px)/1.3 var(--press) !important;letter-spacing:.045em !important}
+  }
+  body #essentialsSheet {
+    & .essentials-progress {border-radius:0 !important;background:none !important;border-bottom:var(--studio-hairline) !important;gap:0 !important;padding:0 !important}
+    & .essentials-dot {
+      background:none !important;color:#403832 !important;box-shadow:none !important;border-radius:0 !important;
+      font:600 clamp(12px,3.6vw,16px)/1.25 var(--press) !important;border:0 !important;
+      &.is-current {color:black !important;box-shadow:inset 0 -3px #171412 !important}
+    }
+    & .essentials-title {letter-spacing:-.038em !important}
+    & .essentials-hint {font:400 17px/1.4 var(--press) !important}
+    & .essentials-cue {font:italic 400 17px/1.3 var(--press) !important}
+    & .essentials-next {border-radius:12px !important}
+  }
+  @media(hover:hover) and (prefers-reduced-motion:no-preference) {
+    body :is(#studioDashboard,dialog.quick-start-dialog,#essentialsSheet,.welcome-terms-card,.modal-card) {
+      & :is(button,.design-gallery-card>img,.door-thumb) {transition:background-color .2s,box-shadow .2s,transform .2s,border-color .2s}
+      & :is(.design-gallery-card:hover>img,.door-option-card:hover .door-thumb) {transform:translateY(-3px)}
+      & :is(.primary-gold-btn,.essentials-next,#saveProgressBtn):enabled:hover {transform:translateY(-1px);box-shadow:0 5px 14px #21150f33 !important}
+      & :is(.quick-tradition-pill,.preset-pack-btn,.secondary-glass-btn,.quick-close):hover {border-color:#111 !important;box-shadow:inset 0 0 0 1px #161413 !important}
+    }
+  }
+}

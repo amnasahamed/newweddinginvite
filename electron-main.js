@@ -21,7 +21,7 @@ function createWindow() {
     height: 940,
     minWidth: 1024,
     minHeight: 720,
-    title: "InviteStory Studio Dashboard",
+    title: "Vowvel Studio Dashboard",
     titleBarStyle: 'hiddenInset',
     backgroundColor: '#0a0a0c',
     webPreferences: {

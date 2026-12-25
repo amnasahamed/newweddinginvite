@@ -5,9 +5,9 @@ import { essentialRules, isPastEventDate, isPublishRequired } from './builder-ui
 // dispatches their events, so autosave, validation and import keep working.
 export const ESSENTIAL_STEPS = Object.freeze([
   { key: 'date', field: 'smartDatePicker', type: 'date', section: 'date', title: 'When is the big day?', hint: 'Your guests’ countdown starts from this date.', next: 'Next: start time' },
-  { key: 'time', field: 'smartTimePicker', type: 'time', section: 'date', title: 'What time does it start?', hint: 'Guests see this beside your date. Optional — you can add it later.', next: 'Next: venue' },
-  { key: 'venue', field: 'inputVenue', type: 'text', section: 'venue', title: 'Where are you celebrating?', hint: 'The venue name, as guests know it. Optional — you can add it later.', placeholder: 'e.g. Grand Palace Hotel', maxLength: 120, next: 'Next: address' },
-  { key: 'address', field: 'inputLocation', type: 'text', section: 'venue', title: 'What’s the address?', hint: 'Guests tap your invitation for directions. Optional — you can add it later.', placeholder: 'Street, landmark, city', maxLength: 240, next: 'Finish' }
+  { key: 'time', field: 'smartTimePicker', type: 'time', section: 'date', title: 'What time does it start?', hint: 'Guests see this beside your date. Optional.', next: 'Next: venue' },
+  { key: 'venue', field: 'inputVenue', type: 'text', section: 'venue', title: 'Where are you celebrating?', hint: 'The venue name, as guests know it. Optional.', placeholder: 'e.g. Grand Palace Hotel', maxLength: 120, next: 'Next: address' },
+  { key: 'address', field: 'inputLocation', type: 'text', section: 'venue', title: 'What’s the address?', hint: 'Guests tap your invitation for directions. Optional.', placeholder: 'Street, landmark, city', maxLength: 240, next: 'Finish' }
 ]);
 
 const PLACEHOLDER_LABELS = { date: 'Add your date & time', time: 'Add your start time', venue: 'Add your venue', address: 'Add the venue address' };
@@ -67,6 +67,11 @@ export function setupEssentialsFlow({ revealInvitation, onExit, onAction, track 
     const viewport = window.visualViewport;
     if (!viewport || viewport.scale !== 1) return;
     const covered = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
+    sheet.classList.toggle('compact-viewport', viewport.height < 520);
+    if (isOpen && viewport.height < 520 && document.activeElement === input) {
+      requestAnimationFrame(() => input.scrollIntoView({ block: 'nearest' }));
+    }
+    sheet.style.setProperty('--visible-height', `${viewport.height}px`);
     sheet.style.setProperty('--essentials-keyboard', `${covered}px`);
   }
   window.visualViewport?.addEventListener('resize', setOffsetForKeyboard);
@@ -121,7 +126,10 @@ export function setupEssentialsFlow({ revealInvitation, onExit, onAction, track 
     dots.forEach((dot, dotIndex) => {
       const step = ESSENTIAL_STEPS[dotIndex];
       dot.classList.toggle('is-done', isStepComplete(step, current[step.field]));
-      dot.classList.toggle('is-current', !doneView.hidden ? false : dotIndex === index);
+      const active = doneView.hidden && dotIndex === index;
+      dot.classList.toggle('is-current', active);
+      if (active) dot.setAttribute('aria-current', 'step');
+      else dot.removeAttribute('aria-current');
     });
     count.textContent = `${done} of ${ESSENTIAL_STEPS.length}`;
     count.setAttribute('aria-label', `${done} of ${ESSENTIAL_STEPS.length} essentials added`);
@@ -164,7 +172,8 @@ export function setupEssentialsFlow({ revealInvitation, onExit, onAction, track 
 
   function updateNextLabel() {
     const step = ESSENTIAL_STEPS[index];
-    nextBtn.textContent = isOptionalStep(step) && !input.value.trim() ? 'Skip for now' : step.next;
+    document.getElementById('skipStep').hidden = !isOptionalStep(step) || Boolean(input.value.trim());
+    nextBtn.textContent = step.next;
   }
 
   function updateWarning() {
@@ -172,7 +181,7 @@ export function setupEssentialsFlow({ revealInvitation, onExit, onAction, track 
     warning.hidden = !(step.key === 'date' && isPastEventDate(input.value));
     // Some phones render an empty date/time box as a blank field; say what to do.
     cue.hidden = step.type === 'text' || Boolean(input.value);
-    cue.textContent = step.type === 'date' ? '📅 Tap the box below to choose a date' : '🕰 Tap the box below to choose a time';
+    cue.textContent = step.type === 'date' ? 'Tap the box below to choose a date' : 'Tap the box below to choose a time';
   }
 
   function writeThrough() {
@@ -256,6 +265,7 @@ export function setupEssentialsFlow({ revealInvitation, onExit, onAction, track 
   input.addEventListener('keydown', event => {
     if (event.key === 'Enter') { event.preventDefault(); advance(); }
   });
+  document.getElementById('skipStep').addEventListener('click', advance);
   nextBtn.addEventListener('click', advance);
   backBtn.addEventListener('click', () => { writeThrough(); showStep(Math.max(0, index - 1)); });
   dots.forEach((dot, dotIndex) => dot.addEventListener('click', () => { writeThrough(); showStep(dotIndex); }));

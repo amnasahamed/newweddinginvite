@@ -1,3 +1,4 @@
+import { eventIconKey } from '../event-icons.js';
 import { guestNotes } from '../guest-notes.js';
 import { savedLayout, savedReplyStyle } from '../invitation-layout.js';
 import { extraOpenings } from '../extra-openings.js';
@@ -29,7 +30,7 @@ const PARTNER_TERMS_VERSION = '2026-12-09';
 const TERMS_VERSION = PUBLISHING_TERMS_VERSION;
 const RESERVED_SLUGS = new Set(['www', 'opening', 'diy', 'reveals', 'app', 'api', 'admin', 'mail', 'media', 'static', 'support']);
 const OCCASION_LABELS = Object.freeze({
-  wedding: 'Wedding', engagement: 'Engagement', nikah: 'Nikah', walima: 'Walima',
+  wedding: 'Wedding', engagement: 'Engagement',
   reception: 'Reception', anniversary: 'Anniversary', other: 'Celebration'
 });
 
@@ -40,7 +41,7 @@ function resolveOccasion(config = {}) {
     return { type: explicitType, label: custom || OCCASION_LABELS[explicitType] };
   }
   const legacyText = `${config.invitationTagline || ''} ${config.greetingSubtitle || ''} ${config.event?.itineraryTitle || ''}`.toLowerCase();
-  const legacyTypes = ['engagement', 'walima', 'nikah', 'reception', 'anniversary'];
+  const legacyTypes = ['engagement', 'reception', 'anniversary'];
   const inferredType = legacyTypes.find((type) => legacyText.includes(type)) || 'wedding';
   return { type: inferredType, label: OCCASION_LABELS[inferredType] };
 }
@@ -64,7 +65,7 @@ const BUILTIN_DOOR_IDS = BUILTIN_DOORS.map((door) => door.id);
 
 const SECTION_DEFINITIONS = [
   ['opening', 'Opening prompt (tap to open)'],
-  ['invocation', 'Invocation / blessing header'],
+  ['invocation', 'Opening greeting'],
   ['greeting', 'Family greeting'],
   ['names', 'Couple names'],
   ['tagline', 'Invitation message'],
@@ -179,6 +180,7 @@ async function routeRequest(request, env, ctx, url) {
       if (request.method === 'POST' && url.pathname === '/api/paypal/capture') return finishPayPal(request, env, ctx);
       if (request.method === 'POST' && url.pathname === '/api/webhooks/paypal') return paypalWebhook(request, env, ctx);
       if (request.method === 'POST' && url.pathname === '/api/orders') return createOrder(request, env);
+      if (request.method === 'POST' && url.pathname === '/api/preview-links') return createPreviewLink(request, env);
       if (request.method === 'PUT' && /^\/api\/drafts\/[^/]+\/audio$/.test(url.pathname)) return uploadAudio(request, env);
       if (request.method === 'PUT' && /^\/api\/drafts\/[^/]+\/share-image$/.test(url.pathname)) return uploadShareImage(request, env);
       if (request.method === 'POST' && url.pathname === '/api/payments/verify') return verifyPayment(request, env, ctx);
@@ -276,6 +278,9 @@ async function routeRequest(request, env, ctx, url) {
         if (!isValidSlug(slug)) return new Response('Not found', { status: 404 });
         return Response.redirect(`https://${slug}.${env.PUBLIC_ROOT_DOMAIN}/`, 302);
       }
+      if (request.method === 'GET' && /^\/preview\/[a-zA-Z0-9_-]{12,64}$/.test(url.pathname)) {
+        return servePreviewHtml(request, env, url.pathname.slice('/preview/'.length));
+      }
       const invitationSlug = resolveSlug(url, env);
       if (request.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html') && isValidSlug(invitationSlug)) {
         return serveInvitationHtml(request, env, invitationSlug);
@@ -312,16 +317,18 @@ function checkoutMarket(request, region) {
   return country && !['IN', 'XX', 'T1'].includes(country) ? 'international' : 'india';
 }
 function marketPrice(env, market) {
-  return market === 'international' ? 1400 : getPrice(env);
+  return market === 'international' ? 1900 : getPrice(env);
 }
 function getSettings(env, request) {
   const market = checkoutMarket(request, new URL(request.url).searchParams.get('region'));
   const amount = marketPrice(env, market);
   return json({
     rootDomain: env.PUBLIC_ROOT_DOMAIN || 'yourdomain.com',
-    priceLabel: market === 'international' ? 'US$14' : `₹${(amount / 100).toLocaleString('en-IN')}`,
+    priceLabel: market === 'international' ? 'US$19' : `₹${(amount / 100).toLocaleString('en-IN')}`,
     amountPaise: amount, currency: market === 'international' ? 'USD' : 'INR', market,
     provider: 'razorpay',
+    managedAddonUsdCents: 2500,
+    managedPriceLabel: market === 'international' ? 'US$44' : `₹${(amount / 100).toLocaleString('en-IN')} + US$25`,
     aiAvailable: Boolean(env.GEMINI_API_KEY),
     amplitude: { available: amplitudeAvailable(env) && analyticsPolicy(request) !== 'unavailable',
       collectionMode: analyticsPolicy(request), purchaseAvailable: amplitudeSalesAvailable(env) },
@@ -737,7 +744,7 @@ async function getPublicInvitation(request, env) {
 
 async function serveInvitationHtml(request, env, slug) {
   const invitation = await env.DB.prepare("SELECT config_json, audio_key, og_image_key FROM invitations WHERE slug = ? AND lifecycle_status = 'active'").bind(slug).first();
-  if (!invitation) return new Response('This invitation is no longer available. Please contact the couple or InviteStory support.', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  if (!invitation) return new Response('This invitation is no longer available. Please contact the couple or Vowvel support.', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
 
   const config = JSON.parse(invitation.config_json);
   if (invitation.audio_key) {
@@ -806,7 +813,7 @@ async function serveInvitationHtml(request, env, slug) {
     .replace(/<img\s+id="doorPoster"(?:\s+src="[^"]*")?/i, `<img id="doorPoster" src="${posterAttribute}"`)
     .replace(/<video\s+id="doorVideo"[^>]*>/i, (tag) => tag.replace(/\s+poster="[^"]*"/i, '').replace(/^<video\s+id="doorVideo"/i, `<video id="doorVideo" poster="${posterAttribute}"`))
     .replace(/<source\s+id="videoSource"(?:\s+src="[^"]*")?/i, `<source id="videoSource" src="${videoAttribute}"`)
-    .replace(/<a href="[^"]*"(?=[^>]*class="attribution-link")/i, () => `<a href="https://${escapeAttribute(env.STUDIO_HOST || 'diy.' + env.PUBLIC_ROOT_DOMAIN)}/"`)
+    .replace(/<a href="[^"]*"(?=[^>]*class="attribution-link")/i, () => `<a href="https://${escapeAttribute(env.STUDIO_HOST || 'diy.' + env.PUBLIC_ROOT_DOMAIN)}/?utm_source=guest_footer&amp;ref=${encodeURIComponent(slug)}"`)
     .replace('</head>', `${socialMetaTags({ title, description, canonicalUrl, imageUrl, couple, occasionLabel: occasion.label })}<script>window.__INVITESTORY_INVITATION__=${bootPayload}</script></head>`)
     .replace(/<body(?:\s[^>]*)?>/i, '<body class="client-mode deliverable-mode">');
 
@@ -816,12 +823,65 @@ async function serveInvitationHtml(request, env, slug) {
   return new Response(html, { status: 200, headers });
 }
 
+const PREVIEW_TTL_SECONDS = 7 * 24 * 60 * 60;
+
+async function createPreviewLink(request, env) {
+  if (!env.DB) return json({ error: 'Preview sharing is unavailable right now.' }, 503);
+  const body = await readJson(request, 65536);
+  const config = await sanitiseConfig(body?.config, env);
+  if (!config) return json({ error: 'Could not read your invitation details.' }, 400);
+  const tokenBytes = crypto.getRandomValues(new Uint8Array(15));
+  const token = btoa(String.fromCharCode(...tokenBytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const now = Math.floor(Date.now() / 1000);
+  const expiresAt = now + PREVIEW_TTL_SECONDS;
+  await env.DB.prepare('DELETE FROM preview_links WHERE expires_at < ?').bind(now).run().catch(() => {});
+  await env.DB.prepare('INSERT INTO preview_links (token, config_json, created_at, expires_at) VALUES (?, ?, ?, ?)')
+    .bind(token, JSON.stringify(config), now, expiresAt).run();
+  const origin = new URL(request.url).origin;
+  return json({ token, url: `${origin}/preview/${token}`, expiresAt }, 201);
+}
+
+async function servePreviewHtml(request, env, token) {
+  if (!env.DB) return new Response('Preview unavailable', { status: 503 });
+  const now = Math.floor(Date.now() / 1000);
+  const row = await env.DB.prepare('SELECT config_json, expires_at FROM preview_links WHERE token = ? AND expires_at >= ?').bind(token, now).first();
+  if (!row) return new Response('This preview link has expired or does not exist.', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  const config = JSON.parse(row.config_json || '{}');
+  const couple = [config.couple?.groom, config.couple?.bride].filter(Boolean).join(' & ') || 'Wedding';
+  const title = `Preview: ${couple} — Vowvel`;
+  const description = 'Unpublished invitation preview created with Vowvel.';
+  const requestedDoorId = String(config.doorStyleId || '');
+  const doorId = BUILTIN_DOOR_IDS.includes(requestedDoorId) ? requestedDoorId : '1';
+  const doorPosterPath = `/assets/doors/${doorId}.png`;
+  const doorVideoPath = `/assets/doors/${doorId}.mp4`;
+  const assetResponse = await env.ASSETS.fetch(new Request(new URL('/index.html', request.url), { headers: request.headers }));
+  if (!assetResponse.ok) return assetResponse;
+  let html = await assetResponse.text();
+  html = html.replace(/<!-- Google tag \(gtag\.js\) -->[\s\S]*?<!-- End Google tag -->/i, '');
+  html = html.replace(/<!-- Meta Pixel Code -->[\s\S]*?<!-- End Meta Pixel Code -->/i, '');
+  html = html.replace(/<!-- Meta Pixel NoScript -->[\s\S]*?<!-- End Meta Pixel NoScript -->/i, '');
+  html = html.replace(/<!-- Microsoft Clarity -->[\s\S]*?<!-- End Microsoft Clarity -->/i, '');
+  const studioUrl = escapeAttribute(new URL('/?utm_source=preview_banner', request.url).toString());
+  const bootPayload = JSON.stringify({ config, preview: true, previewToken: token }).replace(/</g, '\\u003c');
+  const banner = `<aside class="preview-watermark-banner" role="note" aria-label="Unpublished preview"><span><strong>Unpublished preview</strong> · Not yet live</span><a href="${studioUrl}">Make yours →</a></aside>`;
+  html = html
+    .replace(/<title>[^<]*<\/title>/i, `<title>${escapeHtml(title)}</title>`)
+    .replace('</head>', `<meta name="robots" content="noindex, nofollow, noarchive"><meta property="og:title" content="${escapeAttribute(title)}"><meta property="og:description" content="${escapeAttribute(description)}"><script>window.__INVITESTORY_INVITATION__=${bootPayload}</script></head>`)
+    .replace(/<img\s+id="doorPoster"(?:\s+src="[^"]*")?/i, `<img id="doorPoster" src="${escapeAttribute(doorPosterPath)}"`)
+    .replace(/<source\s+id="videoSource"(?:\s+src="[^"]*")?/i, `<source id="videoSource" src="${escapeAttribute(doorVideoPath)}"`)
+    .replace(/<body(?:\s[^>]*)?>/i, `<body class="client-mode deliverable-mode preview-mode">${banner}`);
+  const headers = new Headers(assetResponse.headers);
+  headers.set('content-type', 'text/html; charset=utf-8');
+  headers.set('cache-control', 'private, no-store');
+  return new Response(html, { status: 200, headers });
+}
+
 function socialMetaTags({ title, description, canonicalUrl, imageUrl, couple, occasionLabel }) {
   const attr = escapeAttribute;
   return `
   <link rel="canonical" href="${attr(canonicalUrl)}">
   <meta property="og:type" content="website">
-  <meta property="og:site_name" content="InviteStory">
+  <meta property="og:site_name" content="Vowvel">
   <meta property="og:url" content="${attr(canonicalUrl)}">
   <meta property="og:image" content="${attr(imageUrl)}">
   <meta property="og:image:secure_url" content="${attr(imageUrl)}">
@@ -914,7 +974,7 @@ async function resolveInfluencerSession(request, env) {
 
 const PARTNER_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const GENERATED_PARTNER_CODE_LENGTH = 5;
-// Words that could pass for official InviteStory offers are not available as partner codes.
+// Words that could pass for official Vowvel offers are not available as partner codes.
 const RESERVED_PARTNER_CODES = new Set(['ADMIN', 'INVITESTORY', 'INVITE', 'STORY', 'FREE', 'TEST', 'OFFER', 'PROMO', 'DISCOUNT', 'COUPON', 'SALE', 'OFFICIAL', 'SUPPORT']);
 
 // A partner-chosen code: 4-12 letters or numbers, stored in capitals. Returns '' when the format is wrong.
@@ -1028,10 +1088,10 @@ async function startPartnerSession(env, email, extraStatements = []) {
 async function sendPartnerOtp(env, email, code, purpose) {
   await env.EMAIL.send({
     to: email,
-    from: { email: env.EMAIL_FROM, name: 'InviteStory' },
-    subject: `${code} is your InviteStory partner code`,
-    text: `Your InviteStory partner ${purpose} code is ${code}. It expires in 10 minutes. If you did not request it, ignore this email.`,
-    html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:32px;color:#171512"><p style="color:#8b6b1f;font-size:12px;letter-spacing:1.5px;text-transform:uppercase">InviteStory partners</p><h1 style="font-family:Georgia,serif;font-weight:500">Your secure code</h1><p>Use this code to ${escapeHtml(purpose)} your partner account.</p><p style="font-size:32px;font-weight:700;letter-spacing:8px;margin:28px 0">${code}</p><p style="font-size:13px;color:#6c665d">It expires in 10 minutes and works once.</p></div>`
+    from: { email: env.EMAIL_FROM, name: 'Vowvel' },
+    subject: `${code} is your Vowvel partner code`,
+    text: `Your Vowvel partner ${purpose} code is ${code}. It expires in 10 minutes. If you did not request it, ignore this email.`,
+    html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:32px;color:#171512"><p style="color:#8b6b1f;font-size:12px;letter-spacing:1.5px;text-transform:uppercase">Vowvel partners</p><h1 style="font-family:Georgia,serif;font-weight:500">Your secure code</h1><p>Use this code to ${escapeHtml(purpose)} your partner account.</p><p style="font-size:32px;font-weight:700;letter-spacing:8px;margin:28px 0">${code}</p><p style="font-size:13px;color:#6c665d">It expires in 10 minutes and works once.</p></div>`
   });
 }
 
@@ -1232,7 +1292,7 @@ async function adminGoogleSignIn(request, env) {
   if (response) return response;
   if (!(await safeEqual(identity.email, adminEmail))) {
     console.warn(JSON.stringify({ event: 'admin_google_denied' }));
-    return json({ error: 'This Google account is not an InviteStory administrator.' }, 403);
+    return json({ error: 'This Google account is not an Vowvel administrator.' }, 403);
   }
   const token = await startAdminSession(env);
   return json({ signedIn: true }, 200, { 'set-cookie': adminCookie(token) });
@@ -1347,9 +1407,9 @@ async function requestAdminLoginCode(request, env) {
   try {
     await env.EMAIL.send({
       to: email,
-      from: { email: env.EMAIL_FROM, name: 'InviteStory' },
-      subject: `${code} is your InviteStory admin code`,
-      text: `Your InviteStory admin sign-in code is ${code}. It expires in 10 minutes. If you did not request it, ignore this email.`,
+      from: { email: env.EMAIL_FROM, name: 'Vowvel' },
+      subject: `${code} is your Vowvel admin code`,
+      text: `Your Vowvel admin sign-in code is ${code}. It expires in 10 minutes. If you did not request it, ignore this email.`,
       html: adminOtpEmailHtml(code)
     });
   } catch (error) {
@@ -1914,7 +1974,7 @@ async function adminSaveCoupon(request, env) {
   const code = normaliseCouponCode(pathCode);
   const existing = request.method === 'PATCH' ? await env.DB.prepare('SELECT coupon_type FROM influencer_coupons WHERE code = ?').bind(code).first() : null;
   const couponType = body.couponType === 'promotion' || existing?.coupon_type === 'promotion' ? 'promotion' : 'partner';
-  const name = couponType === 'promotion' ? 'InviteStory promotion' : String(body.influencerName || '').trim().slice(0, 100);
+  const name = couponType === 'promotion' ? 'Vowvel promotion' : String(body.influencerName || '').trim().slice(0, 100);
   const email = couponType === 'promotion' ? '' : String(body.influencerEmail || '').trim().toLowerCase();
   const discountBps = Math.round(Number(body.discountPercent ?? 10) * 100);
   const commissionBps = couponType === 'promotion' ? 0 : Math.round(Number(body.commissionPercent ?? 10) * 100);
@@ -1971,7 +2031,7 @@ async function adminBulkCreateCoupons(request, env) {
   if (codes.some((code) => !code)) return json({ error: 'The generated coupon codes are too long or invalid.' }, 400);
   const statements = codes.map((code) => env.DB.prepare(`INSERT OR IGNORE INTO influencer_coupons
     (code, influencer_name, influencer_email, discount_bps, commission_bps, active, notes, coupon_type, max_redemptions)
-    VALUES (?, 'InviteStory promotion', '', ?, 0, ?, ?, 'promotion', ?)`).bind(code, discountBps, active, notes, maxRedemptions));
+    VALUES (?, 'Vowvel promotion', '', ?, 0, ?, ?, 'promotion', ?)`).bind(code, discountBps, active, notes, maxRedemptions));
   const results = await env.DB.batch(statements);
   const createdCodes = codes.filter((_, index) => Number(results[index]?.meta?.changes || 0) > 0);
   return json({ created: createdCodes.length, skipped: codes.length - createdCodes.length, codes: createdCodes }, 201);
@@ -2373,10 +2433,10 @@ async function sendPublishedEmail(env, recipient, invitationUrl, config, payment
   try {
     await env.EMAIL.send({
       to: recipient,
-      from: { email: env.EMAIL_FROM, name: 'InviteStory' },
-      subject: 'Your InviteStory invitation is live',
-      text: `Thank you for choosing InviteStory!\n\nYour invitation link (open or copy to share):\n${invitationUrl}\n\nPayment receipt: ${amount}. Payment ID: ${payment.paymentId || 'recorded'}. Your invitation for ${config.couple?.groom || ''} & ${config.couple?.bride || ''} is live: ${invitationUrl}. ${policy} Support: +91 82815 83882.`,
-      html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;padding:16px;background:#f8f5ef"><div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:28px;background:#fffdf8;color:#171512;border:1px solid #e8dfcb;border-radius:12px"><p style="color:#8b6b1f;font-size:12px;letter-spacing:1px;text-transform:uppercase">InviteStory · Payment receipt</p><h1 style="font-family:Georgia,serif">${couple} is live</h1><p>Thank you for choosing InviteStory to be part of your celebration.</p><p>Your cinematic ${escapeHtml(occasion.label.toLowerCase())} invitation is ready to share.</p><p><a href="${escapeAttribute(invitationUrl)}" style="display:inline-block;background:#171512;color:#fff3cf;padding:12px 18px;text-decoration:none;border-radius:6px">Open invitation</a></p><div style="padding:16px;background:#f3eddf;border-radius:8px;margin:20px 0"><p style="margin:0 0 8px;font-size:12px;color:#6c665d">YOUR INVITATION LINK · COPY &amp; SHARE</p><a href="${escapeAttribute(invitationUrl)}" style="font-size:16px;line-height:1.6;color:#624810;word-break:break-all;overflow-wrap:anywhere">${escapeHtml(invitationUrl)}</a><p style="font-size:12px;color:#6c665d;margin:8px 0 0">Select the link to copy it, or press and hold it on your phone.</p></div><table style="width:100%;border-collapse:collapse;margin:22px 0;font-size:14px"><tr><td style="padding:8px;border-bottom:1px solid #ddd">Amount paid</td><td style="padding:8px;border-bottom:1px solid #ddd;text-align:right"><strong>${escapeHtml(amount)}</strong></td></tr><tr><td style="padding:8px;border-bottom:1px solid #ddd">Payment ID</td><td style="padding:8px;border-bottom:1px solid #ddd;text-align:right">${escapeHtml(payment.paymentId || 'Recorded')}</td></tr><tr><td style="padding:8px;border-bottom:1px solid #ddd">Order ID</td><td style="padding:8px;border-bottom:1px solid #ddd;text-align:right">${escapeHtml(payment.orderId || 'Recorded')}</td></tr></table><p style="font-size:13px;color:#6c665d">${escapeHtml(policy)} Keep this email for your records.</p><p style="font-size:13px;color:#6c665d">Support: <a href="${supportUrl}">WhatsApp +91 82815 83882</a> · <a href="https://diy.invitestory.in/legal">Policies</a></p></div></body></html>`
+      from: { email: env.EMAIL_FROM, name: 'Vowvel' },
+      subject: 'Your Vowvel invitation is live',
+      text: `Thank you for choosing Vowvel!\n\nYour invitation link (open or copy to share):\n${invitationUrl}\n\nPayment receipt: ${amount}. Payment ID: ${payment.paymentId || 'recorded'}. Your invitation for ${config.couple?.groom || ''} & ${config.couple?.bride || ''} is live: ${invitationUrl}. ${policy} Support: +91 82815 83882.`,
+      html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;padding:16px;background:#f8f5ef"><div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:28px;background:#fffdf8;color:#171512;border:1px solid #e8dfcb;border-radius:12px"><p style="color:#8b6b1f;font-size:12px;letter-spacing:1px;text-transform:uppercase">Vowvel · Payment receipt</p><h1 style="font-family:Georgia,serif">${couple} is live</h1><p>Thank you for choosing Vowvel to be part of your celebration.</p><p>Your cinematic ${escapeHtml(occasion.label.toLowerCase())} invitation is ready to share.</p><p><a href="${escapeAttribute(invitationUrl)}" style="display:inline-block;background:#171512;color:#fff3cf;padding:12px 18px;text-decoration:none;border-radius:6px">Open invitation</a></p><div style="padding:16px;background:#f3eddf;border-radius:8px;margin:20px 0"><p style="margin:0 0 8px;font-size:12px;color:#6c665d">YOUR INVITATION LINK · COPY &amp; SHARE</p><a href="${escapeAttribute(invitationUrl)}" style="font-size:16px;line-height:1.6;color:#624810;word-break:break-all;overflow-wrap:anywhere">${escapeHtml(invitationUrl)}</a><p style="font-size:12px;color:#6c665d;margin:8px 0 0">Select the link to copy it, or press and hold it on your phone.</p></div><table style="width:100%;border-collapse:collapse;margin:22px 0;font-size:14px"><tr><td style="padding:8px;border-bottom:1px solid #ddd">Amount paid</td><td style="padding:8px;border-bottom:1px solid #ddd;text-align:right"><strong>${escapeHtml(amount)}</strong></td></tr><tr><td style="padding:8px;border-bottom:1px solid #ddd">Payment ID</td><td style="padding:8px;border-bottom:1px solid #ddd;text-align:right">${escapeHtml(payment.paymentId || 'Recorded')}</td></tr><tr><td style="padding:8px;border-bottom:1px solid #ddd">Order ID</td><td style="padding:8px;border-bottom:1px solid #ddd;text-align:right">${escapeHtml(payment.orderId || 'Recorded')}</td></tr></table><p style="font-size:13px;color:#6c665d">${escapeHtml(policy)} Keep this email for your records.</p><p style="font-size:13px;color:#6c665d">Support: <a href="${supportUrl}">WhatsApp +91 82815 83882</a> · <a href="https://diy.invitestory.in/legal">Policies</a></p></div></body></html>`
     });
   } catch (error) {
     console.error(JSON.stringify({ event: 'email_failed', message: error?.message }));
@@ -2385,17 +2445,17 @@ async function sendPublishedEmail(env, recipient, invitationUrl, config, payment
 
 async function sendAdminUpdateEmail(env, recipient, invitationUrl, config, addressChanged) {
   const names = [config.couple?.groom, config.couple?.bride].filter(Boolean).join(' & ') || 'Your invitation';
-  const subject = addressChanged ? 'Your InviteStory invitation has a new link' : 'Your InviteStory invitation was updated';
+  const subject = addressChanged ? 'Your Vowvel invitation has a new link' : 'Your Vowvel invitation was updated';
   const lead = addressChanged
     ? 'We updated your invitation address. Please use and share the new link below; the previous link will no longer open.'
     : 'The requested changes to your invitation are now live.';
   try {
     await env.EMAIL.send({
       to: recipient,
-      from: { email: env.EMAIL_FROM, name: 'InviteStory' },
+      from: { email: env.EMAIL_FROM, name: 'Vowvel' },
       subject,
       text: `${lead} ${names}: ${invitationUrl}. Support: +91 82815 83882.`,
-      html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#171512"><p style="color:#8b6b1f;font-size:12px;letter-spacing:1px;text-transform:uppercase">InviteStory · Invitation update</p><h1 style="font-family:Georgia,serif;font-weight:500">${escapeHtml(names)}</h1><p>${escapeHtml(lead)}</p><p><a href="${escapeAttribute(invitationUrl)}" style="display:inline-block;background:#171512;color:#fff3cf;padding:12px 18px;text-decoration:none;border-radius:6px">Open updated invitation</a></p><p style="font-size:13px;color:#6c665d">New link: ${escapeHtml(invitationUrl)}<br>Support: +91 82815 83882</p></div>`
+      html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#171512"><p style="color:#8b6b1f;font-size:12px;letter-spacing:1px;text-transform:uppercase">Vowvel · Invitation update</p><h1 style="font-family:Georgia,serif;font-weight:500">${escapeHtml(names)}</h1><p>${escapeHtml(lead)}</p><p><a href="${escapeAttribute(invitationUrl)}" style="display:inline-block;background:#171512;color:#fff3cf;padding:12px 18px;text-decoration:none;border-radius:6px">Open updated invitation</a></p><p style="font-size:13px;color:#6c665d">New link: ${escapeHtml(invitationUrl)}<br>Support: +91 82815 83882</p></div>`
     });
   } catch (error) {
     console.error(JSON.stringify({ event: 'admin_update_email_failed', message: error?.message }));
@@ -2409,11 +2469,11 @@ async function sendInfluencerSaleEmail(env, draft) {
   const commission = formatInr(draft.commission_paise || 0, draft.currency);
   const reference = String(draft.paypal_order_id || draft.razorpay_order_id || draft.id).slice(-12);
   await env.EMAIL.send({
-    from: { email: env.EMAIL_FROM, name: 'InviteStory' },
+    from: { email: env.EMAIL_FROM, name: 'Vowvel' },
     to: [{ email: coupon.influencer_email, name: coupon.influencer_name }],
     subject: `New sale with ${draft.coupon_code} · ${commission} commission`,
-    text: `A customer completed an InviteStory purchase using ${draft.coupon_code}. Sale: ${amount}. Commission earned: ${commission}. Anonymous order reference: ${reference}. This sale will appear in your month-end statement.`,
-    html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#171512"><p style="color:#8b6b1f;font-size:12px;letter-spacing:1px;text-transform:uppercase">InviteStory partner update</p><h1 style="font-family:Georgia,serif">You made a sale</h1><p>A customer purchased an invitation using <strong>${escapeHtml(draft.coupon_code)}</strong>.</p><table style="width:100%;border-collapse:collapse;margin:22px 0"><tr><td style="padding:9px;border-bottom:1px solid #ddd">Sale</td><td style="padding:9px;border-bottom:1px solid #ddd;text-align:right">${escapeHtml(amount)}</td></tr><tr><td style="padding:9px;border-bottom:1px solid #ddd">Commission earned</td><td style="padding:9px;border-bottom:1px solid #ddd;text-align:right"><strong>${escapeHtml(commission)}</strong></td></tr><tr><td style="padding:9px;border-bottom:1px solid #ddd">Order reference</td><td style="padding:9px;border-bottom:1px solid #ddd;text-align:right">${escapeHtml(reference)}</td></tr></table><p style="font-size:13px;color:#6c665d">No customer identity is shared. This sale will appear in your month-end statement.</p></div>`
+    text: `A customer completed an Vowvel purchase using ${draft.coupon_code}. Sale: ${amount}. Commission earned: ${commission}. Anonymous order reference: ${reference}. This sale will appear in your month-end statement.`,
+    html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#171512"><p style="color:#8b6b1f;font-size:12px;letter-spacing:1px;text-transform:uppercase">Vowvel partner update</p><h1 style="font-family:Georgia,serif">You made a sale</h1><p>A customer purchased an invitation using <strong>${escapeHtml(draft.coupon_code)}</strong>.</p><table style="width:100%;border-collapse:collapse;margin:22px 0"><tr><td style="padding:9px;border-bottom:1px solid #ddd">Sale</td><td style="padding:9px;border-bottom:1px solid #ddd;text-align:right">${escapeHtml(amount)}</td></tr><tr><td style="padding:9px;border-bottom:1px solid #ddd">Commission earned</td><td style="padding:9px;border-bottom:1px solid #ddd;text-align:right"><strong>${escapeHtml(commission)}</strong></td></tr><tr><td style="padding:9px;border-bottom:1px solid #ddd">Order reference</td><td style="padding:9px;border-bottom:1px solid #ddd;text-align:right">${escapeHtml(reference)}</td></tr></table><p style="font-size:13px;color:#6c665d">No customer identity is shared. This sale will appear in your month-end statement.</p></div>`
   });
 }
 
@@ -2445,7 +2505,7 @@ async function sendPartnerPayoutEmail(env, code, period, currency, amountPaise, 
   if (!partner) return;
   const [year, month] = period.split('-').map(Number);
   const monthName = new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString('en-IN', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-  await sendDisputeEmail(env, partner.influencer_email, `Your InviteStory payout for ${monthName} was sent`, [
+  await sendDisputeEmail(env, partner.influencer_email, `Your Vowvel payout for ${monthName} was sent`, [
     `Hi ${partner.influencer_name || 'there'},`,
     `We sent your partner payout for ${monthName}.`,
     `Amount: ${formatInr(amountPaise, currency)}${reference ? `\nPayment reference: ${reference}` : ''}`,
@@ -2507,11 +2567,11 @@ async function sendInfluencerStatement(env, coupon, period) {
   const saleRows = sales.results.length ? sales.results.map((row) => `<tr><td>${formatIndiaDate(row.published_at)}</td><td>${escapeHtml(String(row.razorpay_order_id || '').slice(-12))}</td><td>${formatInr(row.amount_paise, row.currency)}</td><td>${formatInr(row.commission_paise, row.currency)}</td></tr>`).join('') : '<tr><td colspan="4">No successful sales this month</td></tr>';
   const refundRows = refunds.results.length ? refunds.results.map((row) => `<tr><td>${formatIndiaDate(row.refund_updated_at)}</td><td>${escapeHtml(String(row.razorpay_order_id || '').slice(-12))}</td><td>${formatInr(row.amount_paise, row.currency)}</td><td>${escapeHtml(row.refund_status)}</td></tr>`).join('') : '<tr><td colspan="4">No refunds this month</td></tr>';
   await env.EMAIL.send({
-    from: { email: env.EMAIL_FROM, name: 'InviteStory' },
+    from: { email: env.EMAIL_FROM, name: 'Vowvel' },
     to: [{ email: coupon.influencer_email, name: coupon.influencer_name }],
-    subject: `InviteStory ${period} statement · ${netCommission}`,
+    subject: `Vowvel ${period} statement · ${netCommission}`,
     text: `Coupon ${coupon.code}. Successful sales: ${sales.results.length}. Refunds: ${refunds.results.length}. Commission from sales: ${saleCommission}. Commission reversed for refunds: ${reversedCommission}. Net commission: ${netCommission}. Commission is calculated on the amount paid after the customer discount.`,
-    html: `<div style="font-family:Arial,sans-serif;max-width:680px;margin:auto;color:#171512"><p style="color:#8b6b1f;font-size:12px;letter-spacing:1px;text-transform:uppercase">InviteStory partner statement</p><h1 style="font-family:Georgia,serif">${period} statement</h1><p>Coupon: <strong>${escapeHtml(coupon.code)}</strong></p><p>Net commission: <strong>${netCommission}</strong></p><h2>Successful sales</h2><table style="width:100%;border-collapse:collapse"><tr><th>Date</th><th>Reference</th><th>Sale</th><th>Commission</th></tr>${saleRows}</table><h2>Refunds</h2><table style="width:100%;border-collapse:collapse"><tr><th>Date</th><th>Reference</th><th>Amount</th><th>Status</th></tr>${refundRows}</table><p style="font-size:13px;color:#6c665d">Commission from sales: ${saleCommission} · Reversed for refunds: ${reversedCommission}</p><p style="font-size:12px;color:#6c665d">Commission is calculated on the amount paid after the customer discount.</p></div>`
+    html: `<div style="font-family:Arial,sans-serif;max-width:680px;margin:auto;color:#171512"><p style="color:#8b6b1f;font-size:12px;letter-spacing:1px;text-transform:uppercase">Vowvel partner statement</p><h1 style="font-family:Georgia,serif">${period} statement</h1><p>Coupon: <strong>${escapeHtml(coupon.code)}</strong></p><p>Net commission: <strong>${netCommission}</strong></p><h2>Successful sales</h2><table style="width:100%;border-collapse:collapse"><tr><th>Date</th><th>Reference</th><th>Sale</th><th>Commission</th></tr>${saleRows}</table><h2>Refunds</h2><table style="width:100%;border-collapse:collapse"><tr><th>Date</th><th>Reference</th><th>Amount</th><th>Status</th></tr>${refundRows}</table><p style="font-size:13px;color:#6c665d">Commission from sales: ${saleCommission} · Reversed for refunds: ${reversedCommission}</p><p style="font-size:12px;color:#6c665d">Commission is calculated on the amount paid after the customer discount.</p></div>`
   });
   await env.DB.prepare(`INSERT INTO influencer_monthly_reports (coupon_code, period, sent_at) VALUES (?, ?, unixepoch())
     ON CONFLICT(coupon_code, period) DO UPDATE SET sent_at = unixepoch()`).bind(coupon.code, period).run();
@@ -2554,9 +2614,9 @@ async function requestLoginCode(request, env) {
   try {
     await env.EMAIL.send({
       to: email,
-      from: { email: env.EMAIL_FROM, name: 'InviteStory' },
-      subject: `${code} is your InviteStory sign-in code`,
-      text: `Your InviteStory sign-in code is ${code}. It expires in 10 minutes. If you did not request it, ignore this email.`,
+      from: { email: env.EMAIL_FROM, name: 'Vowvel' },
+      subject: `${code} is your Vowvel sign-in code`,
+      text: `Your Vowvel sign-in code is ${code}. It expires in 10 minutes. If you did not request it, ignore this email.`,
       html: otpEmailHtml(code)
     });
   } catch (error) {
@@ -2684,11 +2744,11 @@ function sessionCookie(token, maxAge = SESSION_TTL_SECONDS) {
 }
 
 function otpEmailHtml(code) {
-  return `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:32px;color:#171512"><p style="color:#8b6b1f;font-size:12px;letter-spacing:1.5px;text-transform:uppercase">InviteStory</p><h1 style="font-family:Georgia,serif;font-weight:500">Your sign-in code</h1><p>Enter this code to save and continue editing your invitation on any device.</p><p style="font-size:32px;font-weight:700;letter-spacing:8px;margin:28px 0">${code}</p><p style="font-size:13px;color:#6c665d">The code expires in 10 minutes. If you did not request it, you can safely ignore this email.</p></div>`;
+  return `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:32px;color:#171512"><p style="color:#8b6b1f;font-size:12px;letter-spacing:1.5px;text-transform:uppercase">Vowvel</p><h1 style="font-family:Georgia,serif;font-weight:500">Your sign-in code</h1><p>Enter this code to save and continue editing your invitation on any device.</p><p style="font-size:32px;font-weight:700;letter-spacing:8px;margin:28px 0">${code}</p><p style="font-size:13px;color:#6c665d">The code expires in 10 minutes. If you did not request it, you can safely ignore this email.</p></div>`;
 }
 
 function adminOtpEmailHtml(code) {
-  return `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:32px;color:#171512"><p style="color:#8b6b1f;font-size:12px;letter-spacing:1.5px;text-transform:uppercase">InviteStory Admin</p><h1 style="font-family:Georgia,serif;font-weight:500">Your secure admin code</h1><p>Enter this code on the InviteStory admin sign-in screen.</p><p style="font-size:32px;font-weight:700;letter-spacing:8px;margin:28px 0">${code}</p><p style="font-size:13px;color:#6c665d">The code expires in 10 minutes and works once. If you did not request it, you can safely ignore this email.</p></div>`;
+  return `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:32px;color:#171512"><p style="color:#8b6b1f;font-size:12px;letter-spacing:1.5px;text-transform:uppercase">Vowvel Admin</p><h1 style="font-family:Georgia,serif;font-weight:500">Your secure admin code</h1><p>Enter this code on the Vowvel admin sign-in screen.</p><p style="font-size:32px;font-weight:700;letter-spacing:8px;margin:28px 0">${code}</p><p style="font-size:13px;color:#6c665d">The code expires in 10 minutes and works once. If you did not request it, you can safely ignore this email.</p></div>`;
 }
 
 function maskEmail(email) {
@@ -2848,12 +2908,13 @@ async function sanitiseConfig(input, env) {
       revealButtonLabel: text(input.event?.revealButtonLabel, 60),
       itineraryTitle: text(input.event?.itineraryTitle, 60),
       itinerary: itinerary.map((event) => ({
+        ...(eventIconKey(event?.icon) && { icon: event.icon }),
         time: text(event?.time, 20), title: text(event?.title, 80), description: text(event?.description, 140)
       })),
       dressCode: text(input.event?.dressCode, 80),
+      dietaryNotes: text(input.event?.dietaryNotes, 240),
       guestNotes: guestNotes(input.event),
       showGuestNote: input.event?.showGuestNote === true,
-      dietaryNotes: text(input.event?.dietaryNotes, 240),
       rsvpPhone: text(input.event?.rsvpPhone, 24)
     },
     closing: { quote: text(input.closing?.quote, 280), attribution: text(input.closing?.attribution, 100) },
@@ -2916,8 +2977,8 @@ function isEmail(value) {
 }
 
 function getPrice(env) {
-  const amount = Number.parseInt(env.INVITATION_PRICE_PAISE || '99900', 10);
-  return Number.isFinite(amount) && amount >= 100 ? amount : 99900;
+  const amount = Number.parseInt(env.INVITATION_PRICE_PAISE || '199900', 10);
+  return Number.isFinite(amount) && amount >= 100 ? amount : 199900;
 }
 
 async function readJson(request, maxBytes) {
@@ -3141,8 +3202,8 @@ async function startPayPal(request, env) {
   const order = draft.paypal_order_id ? await getPayPalOrder(env, draft.paypal_order_id) : await paypalApi(env, '/v2/checkout/orders', {
     method: 'POST', requestId: `order-${draft.id}`, body: {
       intent: 'CAPTURE', purchase_units: [{ reference_id: draft.id, custom_id: draft.id,
-        description: 'InviteStory hosted digital invitation', amount: { currency_code: 'USD', value: (draft.amount_paise / 100).toFixed(2) } }],
-      payment_source: { paypal: { experience_context: { brand_name: 'InviteStory', shipping_preference: 'NO_SHIPPING', user_action: 'PAY_NOW',
+        description: 'Vowvel hosted digital invitation', amount: { currency_code: 'USD', value: (draft.amount_paise / 100).toFixed(2) } }],
+      payment_source: { paypal: { experience_context: { brand_name: 'Vowvel', shipping_preference: 'NO_SHIPPING', user_action: 'PAY_NOW',
         return_url: `${origin}/?paypal=return&draft=${encodeURIComponent(draft.id)}`,
         cancel_url: `${origin}/?paypal=cancel&draft=${encodeURIComponent(draft.id)}` } } }
     }
@@ -3284,10 +3345,10 @@ async function requestManagerLoginCode(request, env) {
   try {
     await env.EMAIL.send({
       to: email,
-      from: { email: env.EMAIL_FROM, name: 'InviteStory' },
-      subject: `${code} is your InviteStory partner manager code`,
-      text: `Your InviteStory partner manager sign-in code is ${code}. It expires in 10 minutes. If you did not request it, ignore this email.`,
-      html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:32px;color:#171512"><p style="color:#8b6b1f;font-size:12px;letter-spacing:1.5px;text-transform:uppercase">InviteStory Partner manager</p><h1 style="font-family:Georgia,serif;font-weight:500">Your sign-in code</h1><p>Enter this code on the partner manager sign-in screen.</p><p style="font-size:32px;font-weight:700;letter-spacing:8px;margin:28px 0">${code}</p><p style="font-size:13px;color:#6c665d">The code expires in 10 minutes and works once. If you did not request it, you can safely ignore this email.</p></div>`
+      from: { email: env.EMAIL_FROM, name: 'Vowvel' },
+      subject: `${code} is your Vowvel partner manager code`,
+      text: `Your Vowvel partner manager sign-in code is ${code}. It expires in 10 minutes. If you did not request it, ignore this email.`,
+      html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:32px;color:#171512"><p style="color:#8b6b1f;font-size:12px;letter-spacing:1.5px;text-transform:uppercase">Vowvel Partner manager</p><h1 style="font-family:Georgia,serif;font-weight:500">Your sign-in code</h1><p>Enter this code on the partner manager sign-in screen.</p><p style="font-size:32px;font-weight:700;letter-spacing:8px;margin:28px 0">${code}</p><p style="font-size:13px;color:#6c665d">The code expires in 10 minutes and works once. If you did not request it, you can safely ignore this email.</p></div>`
     });
   } catch (error) {
     await env.DB.prepare('DELETE FROM manager_login_codes WHERE id = ?').bind(id).run();
@@ -3324,7 +3385,7 @@ async function managerGoogleSignIn(request, env) {
   if (response) return response;
   if (!(await safeEqual(identity.email, email))) {
     console.warn(JSON.stringify({ event: 'manager_google_denied' }));
-    return json({ error: 'This Google account is not the InviteStory partner manager.' }, 403);
+    return json({ error: 'This Google account is not the Vowvel partner manager.' }, 403);
   }
   const token = await startManagerSession(env, email);
   return json({ signedIn: true }, 200, { 'set-cookie': managerCookie(token) });
@@ -3711,9 +3772,9 @@ async function managerActivity(request, env) {
 
 async function sendDisputeEmail(env, to, subject, lines) {
   if (!env.EMAIL || !env.EMAIL_FROM || !isEmail(to)) return false;
-  const html = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:28px;color:#171512"><p style="color:#8b6b1f;font-size:12px;letter-spacing:1.5px;text-transform:uppercase">InviteStory partner programme</p>${lines.map((line) => `<p style="line-height:1.55">${escapeHtml(line).replace(/\n/g, '<br>')}</p>`).join('')}</div>`;
+  const html = `<div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:28px;color:#171512"><p style="color:#8b6b1f;font-size:12px;letter-spacing:1.5px;text-transform:uppercase">Vowvel partner programme</p>${lines.map((line) => `<p style="line-height:1.55">${escapeHtml(line).replace(/\n/g, '<br>')}</p>`).join('')}</div>`;
   try {
-    await env.EMAIL.send({ from: { email: env.EMAIL_FROM, name: 'InviteStory' }, to, subject, text: lines.join('\n\n'), html });
+    await env.EMAIL.send({ from: { email: env.EMAIL_FROM, name: 'Vowvel' }, to, subject, text: lines.join('\n\n'), html });
     return true;
   } catch (error) {
     console.error(JSON.stringify({ event: 'dispute_email_failed', message: error?.message }));
@@ -3884,8 +3945,8 @@ async function managerUpdateDispute(request, env) {
   const lines = [`An update on your issue “${dispute.subject}” (${disputeRef(id)}).`];
   if (statusChanged) lines.push(`Status: ${DISPUTE_STATUS_LABELS[requestedStatus]}.`);
   if (closing && resolution) lines.push(`Outcome: ${resolution}`);
-  if (message) lines.push(`Message from the InviteStory partner team:\n${message}`);
+  if (message) lines.push(`Message from the Vowvel partner team:\n${message}`);
   lines.push('You can reply from your partner dashboard.');
-  const emailed = await sendDisputeEmail(env, dispute.partner_email, `Update on your InviteStory issue ${disputeRef(id)}`, lines);
+  const emailed = await sendDisputeEmail(env, dispute.partner_email, `Update on your Vowvel issue ${disputeRef(id)}`, lines);
   return json({ saved: true, status: requestedStatus, emailed });
 }

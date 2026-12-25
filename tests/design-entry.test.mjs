@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { resolveDesignEntry, buildDesignAdLink } from '../design-entry.js';
 const resolve = options => resolveDesignEntry({ ids: ['1', '2', '3', 'custom-door'], ...options });
 test('admin ad links use the public studio and round-trip design and campaign options', () => {
-  const url = new URL(buildDesignAdLink(['custom-door'], { demo: 'nikah', campaign: 'Kerala & Gulf / September' }));
+  const url = new URL(buildDesignAdLink(['custom-door'], { demo: 'romantic', campaign: 'Kerala & Gulf / September' }));
   assert.equal(url.origin, 'https://diy.invitestory.in');
   assert.equal(url.searchParams.get('utm_campaign'), 'Kerala & Gulf / September');
   assert.equal(url.searchParams.get('utm_source'), 'meta');
-  assert.equal(url.searchParams.get('demo'), 'nikah');
+  assert.equal(url.searchParams.get('demo'), 'romantic');
   assert.equal(resolve({ search: url.search }).selectedId, 'custom-door');
 });
 test('admin montage links preserve selected order and do not generate empty links', () => {

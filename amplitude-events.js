@@ -5,7 +5,7 @@ export const AMPLITUDE_CONTEXT = Object.freeze({
   selected_design: ['1', '2', '3', '4', '6', 'custom'],
   payment_provider: ['razorpay', 'paypal'], currency: ['INR', 'USD'],
   validity_months: [6, 12], discount_applied: [true, false],
-  occasion_type: ['wedding', 'engagement', 'nikah', 'walima', 'reception', 'anniversary', 'other']
+  occasion_type: ['wedding', 'engagement', 'reception', 'anniversary', 'other']
 });
 export const AMPLITUDE_EVENTS = Object.freeze({
   landing_viewed: {}, design_landing_viewed: {},
@@ -46,7 +46,7 @@ export const AMPLITUDE_EVENTS = Object.freeze({
   welcome_terms_accepted: {}, publishing_terms_reviewed: {}, date_revealed: {},
   edit_invitation_shortcut_clicked: {}, slug_suggestion_used: {}, preview_opened: {},
   invitation_details_changed: {changed_field: ['inputGroom', 'inputBride', 'smartDatePicker', 'smartTimePicker',
-    'inputVenue', 'inputLocation', 'itinerary', 'page_exit']}, demo_variant_viewed: {variant: ['hindu', 'nikah', 'christian', 'modern']}
+    'inputVenue', 'inputLocation', 'itinerary', 'page_exit']}, demo_variant_viewed: {variant: ['classic', 'romantic', 'formal', 'modern']}
 });
 export const UUID_V4 = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 export function cleanAmplitudeEvent(event, properties = {}) {

@@ -773,7 +773,7 @@ button:active,
   transform: translateY(0);
 }
 
-.arabic-bismillah, .header-calligraphy {
+.header-calligraphy {
   font-family: var(--font-serif);
   font-size: 1.15rem;
   letter-spacing: 2px;
@@ -2625,7 +2625,7 @@ textarea:disabled {
 
 .smart-date-box input[type="date"],
 .smart-date-box input[type="time"] {
-  color-scheme: dark;
+  color-scheme: light;
   cursor: pointer;
 }
 
@@ -4751,45 +4751,34 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
   }
 }
 
-/* ==========================================================================
-   IVORY ATELIER: BESPOKE DESIGN SYSTEM FOR CREATE INVITATION SECTION
-   Applied to .studio-dashboard-card and all Create Invitation components.
-   Guarantees WCAG AAA 7:1+ contrast and crystal-clear readability.
-   Does NOT affect the invitation card inside or video media stage.
-   ========================================================================== */
-
+/* Editor chrome only. Legacy accent names are also used by the studio controls. */
 .studio-dashboard-card {
-  /* Surfaces & Backgrounds */
-  --surface: #FCF9F4;              /* Primary app canvas (Warm Ivory Alabaster) */
-  --surface-container: #FFFFFF;    /* Primary card surface */
-  --surface-container-low: #F6F3EE;/* Secondary input containers, subtle trays */
-  --surface-dim: #DCDAD5;          /* Inactive track / divider fills */
-  --border-subtle: #E8E3DA;        /* Hairline borders on cards */
-  --border-active: #8F6317;        /* Active gold selection ring */
-
-  /* Typography & Foreground */
-  --text-primary: #1A1615;         /* Deep Espresso Charcoal (WCAG AAA 7:1+ contrast) */
-  --text-secondary: #5E564E;       /* Muted warm grey for captions & helper text */
-  --text-tertiary: #8C8276;        /* Subtle timestamps, character counts */
-
-  /* Brand Accents & State */
-  --primary-gold: #8F6317;         /* Antique Heirloom Gold */
-  --primary-gold-bright: #D2952E;  /* Gradient start / highlight tone */
-  --gold-gradient: linear-gradient(135deg, #E0A838 0%, #8F6317 100%);
-  --gold-subtle-bg: #FBF4E8;       /* Pill badges, active tab backgrounds */
-  --accent-success: #2E7D5B;       /* "Draft saved", "Active SSL" green chips */
+  --surface: #fff;
+  --surface-container: #fff;
+  --surface-container-low: var(--g-band, #f7f7f7);
+  --surface-dim: var(--g-line, #d4d4d4);
+  --border-subtle: #ddd;
+  --border-active: #000;
+  --text-primary: #111;
+  --text-secondary: var(--g-muted, #494949);
+  --text-tertiary: #555;
+  --primary-gold: #111;
+  --primary-gold-bright: #333;
+  --gold-gradient: #000;
+  --gold-subtle-bg: #f1f1f1;
+  --accent-success: #111;
 
   background: var(--surface) !important;
   color: var(--text-primary) !important;
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif) !important;
   border: 1px solid var(--border-subtle) !important;
   border-radius: 24px !important;
-  box-shadow: 0 24px 70px rgba(26, 22, 21, 0.12), 0 4px 20px rgba(143, 99, 23, 0.08) !important;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.12), 0 4px 20px rgba(0, 0, 0, 0.08) !important;
 }
 
 /* Studio Header: "Create invitation" */
 .studio-dashboard-card .studio-header {
-  background: rgba(252, 249, 244, 0.97) !important;
+  background: rgba(255, 255, 255, 0.97) !important;
   border-bottom: 1px solid var(--border-subtle) !important;
   padding: 14px 20px !important;
 }
@@ -4808,7 +4797,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 }
 
 .studio-dashboard-card #studioHeading {
-  font-family: 'Playfair Display', 'EB Garamond', Georgia, serif !important;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif) !important;
   font-size: 1.25rem !important;
   font-weight: 700 !important;
   color: var(--text-primary) !important;
@@ -4820,7 +4809,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
   background: var(--surface-container-low) !important;
   border: 1px solid var(--border-subtle) !important;
   color: var(--text-tertiary) !important;
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif) !important;
   font-size: 0.65rem !important;
   font-weight: 600 !important;
 }
@@ -4829,16 +4818,16 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
   background: var(--surface-container-low) !important;
   border: 1.5px solid var(--border-subtle) !important;
   color: var(--text-primary) !important;
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif) !important;
   font-size: 0.78rem !important;
   font-weight: 600 !important;
   border-radius: 99px !important;
-  box-shadow: 0 2px 8px rgba(26, 22, 21, 0.04) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
   transition: all 0.2s ease !important;
 }
 
 .studio-dashboard-card .mobile-peek-btn:hover {
-  background: #EFEAE2 !important;
+  background: #f7f7f7 !important;
   border-color: var(--border-active) !important;
   color: var(--primary-gold) !important;
   transform: translateY(-1px);
@@ -4860,7 +4849,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 
 .studio-dashboard-card .close-modal-btn:hover {
   color: var(--text-primary) !important;
-  background: #EFEAE2 !important;
+  background: #f7f7f7 !important;
   border-color: var(--primary-gold) !important;
 }
 
@@ -4881,7 +4870,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 }
 
 .studio-dashboard-card .guide-kicker {
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif) !important;
   font-size: 0.65rem !important;
   font-weight: 700 !important;
   text-transform: uppercase !important;
@@ -4903,7 +4892,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 }
 
 .studio-dashboard-card .build-guide-actions .edit-invitation-shortcut {
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif) !important;
   font-size: 0.68rem !important;
   font-weight: 600 !important;
   border-radius: 8px !important;
@@ -4915,7 +4904,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 
 .studio-dashboard-card .guide-action-primary {
   background: var(--gold-subtle-bg) !important;
-  border: 1px solid rgba(143, 99, 23, 0.3) !important;
+  border: 1px solid rgba(0, 0, 0, 0.3) !important;
   color: var(--primary-gold) !important;
   font-weight: 700 !important;
 }
@@ -4933,7 +4922,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 }
 
 .studio-dashboard-card .guide-progress-label {
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif) !important;
   font-size: 0.68rem !important;
   font-weight: 700 !important;
   color: var(--text-primary) !important;
@@ -4977,7 +4966,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
   background: var(--surface-container) !important;
   border: 1px solid var(--border-subtle) !important;
   color: var(--text-secondary) !important;
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif) !important;
   font-size: 0.68rem !important;
   font-weight: 600 !important;
   display: flex !important;
@@ -4992,7 +4981,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 
 .studio-dashboard-card .guide-steps .studio-tab-btn:hover {
   background: var(--surface-container-low) !important;
-  border-color: rgba(143, 99, 23, 0.4) !important;
+  border-color: rgba(0, 0, 0, 0.4) !important;
   color: var(--primary-gold) !important;
 }
 
@@ -5029,7 +5018,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
   background: var(--gold-subtle-bg) !important;
   border-color: var(--border-active) !important;
   color: var(--primary-gold) !important;
-  box-shadow: 0 2px 6px rgba(143, 99, 23, 0.12) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12) !important;
 }
 
 .studio-dashboard-card .guide-steps .studio-tab-btn.active span:first-child,
@@ -5050,7 +5039,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 
 /* Step 1: Opening Style (#tabDoors) */
 #tabDoors .doors-intro .doors-kicker {
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif) !important;
   font-size: 0.68rem !important;
   font-weight: 700 !important;
   text-transform: uppercase !important;
@@ -5060,7 +5049,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 }
 
 #tabDoors .doors-intro h4 {
-  font-family: 'Playfair Display', 'EB Garamond', Georgia, serif !important;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif) !important;
   font-size: 1.45rem !important;
   font-weight: 700 !important;
   color: var(--text-primary) !important;
@@ -5069,7 +5058,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 }
 
 #tabDoors .tab-subtitle {
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif) !important;
   font-size: 0.78rem !important;
   color: var(--text-secondary) !important;
   margin-bottom: 12px !important;
@@ -5081,7 +5070,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
   border-radius: 12px !important;
   padding: 10px 14px !important;
   color: var(--text-secondary) !important;
-  box-shadow: 0 2px 8px rgba(26, 22, 21, 0.02) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02) !important;
   margin-bottom: 14px !important;
 }
 
@@ -5096,7 +5085,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
   background: var(--surface-container) !important;
   border: 1.5px solid var(--border-subtle) !important;
   color: var(--text-secondary) !important;
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif) !important;
   font-size: 0.74rem !important;
   font-weight: 600 !important;
   padding: 6px 12px !important;
@@ -5113,7 +5102,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
   border-color: var(--border-active) !important;
   background: var(--primary-gold) !important;
   color: #FFFFFF !important;
-  box-shadow: 0 2px 8px rgba(143, 99, 23, 0.25) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25) !important;
 }
 
 /* Door Option Cards */
@@ -5142,7 +5131,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 
 #tabDoors .door-option-card:hover {
   background: var(--surface-container-low) !important;
-  border-color: rgba(143, 99, 23, 0.45) !important;
+  border-color: rgba(0, 0, 0, 0.45) !important;
   transform: none !important;
   box-shadow: none !important;
 }
@@ -5163,7 +5152,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #8f6317;
+  background: #111;
   color: white;
   font: 700 14px/1 Arial, sans-serif;
 }
@@ -5182,7 +5171,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 #tabDoors .door-info { justify-content: center; min-height: 36px; }
 
 #tabDoors .door-title {
-  font-family: 'Playfair Display', 'EB Garamond', Georgia, serif !important;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif) !important;
   font-size: 14px !important;
   font-weight: 700 !important;
   color: var(--text-primary) !important;
@@ -5198,7 +5187,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 
 #tabDoors .door-desc {
   display: none;
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif) !important;
   font-size: 0.74rem !important;
   color: var(--text-secondary) !important;
   line-height: 1.4 !important;
@@ -5237,13 +5226,13 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
   border-radius: 27px !important;
   background: var(--gold-gradient) !important;
   color: #FFFFFF !important;
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif) !important;
   font-size: 0.98rem !important;
   font-weight: 700 !important;
   letter-spacing: 0.02em !important;
   border: none !important;
   cursor: pointer !important;
-  box-shadow: 0 6px 20px rgba(143, 99, 23, 0.28) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28) !important;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
   display: flex !important;
   align-items: center !important;
@@ -5253,7 +5242,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 #tabDoors .doors-next-action .next-step-btn:hover {
   filter: brightness(1.06) !important;
   transform: translateY(-1.5px) !important;
-  box-shadow: 0 8px 24px rgba(143, 99, 23, 0.35) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
 }
 
 /* Universal Readability & Contrast Overrides inside .studio-dashboard-card */
@@ -5267,7 +5256,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 
 .studio-dashboard-card .tab-subtitle {
   color: var(--text-secondary) !important;
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif) !important;
   font-size: 0.8rem !important;
   line-height: 1.45 !important;
   font-weight: 500 !important;
@@ -5277,7 +5266,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 .studio-dashboard-card .form-hint,
 .studio-dashboard-card .field-help {
   color: var(--text-secondary) !important;
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif) !important;
   font-size: 0.74rem !important;
   line-height: 1.4 !important;
   font-weight: 500 !important;
@@ -5286,7 +5275,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 
 .studio-dashboard-card label:not(.section-toggle-switch) {
   color: var(--text-secondary) !important;
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif) !important;
   font-size: 0.7rem !important;
   font-weight: 700 !important;
   text-transform: uppercase !important;
@@ -5305,7 +5294,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
   color: var(--text-primary) !important;
   border: 1.5px solid var(--border-subtle) !important;
   border-radius: 12px !important;
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif) !important;
 }
 
 .studio-dashboard-card input:focus,
@@ -5313,16 +5302,16 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 .studio-dashboard-card textarea:focus {
   border-color: var(--border-active) !important;
   outline: none !important;
-  box-shadow: 0 0 0 3px rgba(143, 99, 23, 0.16) !important;
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.16) !important;
 }
 
 .studio-dashboard-card .secondary-glass-btn {
   background: var(--surface-container) !important;
   border: 1.5px solid var(--border-subtle) !important;
   color: var(--text-primary) !important;
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif) !important;
   font-weight: 600 !important;
-  box-shadow: 0 1px 3px rgba(26, 22, 21, 0.04) !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
   transition: all 0.2s ease !important;
 }
 
@@ -5335,14 +5324,14 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 .studio-dashboard-card .primary-gold-btn {
   background: var(--gold-gradient) !important;
   color: #FFFFFF !important;
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif) !important;
   font-weight: 700 !important;
-  box-shadow: 0 6px 20px rgba(143, 99, 23, 0.28) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28) !important;
 }
 
 .studio-dashboard-card .rights-check {
   color: var(--text-primary) !important;
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif) !important;
 }
 
 .studio-dashboard-card .rights-check input {
@@ -5364,12 +5353,12 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
   background: var(--surface-container) !important;
   border: 1.5px solid var(--border-subtle) !important;
   color: var(--text-primary) !important;
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif) !important;
   font-size: 0.84rem !important;
   font-weight: 700 !important;
   cursor: pointer !important;
   transition: all 0.2s ease !important;
-  box-shadow: 0 1px 3px rgba(26, 22, 21, 0.04) !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04) !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -5387,12 +5376,12 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
   border-radius: 24px !important;
   background: var(--gold-gradient) !important;
   color: #FFFFFF !important;
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif) !important;
   font-size: 0.86rem !important;
   font-weight: 700 !important;
   border: none !important;
   cursor: pointer !important;
-  box-shadow: 0 4px 14px rgba(143, 99, 23, 0.28) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
   transition: all 0.2s ease !important;
   display: flex !important;
   align-items: center !important;
@@ -5402,7 +5391,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 .studio-dashboard-card .tab-step-nav-split .next-step-btn:hover {
   filter: brightness(1.06) !important;
   transform: translateY(-1px) !important;
-  box-shadow: 0 6px 18px rgba(143, 99, 23, 0.35) !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35) !important;
 }
 
 /* Hide redundant preview button dock in bottom action bar */
@@ -5414,26 +5403,26 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 #tabDetails {
   background-color: var(--surface) !important;
   color: var(--text-primary);
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif);
   padding: 18px 16px 32px;
   border-radius: 20px;
   border: 1px solid var(--border-subtle);
-  box-shadow: 0 4px 28px rgba(26, 22, 21, 0.05);
+  box-shadow: 0 4px 28px rgba(0, 0, 0, 0.05);
 }
 
 /* Atelier Banner Header */
 #tabDetails .atelier-hero-banner {
-  background: linear-gradient(180deg, #FFFFFF 0%, #F9F5EE 100%);
+  background: linear-gradient(180deg, #FFFFFF 0%, #f7f7f7 100%);
   border: 1px solid var(--border-subtle);
   border-radius: 16px;
   padding: 16px 18px;
   margin-bottom: 16px;
-  box-shadow: 0 2px 10px rgba(143, 99, 23, 0.04);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
 }
 
 #tabDetails .atelier-hero-kicker {
   display: inline-block;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif);
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -5443,7 +5432,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 }
 
 #tabDetails .atelier-hero-title {
-  font-family: 'Playfair Display', 'EB Garamond', Georgia, serif;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif);
   font-size: 1.6rem;
   font-weight: 700;
   line-height: 1.25;
@@ -5453,7 +5442,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 }
 
 #tabDetails .atelier-hero-subtitle {
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif);
   font-size: 0.76rem;
   color: var(--text-secondary);
   line-height: 1.5;
@@ -5496,26 +5485,26 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
   border-radius: 16px;
   padding: 18px 16px;
   margin-bottom: 14px;
-  box-shadow: 0 2px 12px rgba(26, 22, 21, 0.03);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.03);
 }
 
 #tabDetails .atelier-gold-badge {
   display: inline-block;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif);
   font-size: 0.65rem;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--primary-gold);
   background: var(--gold-subtle-bg);
-  border: 1px solid rgba(143, 99, 23, 0.25);
+  border: 1px solid rgba(0, 0, 0, 0.25);
   padding: 2px 8px;
   border-radius: 12px;
   margin-bottom: 6px;
 }
 
 #tabDetails .preset-packs-title {
-  font-family: 'Playfair Display', 'EB Garamond', Georgia, serif;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif);
   font-size: 1.15rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -5523,7 +5512,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 }
 
 #tabDetails .preset-packs-subtitle {
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif);
   font-size: 0.72rem;
   color: var(--text-secondary);
   margin: 0 0 12px 0;
@@ -5551,16 +5540,16 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 }
 
 #tabDetails .preset-pack-btn:hover {
-  background: #F1ECE3;
-  border-color: rgba(143, 99, 23, 0.45);
+  background: #f7f7f7;
+  border-color: rgba(0, 0, 0, 0.45);
   transform: translateY(-1.5px);
-  box-shadow: 0 4px 14px rgba(143, 99, 23, 0.08);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
 }
 
 #tabDetails .preset-pack-btn.active {
   background: var(--gold-subtle-bg);
   border-color: var(--border-active);
-  box-shadow: 0 0 0 2px rgba(143, 99, 23, 0.2), 0 4px 14px rgba(143, 99, 23, 0.12);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.2), 0 4px 14px rgba(0, 0, 0, 0.12);
 }
 
 #tabDetails .preset-pack-btn .pack-icon {
@@ -5575,7 +5564,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 }
 
 #tabDetails .preset-pack-btn .pack-info strong {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif);
   font-size: 0.85rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -5589,7 +5578,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 }
 
 #tabDetails .preset-pack-btn .pack-info small {
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif);
   font-size: 0.66rem;
   color: var(--text-secondary);
   margin-top: 2px;
@@ -5607,7 +5596,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 }
 
 #tabDetails .atelier-legend {
-  font-family: 'Playfair Display', 'EB Garamond', Georgia, serif;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif);
   font-size: 1.15rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -5616,12 +5605,12 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 }
 
 #tabDetails .atelier-legend span {
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif);
   font-size: 0.72rem;
   font-weight: 800;
   color: var(--primary-gold);
   background: var(--gold-subtle-bg);
-  border: 1px solid rgba(143, 99, 23, 0.2);
+  border: 1px solid rgba(0, 0, 0, 0.2);
   width: 22px;
   height: 22px;
   border-radius: 50%;
@@ -5632,14 +5621,14 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 }
 
 #tabDetails .atelier-core-tag {
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif);
   font-size: 0.65rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #2E7D5B;
-  background: #EAF5F0;
-  border: 1px solid rgba(46, 125, 91, 0.25);
+  color: #111;
+  background: #f7f7f7;
+  border: 1px solid rgba(0, 0, 0, 0.25);
   padding: 2px 8px;
   border-radius: 12px;
 }
@@ -5653,7 +5642,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 
 /* Form Labels & Inputs inside #tabDetails */
 #tabDetails label:not(.section-toggle-switch) {
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif);
   font-size: 0.7rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -5671,7 +5660,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 #tabDetails input[type="time"],
 #tabDetails select,
 #tabDetails textarea {
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif);
   font-size: 0.92rem;
   font-weight: 500;
   color: var(--text-primary);
@@ -5689,8 +5678,8 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 #tabDetails textarea:focus {
   border-color: var(--border-active);
   outline: none;
-  box-shadow: 0 0 0 3px rgba(143, 99, 23, 0.16);
-  background: #FFFEFC;
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.16);
+  background: #fff;
 }
 
 #tabDetails .form-hint {
@@ -5718,7 +5707,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 }
 
 #tabDetails .smart-date-title {
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif);
   font-size: 0.74rem;
   font-weight: 800;
   text-transform: uppercase;
@@ -5735,12 +5724,12 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 }
 
 #tabDetails .datetime-live-badge {
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif);
   font-size: 0.72rem;
   font-weight: 700;
   color: var(--primary-gold);
   background: var(--gold-subtle-bg);
-  border: 1px solid rgba(143, 99, 23, 0.3);
+  border: 1px solid rgba(0, 0, 0, 0.3);
   padding: 4px 10px;
   border-radius: 20px;
   white-space: nowrap;
@@ -5757,8 +5746,8 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 }
 
 #tabDetails details.atelier-tray[open] {
-  border-color: rgba(143, 99, 23, 0.35);
-  box-shadow: 0 4px 18px rgba(26, 22, 21, 0.04);
+  border-color: rgba(0, 0, 0, 0.35);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.04);
 }
 
 #tabDetails .atelier-tray-summary {
@@ -5788,12 +5777,12 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 }
 
 #tabDetails .tray-number {
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif);
   font-size: 0.72rem;
   font-weight: 800;
   color: var(--primary-gold);
   background: var(--gold-subtle-bg);
-  border: 1px solid rgba(143, 99, 23, 0.25);
+  border: 1px solid rgba(0, 0, 0, 0.25);
   width: 28px;
   height: 28px;
   border-radius: 50%;
@@ -5804,7 +5793,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 }
 
 #tabDetails .tray-summary-text strong {
-  font-family: 'Playfair Display', 'EB Garamond', Georgia, serif;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif);
   font-size: 1.05rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -5889,7 +5878,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 }
 
 #tabDetails .subcard-title {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif);
   font-size: 0.95rem;
   font-weight: 700;
   color: var(--text-primary);
@@ -5900,7 +5889,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
   background: #FFFFFF;
   border: 1.5px solid var(--border-subtle);
   color: var(--text-secondary);
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif);
   font-size: 0.72rem;
   font-weight: 600;
   padding: 6px 12px;
@@ -5919,7 +5908,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
   border-color: var(--border-active);
   color: #FFFFFF;
   background: var(--primary-gold);
-  box-shadow: 0 2px 8px rgba(143, 99, 23, 0.25);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
 }
 
 /* Section Toggle Switches */
@@ -5928,7 +5917,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
   align-items: center;
   gap: 7px;
   cursor: pointer;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif);
   font-size: 0.72rem;
   font-weight: 600;
   color: var(--text-secondary);
@@ -6021,7 +6010,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
   border: 1.5px solid var(--border-subtle);
   border-radius: 12px;
   color: var(--text-primary);
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif);
   font-weight: 700;
   font-size: 0.85rem;
   cursor: pointer;
@@ -6057,7 +6046,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
   border-radius: 28px;
   background: var(--gold-gradient);
   color: #FFFFFF;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif);
   font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0.02em;
@@ -6067,14 +6056,14 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
   align-items: center;
   justify-content: center;
   gap: 8px;
-  box-shadow: 0 6px 20px rgba(143, 99, 23, 0.28);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 #tabDetails .atelier-dock-primary-btn:hover {
   filter: brightness(1.06);
   transform: translateY(-1.5px);
-  box-shadow: 0 8px 24px rgba(143, 99, 23, 0.35);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
 #tabDetails .atelier-dock-primary-btn:active {
@@ -6096,7 +6085,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
   background: transparent;
   border: none;
   color: var(--text-secondary);
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif);
   font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
@@ -6110,14 +6099,14 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 }
 
 #tabDetails .atelier-dock-status {
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif);
   font-size: 0.72rem;
   font-weight: 600;
   color: var(--accent-success);
-  background: #EAF5F0;
+  background: #f7f7f7;
   padding: 3px 9px;
   border-radius: 12px;
-  border: 1px solid rgba(46, 125, 91, 0.2);
+  border: 1px solid rgba(0, 0, 0, 0.2);
 }
 
 @media (max-width: 540px) {
@@ -6149,12 +6138,12 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
   border-radius: 14px !important;
   padding: 12px 16px !important;
   margin: 14px 0 !important;
-  box-shadow: 0 2px 8px rgba(26, 22, 21, 0.04) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
 }
 
 #tabMusic .now-playing-bar.playing {
   border-color: var(--border-active) !important;
-  box-shadow: 0 0 0 2px rgba(143, 99, 23, 0.15), 0 4px 12px rgba(143, 99, 23, 0.08) !important;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.15), 0 4px 12px rgba(0, 0, 0, 0.08) !important;
 }
 
 #tabMusic .now-playing-label {
@@ -6183,9 +6172,9 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 }
 
 #tabMusic .now-playing-status.playing {
-  background: #EAF5F0 !important;
-  color: #2E7D5B !important;
-  border-color: rgba(46, 125, 91, 0.3) !important;
+  background: #f7f7f7 !important;
+  color: #111 !important;
+  border-color: rgba(0, 0, 0, 0.3) !important;
 }
 
 #tabMusic .eq-bar {
@@ -6207,7 +6196,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
   background: #FFFFFF !important;
   border: 1.5px solid var(--border-subtle) !important;
   color: var(--text-primary) !important;
-  box-shadow: 0 2px 6px rgba(26, 22, 21, 0.04) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04) !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -6237,13 +6226,13 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
   background: var(--gold-gradient) !important;
   border: none !important;
   color: #FFFFFF !important;
-  box-shadow: 0 4px 14px rgba(143, 99, 23, 0.28) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28) !important;
 }
 
 #tabMusic #musicPlayPauseBtn:not(:disabled):hover {
   filter: brightness(1.08) !important;
   transform: translateY(-1px) scale(1.05) !important;
-  box-shadow: 0 6px 18px rgba(143, 99, 23, 0.35) !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35) !important;
 }
 
 #tabMusic .volume-slider-group {
@@ -6269,7 +6258,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
   background: var(--primary-gold) !important;
   width: 16px !important;
   height: 16px !important;
-  box-shadow: 0 2px 6px rgba(143, 99, 23, 0.35) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35) !important;
 }
 
 #tabMusic .volume-slider::-moz-range-thumb {
@@ -6277,7 +6266,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
   width: 16px !important;
   height: 16px !important;
   border: none !important;
-  box-shadow: 0 2px 6px rgba(143, 99, 23, 0.35) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35) !important;
 }
 
 #tabMusic .divider-with-text {
@@ -6290,13 +6279,13 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 #tabMusic .divider-with-text::after {
   content: '' !important;
   flex: 1 !important;
-  border-bottom: 1px dashed rgba(143, 99, 23, 0.35) !important;
+  border-bottom: 1px dashed rgba(0, 0, 0, 0.35) !important;
 }
 
 #tabMusic .divider-with-text span {
   padding: 0 12px !important;
   color: var(--primary-gold) !important;
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif) !important;
   font-size: 0.68rem !important;
   font-weight: 800 !important;
   letter-spacing: 0.08em !important;
@@ -6305,14 +6294,14 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 
 #tabMusic .custom-file-upload-btn {
   background: #FFFFFF !important;
-  border: 1.5px solid rgba(143, 99, 23, 0.45) !important;
+  border: 1.5px solid rgba(0, 0, 0, 0.45) !important;
   color: var(--primary-gold) !important;
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif) !important;
   font-weight: 700 !important;
   font-size: 0.82rem !important;
   border-radius: 12px !important;
   padding: 10px 18px !important;
-  box-shadow: 0 1px 4px rgba(143, 99, 23, 0.08) !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08) !important;
   display: inline-flex !important;
   align-items: center !important;
   gap: 6px !important;
@@ -6328,14 +6317,14 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 
 #tabMusic #audioFileName {
   color: var(--text-secondary) !important;
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif) !important;
   font-size: 0.8rem !important;
   font-weight: 500 !important;
 }
 
 #tabMusic .music-tips {
   background: var(--gold-subtle-bg) !important;
-  border: 1.5px solid rgba(143, 99, 23, 0.22) !important;
+  border: 1.5px solid rgba(0, 0, 0, 0.22) !important;
   border-radius: 14px !important;
   padding: 12px 16px !important;
   margin-top: 14px !important;
@@ -6343,7 +6332,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 
 #tabMusic .music-tips p {
   color: var(--text-primary) !important;
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif) !important;
   font-size: 0.76rem !important;
   line-height: 1.45 !important;
   font-weight: 500 !important;
@@ -6394,7 +6383,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 
 #tabThemes .theme-swatch-btn:hover {
   background: transparent !important;
-  border-color: #8e8578 !important;
+  border-color: #888 !important;
   transform: none !important;
   box-shadow: none !important;
 }
@@ -6424,7 +6413,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
   clip-path: inset(50%);
   white-space: nowrap;
   color: var(--text-primary) !important;
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif) !important;
   font-size: 0.9rem !important;
   font-weight: 600 !important;
   letter-spacing: 0.01em !important;
@@ -6441,7 +6430,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
   border-radius: 24px !important;
   height: 48px !important;
   color: var(--text-primary) !important;
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif) !important;
   font-size: 0.86rem !important;
   font-weight: 700 !important;
   display: flex !important;
@@ -6449,7 +6438,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
   justify-content: center !important;
   gap: 8px !important;
   margin: 16px 0 !important;
-  box-shadow: 0 2px 6px rgba(26, 22, 21, 0.04) !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04) !important;
 }
 
 #tabThemes #previewFromThemesBtn:hover {
@@ -6463,7 +6452,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
    ========================================================================== */
 #tabPublish .paid-correction-notice {
   background: var(--gold-subtle-bg) !important;
-  border: 1.5px solid rgba(143, 99, 23, 0.3) !important;
+  border: 1.5px solid rgba(0, 0, 0, 0.3) !important;
   border-radius: 14px !important;
   padding: 14px 16px !important;
   margin-bottom: 18px !important;
@@ -6495,7 +6484,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 }
 
 #tabPublish .publish-intro h4 {
-  font-family: 'Playfair Display', 'EB Garamond', Georgia, serif !important;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif) !important;
   font-size: 1.45rem !important;
   font-weight: 700 !important;
   color: var(--text-primary) !important;
@@ -6517,9 +6506,9 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 #tabPublish .publish-guidance {
   background: var(--gold-subtle-bg) !important;
   border-left: 3px solid var(--primary-gold) !important;
-  border-top: 1px solid rgba(143, 99, 23, 0.18) !important;
-  border-right: 1px solid rgba(143, 99, 23, 0.18) !important;
-  border-bottom: 1px solid rgba(143, 99, 23, 0.18) !important;
+  border-top: 1px solid rgba(0, 0, 0, 0.18) !important;
+  border-right: 1px solid rgba(0, 0, 0, 0.18) !important;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.18) !important;
   border-radius: 0 12px 12px 0 !important;
   padding: 12px 16px !important;
   color: var(--text-primary) !important;
@@ -6565,7 +6554,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 
 #tabPublish .subdomain-field:focus-within {
   border-color: var(--border-active) !important;
-  box-shadow: 0 0 0 3px rgba(143, 99, 23, 0.16) !important;
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.16) !important;
 }
 
 #tabPublish .subdomain-field input {
@@ -6593,7 +6582,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 
 #tabPublish .subdomain-suggestion .subtle-chip-btn {
   background: var(--gold-subtle-bg) !important;
-  border: 1px solid rgba(143, 99, 23, 0.25) !important;
+  border: 1px solid rgba(0, 0, 0, 0.25) !important;
   color: var(--text-secondary) !important;
   font-size: 0.74rem !important;
   padding: 6px 12px !important;
@@ -6614,12 +6603,12 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 }
 
 #tabPublish .slug-status[data-available="true"] {
-  color: #2E7D5B !important;
+  color: #111 !important;
   font-weight: 600 !important;
 }
 
 #tabPublish .slug-status[data-available="false"] {
-  color: #C0392B !important;
+  color: #111 !important;
   font-weight: 600 !important;
 }
 
@@ -6631,7 +6620,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
   color: var(--text-primary) !important;
   font-size: 0.75rem !important;
   font-weight: 500 !important;
-  box-shadow: 0 1px 4px rgba(26, 22, 21, 0.02) !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02) !important;
 }
 
 #tabPublish .checkout-privacy-choice {
@@ -6667,7 +6656,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
   display: flex !important;
   justify-content: space-between !important;
   align-items: center !important;
-  box-shadow: 0 2px 8px rgba(26, 22, 21, 0.03) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03) !important;
 }
 
 #tabPublish .publish-summary span {
@@ -6699,13 +6688,13 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
   border-radius: 27px !important;
   background: var(--gold-gradient) !important;
   color: #FFFFFF !important;
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif) !important;
   font-size: 1rem !important;
   font-weight: 700 !important;
   letter-spacing: 0.02em !important;
   border: none !important;
   cursor: pointer !important;
-  box-shadow: 0 6px 20px rgba(143, 99, 23, 0.28) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28) !important;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
   display: flex !important;
   align-items: center !important;
@@ -6715,7 +6704,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 #tabPublish .publish-button:hover {
   filter: brightness(1.06) !important;
   transform: translateY(-1.5px) !important;
-  box-shadow: 0 8px 24px rgba(143, 99, 23, 0.35) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
 }
 
 #tabPublish .checkout-trust-row {
@@ -6732,7 +6721,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 #tabPublish .checkout-trust-row span::before {
   content: '✓' !important;
   margin-right: 0.28rem !important;
-  color: #2E7D5B !important;
+  color: #111 !important;
   font-weight: 700 !important;
 }
 
@@ -6752,7 +6741,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 
 #tabPublish .field-error {
   display: block !important;
-  color: #C0392B !important;
+  color: #111 !important;
   font-size: 0.74rem !important;
   font-weight: 600 !important;
   margin-top: 6px !important;
@@ -6817,16 +6806,16 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
   border-radius: 16px !important;
   padding: 24px 18px !important;
   text-align: center !important;
-  box-shadow: 0 4px 16px rgba(26, 22, 21, 0.04) !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04) !important;
 }
 
 #tabPublish .publish-success .success-mark {
   width: 3.2rem !important;
   height: 3.2rem !important;
   border-radius: 50% !important;
-  border: 2px solid #2E7D5B !important;
-  color: #2E7D5B !important;
-  background: #EAF5F0 !important;
+  border: 2px solid #111 !important;
+  color: #111 !important;
+  background: #f7f7f7 !important;
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -6834,7 +6823,7 @@ body.client-mode #studioWalkthrough, body.client-mode #walkthroughPrompt { displ
 }
 
 #tabPublish .publish-success h4 {
-  font-family: 'Playfair Display', Georgia, serif !important;
+  font-family: var(--g-sans, Manrope, system-ui, sans-serif) !important;
   font-size: 1.35rem !important;
   font-weight: 700 !important;
   color: var(--text-primary) !important;

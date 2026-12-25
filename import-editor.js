@@ -26,8 +26,30 @@ export function setupInvitationImport({ track, getItinerary, setItinerary, syncP
     return { mimeType: file.type, data: dataUrl.split(',')[1] };
   }
 
+  const compare = byId('compareImport');
+  function compareCurrent(show) {
+    compare.setAttribute('aria-pressed', String(show));
+    compare.textContent = show ? 'Hide current details' : 'Compare with current details';
+    for (const line of rows.querySelectorAll('[data-current]')) {
+      line.hidden = !show;
+      if (!show) continue;
+      const key = line.dataset.current;
+      const current = key === 'itinerary'
+        ? getItinerary().map(event => [event.time, event.title, event.description].filter(Boolean).join(' · ')).join('\n')
+        : byId(IMPORT_FIELDS[key][1]).value.trim();
+      line.textContent = 'Current · ' + (current || 'Empty');
+    }
+  }
+  compare.addEventListener('click', () => compareCurrent(compare.getAttribute('aria-pressed') !== 'true'));
+  function refreshComparison() {
+    if (!review.classList.contains('hidden') && compare.getAttribute('aria-pressed') === 'true') compareCurrent(true);
+  }
+
   function renderReview(fields) {
     rows.replaceChildren();
+    const unchanged = document.createElement('details');
+    const summary = document.createElement('summary');
+    unchanged.append(summary);
     for (const [key, value] of Object.entries(fields)) {
       const wrapper = document.createElement('div');
       wrapper.className = 'import-review-row';
@@ -39,7 +61,11 @@ export function setupInvitationImport({ track, getItinerary, setItinerary, syncP
       const name = document.createElement('span');
       name.textContent = key === 'itinerary' ? 'Other events (replaces your schedule)' : IMPORT_FIELDS[key][0];
       label.append(choice, name);
-      wrapper.append(label);
+      const current = document.createElement('div');
+      current.dataset.current = key;
+      const suggested = document.createElement('strong');
+      suggested.textContent = 'Suggested';
+      wrapper.append(label, current, suggested);
       if (key === 'itinerary') {
         const list = document.createElement('ul');
         for (const event of value) {
@@ -58,8 +84,16 @@ export function setupInvitationImport({ track, getItinerary, setItinerary, syncP
         input.addEventListener('input', () => { choice.checked = true; });
         wrapper.append(input);
       }
-      rows.append(wrapper);
+      const matches = key === 'itinerary'
+        ? JSON.stringify(value) === JSON.stringify(getItinerary())
+        : String(value).trim() === byId(IMPORT_FIELDS[key][1]).value.trim();
+      (matches ? unchanged : rows).append(wrapper);
     }
+    if (unchanged.childElementCount > 1) {
+      summary.textContent = (unchanged.childElementCount - 1) + ' matching suggestions';
+      rows.append(unchanged);
+    }
+    compareCurrent(true);
     review.classList.remove('hidden');
     byId('importReviewTitle').focus();
     track('autofill_reviewed', { source: source(), field_count: Object.keys(fields).length });
@@ -152,8 +186,10 @@ export function setupInvitationImport({ track, getItinerary, setItinerary, syncP
     status.textContent = 'Autofill undone. Any manual edits made afterward have been kept.';
     track('autofill_undone');
   });
-  return { setAvailable(enabled) {
+  byId('manualEntry').onclick = () => document.querySelector('[data-builder-view="details"]').click();
+  return { refreshComparison, setAvailable(enabled) {
     available = Boolean(enabled);
+    byId('importUnavailable').hidden = available;
     read.disabled = !available || busy;
     status.textContent = available ? '' : 'Card autofill is not available yet. Enter your details below.';
   } };

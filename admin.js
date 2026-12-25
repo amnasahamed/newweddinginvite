@@ -6,7 +6,7 @@ import {
   createPager, skeletonRows, el, makeButton, pill, relativeTime, formatCount, downloadCsv
 } from './console-kit.js';
 
-/* InviteStory Admin — overview, sales, customers, promotions, partners, designs, sections, operations */
+/* Vowvel Admin — overview, sales, customers, promotions, partners, designs, sections, operations */
 
 let reportingCurrency = 'INR';
 let signedIn = false;
@@ -41,7 +41,7 @@ const logoutBtn = $('logoutBtn');
 const requestCodeForm = $('requestCodeForm');
 const verifyCodeForm = $('verifyCodeForm');
 const loginMessage = $('loginMessage');
-const LOGIN_HELP = 'Sign in with Google, or request a one-time code by email.';
+const LOGIN_HELP = 'Use your authorized email to sign in.';
 
 function showPanel(isSignedIn) {
   signedIn = isSignedIn;
@@ -325,13 +325,13 @@ function renderChart() {
       rect.setAttribute('x', String(index * (barWidth + gap))); rect.setAttribute('y', String(height - barHeight));
       rect.setAttribute('width', String(Math.max(1, barWidth))); rect.setAttribute('height', String(barHeight));
       rect.setAttribute('rx', String(Math.min(4, barWidth / 2)));
-      rect.setAttribute('fill', !value ? '#e4e5ea' : value > average ? '#7be38a' : '#c9ccd3');
+      rect.setAttribute('fill', !value ? '#eee' : value > average ? '#111' : '#ccc');
       rect.dataset.index = index;
       svg.appendChild(rect);
     });
     const line = document.createElementNS(ns, 'line');
     line.setAttribute('x1', '0'); line.setAttribute('x2', String(width)); line.setAttribute('y1', String(avgY)); line.setAttribute('y2', String(avgY));
-    line.setAttribute('stroke', '#16181d'); line.setAttribute('stroke-opacity', '.25'); line.setAttribute('stroke-dasharray', '6 6'); line.setAttribute('vector-effect', 'non-scaling-stroke');
+    line.setAttribute('stroke', '#000'); line.setAttribute('stroke-opacity', '.25'); line.setAttribute('stroke-dasharray', '6 6'); line.setAttribute('vector-effect', 'non-scaling-stroke');
     svg.appendChild(line);
     wrap.appendChild(svg);
     const tip = el('div', 'chart-tip hidden'); wrap.appendChild(tip);

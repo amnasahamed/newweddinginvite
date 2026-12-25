@@ -30,14 +30,22 @@ export function compose(card, id) {
 export function watchScroll(card) {
   if (!('IntersectionObserver' in window)) return;
   const root = card.querySelector('.content-scrollable');
-  const targets = '.paper-seal,.scratch-card-wrapper,.countdown-section h3,.countdown-pill,.venue-scene,.venue-name,.venue-location,.itinerary-section .engraving,.timeline-item,.dress-code-badge,.story-quote,.reply-art,.reply-note,.sign-off';
+  const targets = [
+    '.paper-seal', '.itinerary-section .engraving', '.timeline-item', '#displayGuestNotes > li',
+    '.date-suite', '.venue-block', '.itinerary-section', '.dress-code-badge', '.invitation-notes',
+    '.quote-section', '.reply-art', '.reply-note', '.sign-off',
+  ].join(',');
   const observer = new IntersectionObserver(entries => {
     for (const {target,isIntersecting} of entries) {
       if (!isIntersecting) continue;
-      target.classList.add('entered');
       observer.unobserve(target);
+      // Live edits rebuild these rows on each keystroke. Keep them fully
+      // visible while typing, reserving the reveal for guest playback.
+      if (document.body.classList.contains('studio-open') &&
+          target.matches('.timeline-item, #displayGuestNotes > li')) continue;
+      target.classList.add('entered');
     }
-  }, {root, rootMargin:'0px 0px -3% 0px'});
+  }, {root});
   function refresh() {
     observer.disconnect();
     root.querySelectorAll(targets).forEach(el => {
@@ -46,11 +54,14 @@ export function watchScroll(card) {
     });
   }
   new MutationObserver(refresh).observe(card,{attributes:true,attributeFilter:['data-paper','data-layout']});
-  new MutationObserver(changes => {
+  const listChanges = new MutationObserver(changes => {
     for (const change of changes) {
       change.removedNodes.forEach(el => {if (el.nodeType === 1) observer.unobserve(el)});
       change.addedNodes.forEach(el => {if (el.nodeType === 1) observer.observe(el)});
     }
-  }).observe(root.querySelector('#timelineWrapper'),{childList:true});
+  });
+  root.querySelectorAll('#timelineWrapper, #displayGuestNotes').forEach(list => {
+    listChanges.observe(list, {childList:true});
+  });
   refresh();
 }

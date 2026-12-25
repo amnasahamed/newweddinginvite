@@ -49,18 +49,18 @@ test('regional pricing uses edge country and explicit correction, with no shared
   const f=fixture();
   const request=new Request('https://diy.invitestory.in/api/settings');Object.defineProperty(request,'cf',{value:{country:'US'}});
   const response=await worker.fetch(request,f.env,f.ctx);const data=await response.json();
-  assert.equal(data.currency,'USD');assert.equal(data.amountPaise,1400);assert.equal(data.priceLabel,'US$14');assert.equal(data.provider,'razorpay');assert.match(response.headers.get('cache-control'),/no-store/);
-  const india=await (await f.request('/api/settings?region=india')).json();assert.equal(india.currency,'INR');assert.equal(india.amountPaise,99900);assert.equal(india.priceLabel,'₹999');
+  assert.equal(data.currency,'USD');assert.equal(data.amountPaise,1900);assert.equal(data.priceLabel,'US$19');assert.equal(data.managedAddonUsdCents,2500);assert.equal(data.managedPriceLabel,'US$44');assert.equal(data.provider,'razorpay');assert.match(response.headers.get('cache-control'),/no-store/);
+  const india=await (await f.request('/api/settings?region=india')).json();assert.equal(india.currency,'INR');assert.equal(india.amountPaise,199900);assert.equal(india.priceLabel,'₹1,999');assert.equal(india.managedPriceLabel,'₹1,999 + US$25');
   delete f.env.RAZORPAY_KEY_SECRET;assert.equal((await (await f.request('/api/settings?region=international')).json()).available,false);
 });
 
-test('international draft price is server-owned at $14 and supports coupons',async()=>{
+test('international draft price is server-owned at $19 and supports coupons',async()=>{
   const f=fixture();const draft=await f.create({amount:1,currency:'INR'});
-  assert.equal(draft.amount,1400);assert.equal(draft.currency,'USD');assert.equal(draft.provider,'razorpay');
+  assert.equal(draft.amount,1900);assert.equal(draft.currency,'USD');assert.equal(draft.provider,'razorpay');
   f.sql.exec("INSERT INTO influencer_coupons (code,influencer_name,influencer_email,discount_bps) VALUES ('SAVE99','Partner','partner@example.com',9900)");
-  const discounted=await f.create({slug:'discount-wedding',couponCode:'SAVE99'});assert.equal(discounted.amount,14);
-  const quote=await (await f.request('/api/coupons/SAVE99?region=international')).json();assert.equal(quote.amountPaise,14);
-  const row=f.sql.prepare('SELECT * FROM drafts WHERE id=?').get(draft.draftId);assert.equal(row.payment_provider,'razorpay');assert.equal(row.currency,'USD');assert.equal(row.amount_paise,1400);
+  const discounted=await f.create({slug:'discount-wedding',couponCode:'SAVE99'});assert.equal(discounted.amount,19);
+  const quote=await (await f.request('/api/coupons/SAVE99?region=international')).json();assert.equal(quote.amountPaise,19);
+  const row=f.sql.prepare('SELECT * FROM drafts WHERE id=?').get(draft.draftId);assert.equal(row.payment_provider,'razorpay');assert.equal(row.currency,'USD');assert.equal(row.amount_paise,1900);
 });
 
 test('PayPal start requires the draft token, creates an idempotent USD order and preserves uploaded-media readiness',async()=>{
@@ -68,7 +68,7 @@ test('PayPal start requires the draft token, creates an idempotent USD order and
   assert.equal((await f.request('/api/paypal/start',{draftId:d.draftId},'wrong')).status,401);
   let creates=0;
   await mockPayPal((url,options)=>{
-    if(options.method==='POST') {creates++;const body=JSON.parse(options.body);assert.equal(body.purchase_units[0].amount.value,'14.00');assert.equal(body.purchase_units[0].custom_id,d.draftId);assert.equal(options.headers['PayPal-Request-Id'],`order-${d.draftId}`);assert.ok(body.payment_source.paypal.experience_context.return_url.startsWith('http://localhost:8787/'));}
+    if(options.method==='POST') {creates++;const body=JSON.parse(options.body);assert.equal(body.purchase_units[0].amount.value,'19.00');assert.equal(body.purchase_units[0].custom_id,d.draftId);assert.equal(options.headers['PayPal-Request-Id'],`order-${d.draftId}`);assert.ok(body.payment_source.paypal.experience_context.return_url.startsWith('http://localhost:8787/'));}
     return {id:'ORDER-1',status:'CREATED',links:[{rel:'payer-action',href:'https://www.sandbox.paypal.com/checkoutnow?token=ORDER-1'}]};
   },async()=>{
     assert.equal((await f.request('/api/paypal/start',{draftId:d.draftId},d.uploadToken)).status,200);
@@ -92,19 +92,19 @@ test('PayPal capture publishes once with USD receipt and includes six months of 
     assert.equal((await f.request('/api/paypal/capture',{draftId:d.draftId},'wrong')).status,401);
     const result=await f.request('/api/paypal/capture',{draftId:d.draftId},d.uploadToken);assert.equal(result.status,200,await result.clone().text());
     const first=f.sql.prepare('SELECT * FROM invitations').get();
-    assert.equal(first.currency,'USD');assert.equal(first.amount_paise,1400);assert.equal(first.paypal_order_id,'ORDER-1');assert.equal(first.razorpay_order_id,d.orderId);assert.equal(first.edit_until,calendarDeadline(first.published_at));assert.equal(first.hosted_until,first.edit_until);
+    assert.equal(first.currency,'USD');assert.equal(first.amount_paise,1900);assert.equal(first.paypal_order_id,'ORDER-1');assert.equal(first.razorpay_order_id,d.orderId);assert.equal(first.edit_until,calendarDeadline(first.published_at));assert.equal(first.hosted_until,first.edit_until);
     assert.equal((await f.request('/api/paypal/capture',{draftId:d.draftId},d.uploadToken)).status,200);
     assert.deepEqual(f.sql.prepare('SELECT * FROM invitations').get(),first);
-  });await Promise.all(f.pending);assert.equal(captures,1);assert.equal(f.mail.length,1);assert.match(f.mail[0].text,/14\.00/);
+  });await Promise.all(f.pending);assert.equal(captures,1);assert.equal(f.mail.length,1);assert.match(f.mail[0].text,/19\.00/);
 });
 
-test('an existing USD checkout still starts, captures and receipts at $9 after the increase to $14', async () => {
+test('an existing USD checkout still starts, captures and receipts at $9 after the increase to $19', async () => {
   const f = fixture();
   const d = await f.create();
-  f.env.INVITATION_PRICE_PAISE = '99900';
+  f.env.INVITATION_PRICE_PAISE = '199900';
   f.sql.prepare(`UPDATE drafts SET payment_provider = 'paypal', amount_paise = 900,
     original_amount_paise = 900 WHERE id = ?`).run(d.draftId);
-  assert.equal((await (await f.request('/api/settings?region=international')).json()).amountPaise, 1400);
+  assert.equal((await (await f.request('/api/settings?region=international')).json()).amountPaise, 1900);
   await mockPayPal((url, options) => {
     if (url.endsWith('/v2/checkout/orders')) {
       assert.equal(JSON.parse(options.body).purchase_units[0].amount.value, '9.00');

@@ -4,7 +4,7 @@ export function buildDesignAdLink(ids, { demo = '', campaign = '' } = {}) {
   if (!selected.length) return '';
   const url = new URL('https://diy.invitestory.in/');
   url.searchParams.set(selected.length === 1 ? 'design' : 'designs', selected.join(','));
-  if (['hindu', 'nikah', 'christian', 'modern'].includes(demo)) url.searchParams.set('demo', demo);
+  if (['classic', 'romantic', 'formal', 'modern'].includes(demo)) url.searchParams.set('demo', demo);
   url.searchParams.set('utm_source', 'meta');
   url.searchParams.set('utm_medium', 'paid_social');
   if (campaign.trim()) url.searchParams.set('utm_campaign', campaign.trim());

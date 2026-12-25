@@ -15,7 +15,8 @@ function setup({ signedIn = false, storageFails = false } = {}) {
   const context = vm.createContext({
     captureAmplitudeEvent: (event, properties) => analytics.push({event, properties}),
     document: { getElementById: id => elements[id] },
-    correctingInvitation: null,
+    correctingInvitation: null, cloudSaveTimer: null,
+    exitGuard: { arm() { this.active = true; }, clear() { this.active = false; } },
     signedInClient: signedIn ? { email: 'test@example.com' } : null,
     currentProjectId: null,
     getClientConfigObject: () => ({ couple: { groom: 'A', bride: 'B' } }),
@@ -38,6 +39,7 @@ test('signed-out save confirms only device storage', async () => {
 test('storage failure shows persistent recovery instructions without claiming success', async () => {
   const { context, elements, analytics } = setup({ storageFails: true });
   await assert.rejects(context.saveCloudProject(), /Storage unavailable/);
+  assert.equal(context.exitGuard.active, true);
   assert.equal(analytics[0].event, 'builder_save_failed');
   assert.equal(analytics[0].properties.stage, 'local');
   assert.equal(elements.builderSaveStatus.textContent, 'Draft not saved');
@@ -45,12 +47,16 @@ test('storage failure shows persistent recovery instructions without claiming su
   assert.match(elements.builderSaveError.textContent, /Keep this page open/);
   context.setBuilderSaveStatus('Saving…');
   assert.equal(elements.builderSaveNotice.hidden, false);
+  context.localStorage.setItem = () => {};
+  await context.saveCloudProject();
+  assert.equal(context.exitGuard.active, false);
 });
 
 test('cloud failure preserves local draft and successful retry clears the error', async () => {
   const { context, elements, saved, analytics } = setup({ signedIn: true });
   await assert.rejects(context.saveCloudProject(), /Offline/);
   assert.equal(analytics[0].event, 'builder_save_failed');
+  assert.equal(context.exitGuard.active, false);
   assert.equal(analytics[0].properties.stage, 'account_sync');
   assert.ok(saved.has('inviteStoryProgress'));
   assert.equal(elements.builderSaveStatus.textContent, 'Saved on this device only');

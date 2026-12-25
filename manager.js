@@ -4,7 +4,7 @@ import {
   createPager, skeletonRows, el, makeButton, pill, relativeTime, formatCount, downloadCsv
 } from './console-kit.js';
 
-/* InviteStory Partner manager — partners, payouts, disputes and an activity log */
+/* Vowvel Partner manager — partners, payouts, disputes and an activity log */
 
 let signedIn = false;
 let viewer = { role: null, email: null };
@@ -65,7 +65,7 @@ function debounce(fn, wait = 250) { let timer; return (...args) => { clearTimeou
    ====================================================================== */
 
 const loginMessage = $('loginMessage');
-const LOGIN_HELP = 'Sign in with Google, or request a one-time code by email.';
+const LOGIN_HELP = 'Use your authorized email to sign in.';
 
 function showPanel(isSignedIn) {
   signedIn = isSignedIn;
@@ -886,7 +886,7 @@ async function openDisputeDrawer(id) {
     const thread = el('div', 'thread');
     messages.forEach((message) => {
       const bubble = el('div', `bubble ${message.author}`);
-      bubble.append(el('small', '', `${message.author === 'partner' ? (partner?.influencer_name || 'Partner') : 'InviteStory'} · ${formatDate(message.createdAt, true)}`), document.createTextNode(message.body));
+      bubble.append(el('small', '', `${message.author === 'partner' ? (partner?.influencer_name || 'Partner') : 'Vowvel'} · ${formatDate(message.createdAt, true)}`), document.createTextNode(message.body));
       thread.appendChild(bubble);
     });
     conversation.appendChild(thread);

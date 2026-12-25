@@ -712,13 +712,3 @@
 
 #studioDashboard #replyStyleGroup {margin-top:16px !important}
 body:not(:has(#invitationContainer[data-layout="cinematic"][data-matched])) #replyStyleGroup {display:none}
-
-#invitationContainer .story-empty {display:none!important}
-#invitationContainer :is(#displayQuote,#displayQuoteAttribution,.timeline-content) {overflow-wrap:anywhere;min-width:0}
-#invitationContainer #displayQuote {white-space:pre-line}
-#guestNotesEditor .note-picker {display:flex;flex-wrap:wrap;gap:4px}
-#guestNotesEditor .note-picker svg {width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
-#guestNotesEditor button, #addGuestNote {background:transparent;color:inherit;border:1px solid currentColor;border-radius:6px;padding:7px;cursor:pointer}
-#guestNotesEditor button[aria-pressed=true] {background:#283e32;color:#fff}
-#guestNotesEditor .note-row {margin-block:12px}
-#guestNotesEditor .guest-note-heading {display:flex;justify-content:space-between;align-items:center}

@@ -1,0 +1,882 @@
+/* CSS artwork for actions whose labels are replaced as their state changes. */
+:root {
+  --ink-lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.55' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 10H18Q20 10 20 12V20Q20 22 18 22H6Q4 22 4 20V12Q4 10 6 10ZM7 10V7A5 5 0 0 1 17 7V10M12 15V18M11 15a1 1 0 1 0 2 0 1 1 0 1 0-2 0'/%3E%3C/svg%3E");
+  --ink-whatsapp: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.55' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 21 4.5 16A9.5 9.5 0 1 1 8 19.9ZM8 7Q6 9 10 13T17 16L16 14 14 13 13 14Q10 13 10 11L11 10 10 7Z'/%3E%3C/svg%3E");
+}
+.ink-control {
+  pointer-events:none;vertical-align:middle;flex:none;width:24px;height:24px;
+  fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;
+}
+#paperMenu[aria-expanded=false] use:last-child,
+#paperMenu[aria-expanded=true] use:first-child {opacity:0}
+.design-step-btn .ink-control {width:30px;height:auto;stroke-width:1.3}
+@layer hierarchy, proof, paper;
+/* The presentation layer takes priority over legacy important UI declarations.
+   Keep font and paper treatments outside the invitation canvas. */
+@layer paper {
+  :root {
+    --press: "Times New Roman", Times, serif;
+    --envelope: url('/paper/seal.webp') center / contain no-repeat;
+    --lift: 0 16px 24px -10px #281c1840, 0 3px 6px #291f1a22;
+  }
+  #paperMenu, #reviewCover { display:none; }
+  body.builder-landing:not(.client-mode) {
+    background: var(--sheet) !important;
+  }
+  :is(.marketing-only, .top-controls, #landingFloatingCta, #studioDashboard, .quick-start-dialog,
+     .welcome-terms-card, .modal-card, #essentialsSheet, .amplitude-choice, .gallery-sections) {
+    --g-sans: var(--press);
+    --font-sans: var(--press);
+    font-family:var(--press) !important;
+    & :is(button,input,select,textarea,label,summary,h2,h3,h4,p,a,small,strong,span) {
+      font-family:var(--press) !important;
+    }
+  }
+  .marketing-only :is(h2,h3,h4), .gallery-sections :is(h2,h3,h4) {
+    font-style:italic !important; font-weight:400 !important; letter-spacing:-.025em !important;
+  }
+  body.builder-landing.has-design-switcher:not(.client-mode,.studio-open,.personal-preview,.essentials-open) {
+    --card: min(39vw,55svh,520px);
+    --fan-height:var(--card);
+    grid-template-rows: 84px auto auto auto auto auto auto auto auto auto !important;
+    & .top-controls {
+      border-bottom:1px solid #15151540 !important; max-width:none !important;
+      background:none !important; padding-inline: 2% !important;
+    }
+    & #paperLinks {gap:clamp(14px,2vw,32px) !important}
+    @media(min-width:1150px) {
+      & #paperLinks a.more-link {display:inline-block !important}
+      & #paperLinks :is(a,button) {letter-spacing:.1em !important;font-size:13px !important}
+    }
+    & .top-controls::before, & .top-controls::after, & .studio-kicker, & .cta-badge, & .cta-right {display:none !important}
+    & .brand-tag {font:400 34px/1 var(--press) !important; letter-spacing:-.04em !important;gap:13px}
+    & .studio-mark {width:43px !important;height:38px !important}
+    & :is(.studio-links a,.studio-links button,#openStudioBtn,.cta-title,.studio-deck) {
+      font:600 14px/1.55 var(--press) !important; text-transform:uppercase !important;
+      letter-spacing:.15em !important;
+    }
+    & #openStudioBtn {border-radius:14px !important}
+    & .creation-intro h1 {
+      font:400 clamp(46px,5.3vw,74px)/1 var(--press) !important;
+      letter-spacing:-.05em !important; text-align:left !important;
+      margin:0 !important; padding:0 !important; width:100% !important;
+    }
+    & .creation-intro h1::before {
+      content:""; display:block; width:69%; aspect-ratio:2.1;
+      background:var(--engraving); margin:0 0 5%; filter:grayscale(1) contrast(1.6);
+    }
+    & .creation-intro h1 em {display:block !important; font:italic 1em/1.02 var(--press) !important; letter-spacing:-.04em !important}
+    & .studio-deck {color:#111 !important; margin:0 !important; text-align:left !important; max-width:32em !important; text-wrap:balance}
+    & #landingFloatingCta {margin:0 !important; align-items:start !important;}
+    & #floatingCreateBtn {
+      background:#111 !important; border-radius:14px !important; padding:16px 24px !important;
+      width:100% !important; max-width:460px !important; justify-content:center !important;
+      box-shadow:0 5px 12px #0001 !important;
+    }
+    & .cta-title {font-size:clamp(14px,1.45vw,18px) !important}
+    & .cta-left {padding:0 !important;align-items:center !important}
+    & .invitation-wrapper:not(:has(#tapOverlay.fade-out)) {
+      overflow:clip !important;
+      height:calc(var(--card) * 1.35 + 50px) !important;
+      margin:0 !important; padding:0 !important;
+      &::before {
+        display:block !important; content:""; position:absolute; inset:10% auto auto 19% !important;
+        width:76% !important; height:auto !important; aspect-ratio:1.62 !important;outline:none !important; background:var(--envelope) !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; transform:rotate(12deg);
+        filter:drop-shadow(0 14px 10px #20171240); pointer-events:none; z-index:-1;
+      }
+      & :is(.hero-fan-card,#invitationContainer) {
+        --depth:calc(var(--slot,0) - var(--phase,0));
+        --offset:clamp(-1,var(--depth),3);
+        position:absolute !important; inset:51% auto auto 33% !important;
+        width:calc(var(--card) * .5625) !important; height:var(--card) !important;
+        max-height:none !important; margin:0 !important; display:block !important;
+        border:3px solid white !important; border-radius:calc(var(--card) * .044) !important;
+        box-shadow:var(--lift) !important;
+        transform:translate(calc(-50% + var(--offset) * 38%),-50%)
+          rotate(calc(-9deg + var(--offset) * 10deg)) scale(calc(1 - var(--offset) * .09)) !important;
+        z-index:calc(6 - var(--slot,0)) !important;
+        opacity:clamp(0,min(1 + var(--depth),3 - var(--depth)),1) !important;
+        transition:none !important;
+      }
+      & .hero-fan-card:not([data-fan-pos="1"],[data-fan-pos="2"]) {pointer-events:none !important}
+      & .design-step-btn:not([hidden]) {
+        inset:auto auto 1% calc(50% - 108px) !important; transform:none !important;
+        background:none !important; border:0 !important; font:32px/1 var(--press) !important;
+        color:black !important; box-shadow:none !important;
+      }
+      & .design-step-btn.next:not([hidden]) {left:calc(50% + 66px) !important}
+      &::after {
+        content:"";display:block !important;position:absolute;inset:auto auto calc(1% + 17px) 50% !important;
+        width:9px;height:9px;border-radius:50%;background:#111 !important;transform:translateX(-28px) !important;
+        box-shadow:24px 0 white,24px 0 0 1px black,48px 0 white,48px 0 0 1px black !important;pointer-events:none;
+      }
+    }
+    & .invitation-wrapper:has(#tapOverlay.fade-out) {
+      overflow:visible !important;
+      margin-block:20px !important;
+      & .hero-fan-card {display:none !important}
+      & #invitationContainer {height:min(68svh,690px,70vw) !important;max-height:none !important}
+      & .design-step-btn:not([hidden]) {top:50% !important;left:1% !important;right:auto !important}
+      & .design-step-btn.next:not([hidden]) {left:auto !important;right:1% !important}
+    }
+    @media(min-width:901px) {
+      & #paperLinks .more-link {display:none !important}
+      & #paperLinks {display:flex !important}
+      & .creation-intro h1,& .studio-deck,& #landingFloatingCta {
+        grid-area:2/2/7/3 !important; width:45% !important;justify-self:start !important;
+        margin-left:3% !important;align-self:center !important;
+      }
+      & .creation-intro h1 {transform:translateY(-88px)}
+      & .studio-deck {transform:translateY(calc(min(14vw,178px) - 26px))}
+      & #landingFloatingCta {transform:translateY(calc(min(14vw,178px) + 78px)) !important}
+      & .invitation-wrapper {grid-area:2/2/7/3 !important; width:51% !important;margin-inline:0 !important;justify-self:end !important;min-height:620px !important}
+    }
+    @media(max-width:900px) {
+      --card:min(68vw,35svh,360px);
+      grid-template-rows:64px auto auto auto auto auto auto auto auto auto !important;
+      & .invitation-wrapper:has(#tapOverlay.fade-out) #invitationContainer {height:min(68svh,690px,130vw) !important}
+      & .brand-tag {font-size:28px !important}
+      & .studio-mark {width:34px !important}
+      & #paperMenu {display:grid;place-items:center;width:44px;height:44px;border:none;background:none;order:3;color:black}
+      & .action-pills {margin-left:auto !important}
+      & #openStudioBtn {font-size:12px !important; padding-inline:10px !important;letter-spacing:.06em !important}
+      @media(max-width:375px) {
+        & .brand-tag {font-size:23px !important;gap:5px !important}
+        & .studio-mark {width:25px !important}
+        & #openStudioBtn {padding-inline:6px !important;font-size:11px !important}
+        & .action-pills {gap:4px !important}
+        & #paperMenu {width:36px}
+      }
+      & #paperLinks {display:none !important}
+      & .top-controls {z-index:35 !important}
+      & #paperMenu[aria-expanded=true] + #paperLinks {
+        display:grid !important;position:absolute;inset:100% 0 auto auto;transform:none;
+        background:var(--sheet);padding:18px;box-shadow:var(--lift);gap:20px;z-index:30;
+      }
+      & .creation-intro h1 {grid-row:2 !important}
+      & .studio-deck {grid-row:3 !important}
+      & .design-caption {grid-row:7 !important}
+      & .tradition-switcher {grid-row:8 !important}
+      & .creation-intro h1 {font-size:clamp(36px,10.9vw,62px) !important;text-align:center !important;justify-self:center}
+      & .creation-intro h1::before {width:min(42vw,18svh);margin:18px auto 8px}
+      & .studio-deck {display:block !important;text-align:center !important; font-size:12px !important;margin:14px auto 0 !important}
+      & .invitation-wrapper {grid-row:5 !important; width:min(100%,540px) !important;justify-self:center !important}
+      & #landingFloatingCta {grid-row:6 !important;align-items:center !important;justify-self:center !important;width:100% !important}
+      & #floatingCreateBtn {padding-inline:8px !important}
+    }
+  }
+}
+
+@layer paper {
+  @media(min-width:960px) {
+    body.builder-landing.studio-open:not(.client-mode) {
+      --phone-height:min(76dvh,760px,60vw) !important;
+      --desk-width:min(1190px,100vw - 48px) !important;
+      --desk-inset:calc((100vw - var(--desk-width))/2);
+      --desk-height:min(960px,100dvh - 24px) !important;
+      --studio-padding:clamp(20px,3vw,44px) !important;
+      --tray-width:calc(var(--desk-width) * .55);
+      & #studioDashboard .studio-dashboard-card {
+        width:var(--tray-width) !important; border:0 !important; border-radius:0 !important;
+        box-shadow:none !important; background:transparent !important;backdrop-filter:none !important;
+      }
+      & .invitation-wrapper {
+        right:calc(var(--desk-inset) + (var(--desk-width) * .45 - var(--desk-preview)) * .74) !important;
+        isolation:isolate; overflow:visible !important; padding-top:10vh !important;
+      }
+      & .invitation-wrapper::before {
+        content:"";display:block !important;position:absolute;inset:calc(55% - var(--phone-height) * .42) auto auto 52% !important;
+        width:103% !important;height:auto !important;aspect-ratio:1.62 !important;outline:none !important;
+        background:var(--envelope) !important; transform:rotate(-80deg) !important;
+        transform-origin:center !important;border:0 !important;border-radius:0 !important;box-shadow:none !important;
+        filter:drop-shadow(10px 0 12px #20171244);z-index:-1;pointer-events:none;
+      }
+      & #invitationContainer {box-shadow:0 0 0 4px white,0 22px 38px #21180f44 !important}
+    }
+  }
+  #studioDashboard {
+    & :is(#studioHeader,.studio-tab-content-container,.studio-tab-pane,.builder-nav,#builderActions,#checkoutActions,.builder-review,.atelier-tray-summary,.atelier-card) {
+      background:transparent !important;box-shadow:none !important;
+    }
+    & #studioHeader {padding-block:10px !important;border-bottom:1px solid #0003 !important}
+    & .editor-emblem {display:block !important;background:none !important;color:black !important;padding:0 !important;width:36px !important}
+    & .studio-title-group {gap:9px}
+    & .paper-brand {font:400 30px/1 var(--press);letter-spacing:-.04em}
+
+    & #studioHeading, & #builderReviewTitle {
+      font:italic 400 clamp(38px,4.8vw,66px)/1.02 var(--press) !important;letter-spacing:-.035em !important;
+      color:black !important;margin:0 !important;
+    }
+    & #studioHeading {padding:18px var(--studio-padding) 6px !important}
+    &:has(#tabPublish.active) #studioHeading, & .compact-viewport #studioHeading, & .is-peeking #studioHeading {display:none !important}
+    & .builder-nav {padding:0 !important;border-bottom:1px solid #0003 !important;border-radius:0 !important}
+    & .builder-nav button {
+      background:transparent !important;color:black !important;border-radius:0 !important;
+      box-shadow:none !important; border-bottom:3px solid transparent !important;
+      font-size:14px !important;
+    }
+    & .builder-nav button[aria-current] {border-bottom-color:black !important;background:none !important}
+    & .builder-nav button:hover {background:#00000008 !important}
+    & .builder-nav svg {display:none !important}
+    & .studio-tab-content-container {padding:14px var(--studio-padding) 22px !important}
+    & :is(.atelier-legend,#editorViewHeading,.atelier-card h3,#reviewNames) {
+      font:italic 400 clamp(29px,3vw,42px)/1.12 var(--press) !important; letter-spacing:-.03em !important;
+    }
+    & #essentialsStatus[data-state=progress] {order:10}
+    & #tabDetails details.atelier-tray {
+      padding:0 16px 12px !important;border:1px solid #555 !important;border-radius:11px !important;
+      background:transparent !important;
+    }
+    & #tabDetails details.atelier-tray:not([open]) {padding-bottom:0 !important}
+    & #tabDetails .atelier-tray-summary {padding-block:12px !important}
+    & #trayVenue .tray-summary-text strong::before, & #trayRsvp .tray-summary-text strong::before {
+      display:inline-block; content:"";width:19px;height:19px;vertical-align:middle;
+      margin-right:8px;background:center / contain no-repeat var(--tray-icon);
+    }
+    & #trayVenue {--tray-icon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.55' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20C10 18 4.5 13 4.5 9.5A7.5 7.5 0 1 1 19.5 9.5C19.5 13 14 18 12 20ZM9 9.5a3 3 0 1 0 6 0 3 3 0 1 0-6 0M8 22H16'/%3E%3C/svg%3E")}
+    & #trayRsvp {--tray-icon:var(--ink-whatsapp)}
+    & :is(#builderActions,#checkoutActions) {
+      border-top:1px dashed #555 !important;
+      position:relative;
+      background:var(--sheet) !important;
+    }
+    & :is(#builderActions,#checkoutActions)::before, & :is(#builderActions,#checkoutActions)::after {
+      content:"";position:absolute;top:-10px;width:10px;height:20px;border-radius:0 12px 12px 0;
+      background:#dedad8;box-shadow:inset 0 2px 4px #0002;left:0;
+    }
+    & :is(#builderActions,#checkoutActions)::after {left:auto;right:0;rotate:180deg}
+    & #tabPublish .builder-review {border:0 !important;padding:0 !important;margin:0 !important}
+    & #reviewNames {font-style:normal !important;margin:8px 0 !important}
+    & .publish-intro {margin-block:12px !important}
+    & #checkoutDockPrice {font:400 clamp(24px,3vw,39px)/1 var(--press) !important}
+    & #checkoutDockPrice::before {display:block;content:"Total";font:600 12px/1.45 var(--press);text-transform:uppercase;letter-spacing:.16em}
+    & #builderActions .secondary-glass-btn {border-radius:100px !important}
+    @media(max-width:959px) {
+      & .studio-dashboard-card {background:var(--sheet) !important}
+      & #studioHeading {padding-top:12px !important}
+      & #builderSaveStatus {display:block;margin:3px 0 0 !important}
+      & .paper-brand {font-size:25px}
+      & #tabDetails .form-row.dual {grid-template-columns:repeat(2,minmax(0,1fr)) !important;display:grid !important;gap:10px !important}
+      & #reviewCover {display:block;float:left;width:22%;aspect-ratio:9 / 16;object-fit:cover;border-radius:8px;margin:10px 16px 12px 0 !important;box-shadow:var(--lift)}
+      & .review-actions {clear:both}
+      & #tabDetails details.atelier-tray {padding-inline:12px !important}
+    }
+    @media(max-width:359px) {
+      & .studio-title-group .editor-emblem {display:none !important}
+      & #tabDetails .form-row.dual:not(.names-row) {grid-template-columns:1fr !important}
+    }
+  }
+  :is(#studioDashboard,#essentialsSheet,.quick-start-dialog,.welcome-terms-card,.modal-card,.amplitude-choice) {
+    & :is(.builder-nav button,.form-group label,.tray-summary-text strong,.quick-names label,
+        .primary-gold-btn,.secondary-glass-btn,.essentials-next,.dialog-bar,.modal-header h2) {
+      font:600 13px/1.35 var(--press) !important;letter-spacing:.13em !important;
+      text-transform:uppercase !important;
+    }
+    & :is(input:not([type=range],[type=radio],[type=checkbox],[type=file],[type=color]),select,textarea) {
+      background:#fff3 !important; border:1px solid #666 !important; border-radius:7px !important;
+      font-size:18px !important; padding-inline:12px !important;
+    }
+    & :is(input,textarea,select):focus-visible {outline:2px solid black !important;outline-offset:1px}
+    & :is(.primary-gold-btn,.secondary-glass-btn,.essentials-next) {border-radius:10px !important}
+    & .secondary-glass-btn {border:1px solid #222 !important;background:none !important}
+    & :is(.quick-close,.close-modal-btn) {background:none !important;color:#111 !important}
+    @media(max-width:600px) {
+      & :is(.form-group label,.quick-names label,.builder-nav button,.tray-summary-text strong,.primary-gold-btn,.secondary-glass-btn) {
+        letter-spacing:.055em !important;font-size:clamp(12px,3.5vw,14px) !important;
+      }
+      & :is(input:not([type=range],[type=radio],[type=checkbox]),select,textarea) {padding-inline:8px !important;font-size:16px !important}
+    }
+  }
+}
+
+@layer paper {
+  #studioDashboard {
+    & .review-actions {grid-template-columns:1fr 1.25fr !important}
+    & #tabPublish .review-actions button {border-radius:100px !important}
+    & .subdomain-field {border:1px solid #666 !important; border-radius:7px !important;background:transparent !important}
+    & #publishDomainSuffix {background:transparent !important}
+    & .coupon-field:not([open]) {width:fit-content !important;border:1px solid #222 !important; border-radius:9px !important}
+    & .coupon-field summary {font:600 14px/1.4 var(--press) !important;letter-spacing:.1em;text-transform:uppercase}
+    & #publishForm {gap:14px !important}
+    & #tabPublish .form-group {gap:5px !important}
+    & #tabPublish #publishSlug {border:0 !important}
+    & #builderSaveStatus {margin-left:16px !important}
+    & .studio-tab-content-container {min-height:0 !important}
+    & .studio-tab-content-container::after {display:block;content:"";height:4px}
+    & :is(#builderActions,#checkoutActions) {box-shadow:0 -10px 14px -5px #fcfaf9 !important}
+    & #studioHeader {flex-shrink:0}
+    @media(max-height:575px) {
+      & #studioHeading {display:none !important}
+      & #studioHeader {padding-block:0 !important}
+      & :is(#checkoutActions,#builderActions) {padding-block:6px !important}
+    }
+    @media(max-width:959px) {
+      & #builderSaveStatus {margin-left:0 !important}
+      & .review-actions button {padding:6px !important;letter-spacing:.04em !important}
+      & #reviewNames {font-size:26px !important}
+      & .builder-review > div:first-child {margin-bottom:6px !important}
+      & .builder-review .review-details {display:flow-root !important}
+      & .builder-review .review-details summary {font-size:14px !important}
+      & .review-actions {padding-top:4px}
+      & .publish-intro p {text-wrap:balance}
+      & #builderActions {grid-template-columns:1fr 1fr !important;gap:8px !important}
+      & #builderActions .primary-gold-btn {grid-column:1 / -1}
+      & #builderActions button {min-height:44px !important}
+      & .compact-viewport #builderActions {grid-template-columns:1fr 1fr 1.4fr !important}
+      & .compact-viewport #builderActions .primary-gold-btn {grid-column:auto}
+    }
+  }
+  :is(.quick-start-dialog, .welcome-terms-card, .modal-card, #essentialsSheet, #landingAmplitudeChoice:not(.is-collapsed),
+      #publishSuccess,#paypalRecovery,dialog.confirm,.preview-sheet) {
+    background:var(--sheet) !important; border:0 !important; border-radius:0 !important;
+    color:#111 !important;
+    & :is(.dialog-bar,.modal-header) {background:var(--sheet) !important;border-bottom:1px solid #0002 !important;margin-bottom:16px !important;padding-block:10px !important}
+    & .dialog-bar::before {background:var(--engraving) !important; width:60px !important}
+    & :is(h2:not(#mapDialogTitle),#publishedHeading,h3#confirmTitle) {
+      font:italic 400 clamp(32px,4vw,48px)/1.07 var(--press) !important;
+      letter-spacing:-.03em !important; color:#111 !important;
+    }
+    & .quick-close {font-size:28px !important}
+  }
+  :is(#essentialsSheet,#landingAmplitudeChoice:not(.is-collapsed),.studio-walkthrough,.walkthrough-prompt) {
+    background:var(--sheet) !important;
+    mask:
+      radial-gradient(circle at top,transparent 5px,#000 5.6px) top / 22px 51% repeat-x,
+      radial-gradient(circle at bottom,transparent 5px,#000 5.6px) bottom / 22px 51% repeat-x !important;
+
+  }
+  body :is(.quick-start-dialog,.welcome-terms-card,.modal-card,#publishSuccess,#paypalRecovery,dialog.confirm,.preview-sheet) {
+    --perforation:radial-gradient(circle at 50% 0,transparent 5px,#000 5.7px);
+    mask:
+      var(--perforation) top / 22px 7px repeat-x,
+      radial-gradient(circle at bottom,transparent 5px,#000 5.7px) bottom / 22px 7px repeat-x,
+      radial-gradient(circle at left,transparent 5px,#000 5.7px) left / 7px 22px repeat-y,
+      radial-gradient(circle at right,transparent 5px,#000 5.7px) right / 7px 22px repeat-y,
+      linear-gradient(black,black) center / calc(100% - 12px) calc(100% - 12px) no-repeat !important;
+  }
+  :is(#paperShare,#paperPublished) {
+    width:min(490px,100% - 28px) !important; padding:clamp(24px,5vw,42px) !important;
+    max-height:calc(100dvh - 32px); text-align:center; margin:auto !important;
+    & form {position:absolute !important;inset:14px 14px auto auto !important;width:44px !important;margin:0 !important;padding:0 !important}
+    & .quick-close {position:static !important;width:44px !important;height:44px !important;border:none !important;margin:0 !important;transform:none !important}
+    & h2::before {display:block;content:"";width:56%;aspect-ratio:2;margin:4px auto 18px;background:var(--engraving)}
+    & h2 {margin:0 0 20px !important;font-style:italic !important;font-size:clamp(38px,9vw,60px) !important}
+    & :is(#paperCouple,small) {display:block;font:600 14px/1.6 var(--press) !important;text-transform:uppercase;letter-spacing:.1em;margin-bottom:20px !important}
+    & :is(.subtle-chip-btn,#paperView,#paperCopy) {
+      display:flex;align-items:center;justify-content:center;min-height:50px;
+      font:600 14px/1.3 var(--press) !important;letter-spacing:.08em !important;
+      border:1px solid #111 !important; border-radius:10px !important;
+      width:100%;text-transform:uppercase;text-decoration:none;
+      background:#111 !important;color:white !important; margin-top:12px !important;
+    }
+    & :is(#paperCopy,.share-preview-wa) {background:none !important;color:#111 !important}
+  }
+  #paperShare {
+    & #sharePreviewResult {padding:0 !important;background:none !important;overflow-wrap:anywhere;border:0 !important;display:block !important}
+    & input {height:46px;width:100%}
+    & .share-preview-links {display:flex !important;gap:10px;flex-flow:row-reverse nowrap !important}
+    & .subtle-chip-btn {min-width:0 !important;white-space:normal !important}
+    @media(max-width:480px) { & .share-preview-links {flex-direction:column !important;gap:0 !important} }
+  }
+  :is(dialog.confirm,.preview-bar,.drawer-head) {
+    font-family:var(--press) !important;
+    & :is(input,button,p) {font-family:var(--press) !important}
+  }
+}
+
+/* Reference layouts use 1096 × 855 and 400 × 855 artboards.
+   The cutouts are the original illustration and embossed paper, with
+   transparent space reserved for the live, independently rendered cover. */
+@layer proof {
+  :root {
+    --sheet: linear-gradient(125deg,#fff2 60%,transparent),url('/paper/stock.webp') repeat !important;
+    --engraving: url('/paper/sprig.webp') center / contain no-repeat !important;
+    --ring-mark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 56 45' fill='none' stroke='black' stroke-width='2.6'%3E%3Ccircle cx='18.5' cy='25' r='14.1'/%3E%3Ccircle cx='36.5' cy='25' r='14.1'/%3E%3Cpath fill='black' stroke='none' d='M29 11Q20 4 25 5Q27 5 29 7Q35 2 33 6Z'/%3E%3C/svg%3E") center / contain no-repeat;
+    --line: #171717;
+  }
+  body.builder-landing:not(.client-mode,.personal-preview,.essentials-open) {
+    & :is(.studio-mark,.editor-emblem) {
+      background:var(--ring-mark) !important; color:transparent !important;
+      width:54px !important; height:44px !important; border-radius:0 !important;
+      mix-blend-mode:multiply;
+    }
+    & :is(.paper-brand,.brand-tag) {font:400 38px/1 var(--press) !important;letter-spacing:-.035em !important}
+    @media(max-width:959px) {
+      & :is(.studio-mark,.editor-emblem) {width:40px !important;height:34px !important}
+      & :is(.paper-brand,.brand-tag) {font-size:29px !important}
+    }
+  }
+  body.builder-landing.has-design-switcher:not(.client-mode,.studio-open,.personal-preview,.essentials-open) {
+    --hero:min(100vw,1260px);
+    --card:min(42vw,55svh,520px) !important;
+    --stage:max(690px,calc(var(--card) * 1.61));
+    grid-template-columns:1fr var(--hero) 1fr !important;
+    grid-template-rows:86px auto auto auto auto auto auto auto auto auto !important;
+    & .top-controls {
+      margin:0 2.5% !important; width:95% !important; padding:5px 1.6% 0 !important;
+      border-bottom:1px solid #0004 !important; justify-content:space-between !important;
+    }
+    & .brand-tag {gap:14px !important}
+    & #paperLinks {margin-left:auto !important;gap:clamp(30px,4vw,50px) !important}
+    & #paperLinks :is(a,button) {font:600 15px/1.4 var(--press) !important;letter-spacing:.17em !important}
+    & #paperLinks #paperLogin {
+      background:#111 !important;color:white !important; padding:10px 24px !important;
+      border-radius:18px !important;
+    }
+    & .studio-deck {text-align:center !important;text-wrap:normal !important;line-height:1.85 !important}
+    & .creation-intro h1::before {filter:none !important;mix-blend-mode:darken;aspect-ratio:362/194}
+    & #landingFloatingCta {padding:0 !important;max-width:none !important}
+    & #floatingCreateBtn {height:62px !important;border-radius:17px !important}
+    & .cta-title {font-size:clamp(16px,1.8vw,20px) !important;letter-spacing:.16em !important}
+    & .cta-title::after {content:none !important}
+    & .invitation-wrapper:not(:has(#tapOverlay.fade-out)) {
+      &::before {
+        width:calc(var(--card) * 1.06) !important;aspect-ratio:496/490 !important;
+        inset:calc(50% - var(--card) * .575) 0 auto auto !important;
+        transform:none !important;background:url('/paper/backdrop.webp') center / 100% 100% no-repeat !important;
+        clip-path:polygon(17.5% 1.8%,98.5% 13.5%,87.8% 98.5%,66% 95%,78.5% 34%,60% 32%,58% 25%,35% 23%,31% 18%,12% 19%);
+        filter:none !important;
+      }
+      & :is(.hero-fan-card,#invitationContainer) {
+        inset:52% auto auto 28% !important;
+        transform:translate(calc(-50% + var(--offset) * 32%),-50%) rotate(calc(-7deg + var(--offset) * 8.5deg)) scale(calc(1 - var(--offset) * .068)) !important;
+        box-shadow:0 14px 22px #25191436,0 3px 6px #0003 !important;
+        border:4px solid #fff !important;
+      }
+      & #tapOverlay {padding:0 8px 9% !important;justify-content:flex-end !important;gap:6px !important;background:linear-gradient(transparent 74%,#27140883) !important}
+      & #doorCoupleNames {font:400 calc(var(--card)*.061)/1.15 var(--press) !important; margin:0 !important;letter-spacing:-.02em !important}
+      & #displayTapTitle {font:600 calc(var(--card)*.029)/1.4 var(--press) !important;letter-spacing:.21em !important;min-height:0 !important;margin:0 !important;padding:0 !important}
+      & #samplePreviewLabel {position:absolute !important;clip-path:inset(50%)}
+    }
+    @media(min-width:901px) {
+      & #paperLinks a.more-link {display:none !important}
+      & .creation-intro h1,& .studio-deck,& #landingFloatingCta {
+        width:42% !important;margin-left:4.2% !important;max-width:none !important;
+      }
+      & .creation-intro h1 {font-size:min(6.55vw,82px) !important;transform:translateY(-64px) !important;letter-spacing:-.055em !important}
+      & .creation-intro h1::before {width:79%;margin:0 0 7% 7% !important}
+      & .studio-deck {transform:translateY(calc(var(--hero)*.178)) !important;font-size:min(1.35vw,17px) !important}
+      & #landingFloatingCta {transform:translateY(calc(var(--hero)*.27)) !important;width:40.5% !important}
+      & .invitation-wrapper {width:54.5% !important;height:var(--stage) !important;min-height:0 !important}
+      & .invitation-wrapper:not(:has(#tapOverlay.fade-out))::after {left:43% !important;bottom:calc(7% + 17px) !important}
+      & .invitation-wrapper .design-step-btn.prev:not([hidden]) {left:calc(43% - 110px) !important;bottom:7% !important}
+      & .invitation-wrapper .design-step-btn.next:not([hidden]) {left:calc(43% + 68px) !important;bottom:7% !important}
+    }
+    @media(max-width:900px) {
+      --card:min(67vw,32svh,380px) !important;
+      grid-template-columns:1fr min(90vw,600px) 1fr !important;
+      grid-template-rows:76px auto auto auto auto auto auto auto auto auto !important;
+      & .top-controls {grid-column:1 / -1 !important;width:90% !important;margin:0 5% !important;padding-inline:0 !important}
+      & #paperMenu {width:44px !important;justify-items:end}
+      & #paperMenu svg {width:31px;height:25px}
+      & .action-pills {display:none !important}
+      & #paperMenu[aria-expanded=true] ~ .action-pills {
+        display:flex !important;position:absolute;inset:100% 0 auto auto;
+        background:var(--sheet) !important;width:240px;padding:12px;z-index:35;justify-content:center;
+      }
+      & #paperMenu[aria-expanded=true] + #paperLinks {top:calc(100% + 66px) !important;width:240px;max-height:calc(100dvh - 160px);overflow:auto}
+      & .creation-intro h1 {font-size:clamp(35px,11.5vw,62px) !important}
+      & .creation-intro h1::before {width:min(49vw,24svh);margin:10px auto 3px !important}
+      & .studio-deck {font-size:clamp(10.5px,2.85vw,14px) !important;letter-spacing:.17em !important;margin:17px auto 0 !important}
+      & .invitation-wrapper:not(:has(#tapOverlay.fade-out)) {
+        width:min(92vw,calc(var(--card)*1.39)) !important;height:calc(var(--card)*1.29 + 64px) !important;
+        &::before {width:77% !important;top:2% !important}
+        & :is(.hero-fan-card,#invitationContainer) {top:48% !important;left:29% !important;border-width:3px !important}
+        & #displayTapTitle {font-size:10px !important}
+        & .design-step-btn:not([hidden]) {bottom:5% !important}
+        &::after {bottom:calc(5% + 17px) !important}
+      }
+      & #floatingCreateBtn {height:56px !important;max-width:none !important}
+    }
+  }
+}
+
+@layer proof {
+  body.builder-landing.has-design-switcher:not(.client-mode,.studio-open,.personal-preview,.essentials-open) {
+    & .studio-deck {text-wrap:wrap !important}
+    & .creation-intro h1 {white-space:nowrap !important;text-wrap:nowrap !important}
+    & .creation-intro h1::before {background:var(--engraving) !important}
+    @media(min-width:901px) {
+      & .creation-intro h1 {transform:translateY(-30px) !important;font-size:min(6.45vw,81px) !important}
+      & .creation-intro h1::before {width:79% !important;margin-left:7% !important}
+      & .studio-deck {font-size:min(1.36vw,17px) !important;letter-spacing:.16em !important}
+      & #landingFloatingCta {transform:translateY(calc(var(--hero)*.262)) !important}
+      & .top-controls .action-pills {position:static !important;margin-left:20px !important}
+      & .top-controls #openStudioBtn {display:none !important}
+      & .top-controls #audioToggleBtn {width:42px !important;height:42px !important;background:transparent !important;box-shadow:none !important}
+      & #landingEditPurchased {position:absolute;top:calc(100% + 6px);left:0;width:100%;max-width:460px !important}
+      & .design-caption, & #traditionSwitcher {
+        grid-area:7/2/9/3 !important;align-self:stretch;align-items:center;
+        width:46% !important;margin:25px 0 0 !important;
+      }
+      & .design-caption {justify-self:start !important;margin:25px 0 0 4% !important;border-right:1px solid #16131040}
+      & #traditionSwitcher {justify-self:end !important;margin:25px 4% 0 0 !important}
+      & .invitation-wrapper:not(:has(#tapOverlay.fade-out))::before {top:7% !important;right:2% !important}
+    }
+    & #landingEditPurchased {
+      text-align:center !important;min-height:44px;margin:0 !important;
+      font:15px/1.4 var(--press) !important;text-underline-offset:4px;
+    }
+    & .design-caption {gap:0 20px;justify-content:center}
+    & .design-caption #landingIntroHint {font:16px/1.4 var(--press) !important}
+    & .design-caption #landingIntroHint strong {font:italic 22px/1.2 var(--press) !important}
+    & .design-caption button {
+      min-height:44px;font:16px/1.2 var(--press) !important;color:#171514 !important;
+      text-decoration:underline;text-underline-offset:4px;
+    }
+    & #traditionSwitcher {gap:clamp(10px,1.6vw,24px) !important}
+    & #traditionSwitcher::before {
+      content:"Wording";font:600 12px/1.4 var(--press);letter-spacing:.15em;text-transform:uppercase;
+    }
+    & #traditionSwitcher .tradition-pill {
+      background:none !important;box-shadow:none !important;border:none !important;border-radius:0 !important;
+      padding:0 !important;min-height:44px;font:17px/1.3 var(--press) !important;color:#49433e !important;
+    }
+    & #traditionSwitcher .tradition-pill:is([aria-pressed=true],:hover) {
+      color:black !important;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px;
+    }
+    @media(max-width:900px) {
+      & .cta-title {text-align:center !important;font-size:clamp(13px,4.1vw,18px) !important;letter-spacing:.13em !important}
+      & .design-caption {margin:14px auto 0 !important;padding-top:20px !important;border-top:1px solid #16131040;width:100%}
+      & #traditionSwitcher {
+        display:grid !important;grid-template-columns:repeat(4,minmax(0,1fr)) !important;width:min(100%,420px) !important;
+        margin:12px auto 0 !important;gap:2px !important;
+      }
+      & #traditionSwitcher::before {grid-column:1/-1;text-align:center}
+      & #traditionSwitcher .tradition-pill {font-size:clamp(15px,4.5vw,17px) !important}
+      & .creation-intro h1::before {width:min(49vw,24svh) !important;margin:12px auto 6px !important}
+      & .creation-intro h1 {font-size:min(11.2vw,61px) !important}
+      & .studio-deck {letter-spacing:.14em !important;font-size:min(2.79vw,14px) !important}
+      & .invitation-wrapper:not(:has(#tapOverlay.fade-out)) {height:calc(var(--card)*1.29 + 76px) !important}
+    }
+  }
+  /* One shared header above the scrollable editor and live preview. */
+  body.builder-landing.studio-open:not(.client-mode) {
+    & .mobile-share, & #reviewEditDetails {display:none !important}
+    & #studioHeader {height:86px !important;gap:0 !important;padding-inline:16px !important}
+    & .studio-title-group {flex:1 !important;gap:16px !important;min-width:0 !important}
+    & .studio-title-group > div {margin-left:auto !important}
+    & #builderSaveStatus,& #builderHelpBtn,& #reviewEditDetails,& .publish-intro,& .mobile-share {
+      font:600 14px/1.4 var(--press) !important;letter-spacing:.16em !important;
+      color:#171515 !important;text-transform:uppercase !important;text-decoration:none !important;
+    }
+    & #builderSaveStatus {margin:0 !important}
+    & #builderSaveStatus[data-state=saved]::before, & #builderHelpBtn::before {
+      content:"";background:center/78% no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.55' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12 9.5 17.5 20 6'/%3E%3C/svg%3E");display:inline-grid;place-items:center;width:1.37em;height:1.37em;
+      border:1.6px solid;border-radius:50%;font:600 15px/1 var(--press);
+      letter-spacing:0;vertical-align:middle;margin-right:12px;
+    }
+    & #builderHelpBtn::before {background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.55' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 8A5 5 0 1 1 15 12Q12 13 12 16M12 20V20.6'/%3E%3C/svg%3E")}
+    & #builderHelpBtn {padding-inline:24px !important;border-left:1px solid #888 !important;border-radius:0 !important;margin-left:24px !important}
+    & #closeStudioBtn {font:400 32px/1 var(--press) !important}
+    & #studioDashboard:has(#tabPublish.active) {
+      & #reviewEditDetails {display:block !important}
+      & :is(#builderHelpBtn,#builderSaveStatus) {display:none !important}
+      &:has(#checkoutActions:not(.hidden)) #closeStudioBtn {display:none !important}
+    }
+    & #studioHeading,& #builderReviewTitle {font-size:clamp(42px,6.3vw,76px) !important; letter-spacing:-.025em !important}
+    & #studioHeading {padding-block:clamp(13px,3vh,30px) 8px !important}
+    & .builder-nav {display:flex;justify-content:space-between !important;gap:0 !important}
+    & .builder-nav:not(.hidden) {display:flex !important}
+    & .builder-nav button {
+      flex:0 1 auto !important; width:auto !important; padding:5px 3px 10px !important;
+      background:none !important;letter-spacing:.2em !important;font-size:16px !important;
+      border-bottom-width:4px !important;
+    }
+    & .studio-tab-content-container {padding-top:21px !important}
+    & #sectionCoreDetails .atelier-legend {font-size:clamp(34px,4.3vw,52px) !important;padding-bottom:16px !important}
+    & #sectionCoreDetails .form-row.dual {gap:32px !important}
+    & #tabDetails :is(#sectionCoreDetails,#trayVenue) .form-group label,
+    & #publishForm .form-group label {letter-spacing:.17em !important;font-size:14px !important}
+    & :is(#sectionCoreDetails,#trayVenue,#trayRsvp,#publishForm) .optional-label {display:none !important}
+    & #tabDetails :is(#sectionCoreDetails,#trayVenue) input {
+      height:42px !important; min-height:42px !important;font-size:20px !important;padding-block:4px !important;
+    }
+    & #tabDetails :is(#trayVenue,#trayRsvp) .tray-summary-text strong {letter-spacing:.2em !important;font-size:15px !important}
+    & #trayRsvp:not([open]) .tray-caption {display:none !important}
+    & #tabDetails .atelier-tray-summary {padding-block:9px !important}
+    & #tabDetails :is(#trayVenue,#trayRsvp) {border-radius:13px !important;padding-inline:22px !important}
+    & #trayVenue .atelier-tray-body {position:relative;gap:0 !important}
+    & #trayVenue .atelier-subtray {background:none !important}
+    & #trayVenue .subtray-summary {
+      position:absolute;right:0;top:-8px; min-height:32px !important;
+      padding:0 !important;text-decoration:underline;text-underline-offset:3px;
+    }
+    & #trayVenue .subtray-summary .subtray-chevron {display:none !important}
+    & #trayVenue .subtray-summary span {font-size:14px !important}
+    & #trayVenue .subtray-body {padding:12px 0 !important}
+    & #trayVenue .form-group {gap:6px !important}
+    & #trayVenue .atelier-subtray:not([open]) {height:0 !important;margin:0 !important;padding:0 !important}
+    & :is(#builderActions,#checkoutActions) {
+      border-top:2px dashed #777 !important;box-shadow:none !important;
+      background:var(--sheet) !important;
+    }
+    & #builderActions button {font-size:16px !important;letter-spacing:.15em !important}
+    & #builderActions button::after {content:none !important}
+    & #builderActions button.primary-gold-btn {border-radius:16px !important}
+    & #essentialsStatus[data-state=progress] {margin-top:24px !important}
+    @media(min-width:960px) {
+      --desk-width:min(100vw,1260px) !important;
+      --desk-height:min(100dvh,990px) !important;
+      --studio-padding:calc(var(--desk-width)*.045) !important;
+      --tray-width:calc(var(--desk-width)*.55) !important;
+      --cover-height:min(66.5dvh,52vw,655px,100dvh - 200px);
+      & #studioDashboard .studio-dashboard-card {overflow:visible !important;pointer-events:none !important}
+      & .studio-dashboard-card > * {pointer-events:auto}
+      & #studioDashboard #studioHeader {
+        width:calc(var(--desk-width)*.946) !important;max-width:none !important;
+        margin-left:calc(var(--desk-width)*.027) !important;align-self:flex-start;
+      }
+      & #studioDashboard .studio-header-actions {flex-shrink:0}
+      & #studioDashboard :is(#builderActions,#checkoutActions) {
+        width:calc(var(--desk-width)*.65) !important;max-width:none !important;
+        padding:clamp(18px,3.8vh,34px) 3% clamp(20px,4.6vh,42px) var(--studio-padding) !important;
+        align-self:flex-start;
+      }
+      & #studioDashboard #builderActions {grid-template-columns:1fr .83fr 1.46fr !important;gap:10px !important}
+      & #studioDashboard #builderActions button {padding-inline:10px !important}
+      & .invitation-wrapper {
+        --phone-height:var(--cover-height) !important;
+        width:calc(var(--cover-height) * 9 / 16) !important;
+        left:calc(50% + var(--desk-width)*.19 - var(--cover-height) * 9 / 32) !important;
+        right:auto !important;height:var(--cover-height) !important;
+        top:calc(50% - var(--cover-height)*.44) !important;padding:0 !important;
+        z-index:251 !important;
+        & #invitationContainer {
+          zoom:1 !important; width:100% !important;height:100% !important;aspect-ratio:9 / 16 !important;
+        }
+        &:has(#tapOverlay:not(.fade-out)) #invitationContainer {
+          border-radius:20px !important;box-shadow:0 0 0 4px white,0 18px 30px #25171044 !important;
+        }
+        &::before {
+          inset:max(-22%,calc(72px - (50dvh - var(--cover-height)*.44))) auto auto -1% !important;width:154% !important;aspect-ratio:497/530 !important;
+          transform:none !important;background:url('/paper/stationery.webp') center / contain no-repeat !important;
+          clip-path:polygon(20.6% .5%,99.5% 13.2%,86.2% 97%,66.4% 94%,66.4% 24%,60% 22.8%,15.6% 22.8%);
+          filter:none !important;
+        }
+        & #tapOverlay {justify-content:flex-end !important;padding-bottom:8% !important;gap:13px !important}
+        & #doorCoupleNames {font:400 clamp(24px,2.75vw,34px)/1.1 var(--press) !important;margin:0 !important}
+        & #displayTapTitle {font:600 15px/1.4 var(--press) !important;letter-spacing:.25em !important;margin:0 !important;padding:0 !important}
+      }
+    }
+  }
+}
+
+@layer proof {
+  #studioDashboard {
+    & #tabPublish .builder-review {margin-bottom:26px !important}
+    & #tabPublish .review-actions {grid-template-columns:1fr 1fr !important;gap:18px !important}
+    & #tabPublish .review-actions button {font-size:15px !important;letter-spacing:.18em !important}
+    & #tabPublish .publish-intro {margin:16px 0 24px !important;font-size:16px !important;letter-spacing:.19em !important}
+    & #tabPublish #reviewNames {font-size:42px !important;letter-spacing:-.025em !important;margin-top:12px !important}
+    & #publishForm .form-group {gap:9px !important}
+    & #publishForm {gap:24px !important}
+    & #publishForm :is(#publishEmail,#publishSlug) {font-size:21px !important}
+    & #publishDomainSuffix {font-size:17px !important;font-weight:400 !important}
+    & #publishForm .coupon-field:not([open]) {padding:0 20px !important}
+    & #publishForm .coupon-field>summary {letter-spacing:.16em !important;font-size:15px !important;min-height:44px !important}
+    & #publishForm .coupon-field>summary::before {
+      content:"";display:inline-block;width:23px;height:20px;margin-right:12px;
+      background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.55' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 5H22V9A3 3 0 0 0 22 15V19H2V15A3 3 0 0 0 2 9ZM9 15 15 9M9 9H9.5M14.5 15H15'/%3E%3C/svg%3E");
+    }
+    & #publishForm .coupon-field>summary::after {display:none !important}
+    & :is(#deliveryHint,#checkoutDockPeriod,#slugStatus[data-available=true],#essentialsStatus[data-state=progress]) {
+      position:absolute !important;width:1px !important;height:1px !important;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+    }
+    & #checkoutDockPrice {font-size:43px !important;white-space:nowrap}
+    & #checkoutDockPrice::before {font-size:15px !important;letter-spacing:.18em}
+    & #publishCheckoutBtn {min-height:58px !important;font-size:16px !important;letter-spacing:.12em !important;border-radius:16px !important}
+    & #checkoutTermsNote {font-size:17px !important;color:black !important}
+    & .review-details {margin:36px 0 0 !important}
+    & .review-details summary {font-size:16px !important}
+    & #closeStudioBtn {background:transparent !important;border:0 !important}
+  }
+  @media(min-width:960px) {
+    body.builder-landing.studio-open:not(.client-mode) #studioDashboard {
+      & #checkoutActions:not(.hidden) {
+        display:grid !important;width:var(--tray-width) !important;
+        grid-template-columns:max-content minmax(0,1fr);align-items:center;gap:12px 28px !important;
+        padding:24px var(--studio-padding) 30px !important;
+      }
+      & #checkoutTermsNote {grid-column:2}
+      & #tabPublish {padding-top:clamp(0px,calc(100dvh - 825px),20px)}
+      & #checkoutActions::after {display:none}
+      & .studio-dashboard-card:has(#tabPublish.active) .studio-tab-content-container {padding-right:calc(var(--studio-padding) * .65) !important}
+    }
+  }
+  @media(max-width:959px) {
+    body.builder-landing.studio-open:not(.client-mode) #studioDashboard {
+      & .studio-dashboard-card:not(.is-peeking) {
+        --top-gap:env(safe-area-inset-top,0px) !important;border:0 !important;border-radius:0 !important;
+        --studio-padding:clamp(16px,5.4vw,32px);
+      }
+      & #studioHeader {
+        min-height:94px !important;height:auto !important;margin:0 var(--studio-padding) !important;
+        padding:12px 0 !important;width:auto !important;
+      }
+      & .studio-title-group {
+        display:grid !important; grid-template-columns:40px auto;justify-content:start;gap:9px 12px !important;
+      }
+      & .studio-title-group > div {grid-column:1 / -1;margin:0 !important}
+      & #builderSaveStatus {font-size:12px !important;white-space:normal !important;letter-spacing:.1em !important}
+      & #builderSaveStatus::before {margin-right:8px !important;font-size:13px !important}
+      & #builderHelpBtn {font-size:0 !important;border:none !important;margin:0 !important;padding:0 !important;width:40px}
+      & #builderHelpBtn::before {margin:0 !important}
+      & #studioHeading {font-size:clamp(36px,11.7vw,54px) !important;padding-block:14px 10px !important}
+      & .builder-nav button {font-size:clamp(12px,3.6vw,16px) !important;letter-spacing:.16em !important;padding:4px 2px !important}
+      & #sectionCoreDetails .atelier-legend {font-size:clamp(31px,9.4vw,42px) !important}
+      & #sectionCoreDetails .form-row.dual {gap:clamp(10px,5vw,22px) !important}
+      & #tabDetails :is(#sectionCoreDetails,#trayVenue) .form-group label,
+      & #publishForm .form-group label {letter-spacing:.135em !important;font-size:clamp(11px,3vw,14px) !important}
+      & #tabDetails :is(#sectionCoreDetails,#trayVenue) input {height:40px !important;min-height:40px !important;font-size:clamp(16px,4.65vw,20px) !important}
+      & #tabDetails :is(#trayVenue,#trayRsvp) {padding-inline:18px !important}
+      & #tabDetails :is(#trayVenue,#trayRsvp) .tray-summary-text strong {font-size:14px !important;letter-spacing:.15em !important}
+      & #trayVenue .subtray-summary span {font-size:13px !important}
+      & #builderActions {grid-template-columns:1fr !important;gap:14px !important;padding-block:22px max(24px,env(safe-area-inset-bottom)) !important}
+      & #builderActions button {font-size:14px !important;min-height:46px !important}
+      & .mobile-share {display:block !important;min-height:44px;width:100%;margin-top:16px !important}
+      & #builderActions .share-dock-btn,& .review-actions .share-preview-trigger {display:none !important}
+      & #builderActions #previewEssentialsBtn::before {display:block !important}
+      &:has(#tabPublish.active) #studioHeader {min-height:74px !important}
+      & #reviewEditDetails {font-size:clamp(10px,2.9vw,14px) !important;white-space:nowrap;padding:0 !important}
+      & #tabPublish .builder-review {display:flow-root;margin-bottom:24px !important}
+      & #tabPublish #builderReviewTitle {font-size:clamp(40px,11.5vw,56px) !important}
+      & #tabPublish .builder-review > div:first-child {margin-bottom:26px !important}
+      & #tabPublish #reviewCover {width:30% !important;margin:0 6% 0 0 !important}
+      & #tabPublish #reviewNames {font-size:clamp(24px,8.5vw,38px) !important;line-height:1.02 !important;margin:0 0 12px !important}
+      & #tabPublish .publish-intro {margin:0 0 12px !important;text-wrap:wrap;font-size:clamp(12px,3.3vw,15px) !important}
+      & #tabPublish .review-actions {clear:none !important;grid-template-columns:1fr !important;padding:0 !important}
+      & #tabPublish #reviewPreviewBtn {margin:0 !important;min-height:42px !important;font-size:14px !important}
+      & #publishForm :is(#publishEmail,#publishSlug) {font-size:18px !important}
+      & #checkoutActions:not(.hidden) {
+        display:grid !important;grid-template-columns:1fr !important;gap:14px !important;
+        padding-block:18px max(20px,env(safe-area-inset-bottom)) !important;
+      }
+      & #checkoutActions > div {text-align:left !important}
+      & #checkoutDockPrice {font-size:40px !important}
+      & #publishCheckoutBtn {font-size:15px !important;min-height:54px !important}
+      & #checkoutTermsNote {font-size:16px !important}
+      @media(max-height:760px) {
+        & #checkoutActions:not(.hidden) {grid-template-columns:auto 1fr !important;gap:6px !important;padding-block:8px !important}
+        & #checkoutDockPrice {font-size:22px !important}
+        & #checkoutTermsNote {grid-column:1/-1;font-size:14px !important}
+        & #publishCheckoutBtn {font-size:12px !important}
+        & #builderActions {padding-block:10px !important;gap:6px !important}
+        & #studioHeader {min-height:66px !important;padding:4px 0 !important}
+        & #builderActions button {font-size:12px !important}
+      }
+      & .compact-viewport #builderActions {grid-template-columns:1fr 1.5fr !important}
+    }
+  }
+}
+
+@layer proof {
+  /* The stationery illustrations stay separate from all live text and links. */
+  :is(#paperShare,#paperPublished) {
+    --hole:radial-gradient(circle at top,transparent 8px,black 8.6px);
+    mask:var(--hole) top/32px 10px repeat-x,
+      radial-gradient(circle at bottom,transparent 8px,black 8.6px) bottom/32px 10px repeat-x,
+      radial-gradient(circle at left,transparent 8px,black 8.6px) left/10px 32px repeat-y,
+      radial-gradient(circle at right,transparent 8px,black 8.6px) right/10px 32px repeat-y,
+      linear-gradient(black,black) center/calc(100% - 18px) calc(100% - 18px) no-repeat !important;
+    width:min(560px,100% - 44px) !important;
+    padding:clamp(27px,7vw,46px) !important;
+    & h2 {letter-spacing:-.04em !important;font-size:clamp(39px,12.9vw,75px) !important;line-height:1 !important}
+    & form {inset:20px 22px auto auto !important;z-index:2}
+    & .quick-close {font-size:34px !important;background:none !important}
+    & h2::before {background:url('/paper/olives.webp') center/contain no-repeat !important;width:74% !important;aspect-ratio:222/132 !important;margin:12px auto 22px !important;mix-blend-mode:darken;filter:none !important}
+    & #paperCouple {display:flex;align-items:center;gap:14px;justify-content:center;margin:0 0 32px !important;letter-spacing:.22em !important}
+    & #paperCouple::before,& #paperCouple::after {content:"";flex:1;height:1px;background:#0006}
+    & :is(#paperCopy,#paperView,.subtle-chip-btn) {font-size:16px !important;letter-spacing:.15em !important;gap:12px;min-height:49px !important}
+    & #paperCopy::before,& .subtle-chip-btn::before {
+      content:"";width:24px;height:24px;flex:none;
+      background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.55' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 15 15 9M10 7 13 4A5 5 0 1 1 20 11L17 14M14 17 11 20A5 5 0 1 1 4 13L7 10'/%3E%3C/svg%3E");
+    }
+    & .subtle-chip-btn:not(.share-preview-wa)::before {filter:invert(1)}
+    & .share-preview-wa::before {background-image:var(--ink-whatsapp)}
+    @media(max-width:500px) {
+      & form {inset:16px 13px auto auto !important}
+      & .quick-close {font-size:25px !important}
+      & :is(#paperCopy,#paperView,.subtle-chip-btn) {font-size:14px !important}
+    }
+  }
+  #paperShare {
+    & h2::before {background-image:url('/paper/letter.webp') !important;width:94% !important;
+      aspect-ratio:448/166 !important;filter:none !important;margin:20px auto 12px !important}
+    & small {font-size:clamp(13px,3vw,16px) !important;letter-spacing:.17em !important;margin:0 auto 28px !important}
+    & .preview-link-field {position:relative}
+    & input {height:55px !important;font-size:clamp(16px,4vw,23px) !important;padding-right:44px !important;border-radius:11px !important}
+    & .preview-link-field button {
+      position:absolute;right:3px;top:5px;width:44px;height:44px;cursor:pointer;border:0;
+      background:transparent center/24px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.55' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 10Q7 7 10 7H18Q21 7 21 10V18Q21 21 18 21H10Q7 21 7 18ZM3 16V6Q3 3 6 3H16'/%3E%3C/svg%3E");
+    }
+    & .share-preview-links {gap:16px !important;margin:14px 0 0 !important}
+    & .subtle-chip-btn {min-height:58px !important;font-size:clamp(14px,3vw,17px) !important}
+    @media(max-width:500px) {
+      & .share-preview-links {gap:0 !important;margin:0 !important}
+      & .subtle-chip-btn {min-height:46px !important}
+    }
+  }
+  #studioDashboard {
+    & .coupon-field summary {text-transform:uppercase !important}
+    & .studio-title-group .editor-emblem {display:block !important}
+    & .builder-nav button[aria-current] {background-image:none !important}
+    & #builderActions .primary-gold-btn {white-space:normal !important}
+    @media(max-width:959px) {
+      & :is(#tabDetails,#publishForm) .mobile-share {margin-top:56px !important}
+      & #studioHeader .studio-title-group {gap:8px !important}
+      & #checkoutActions #publishCheckoutBtn::before {
+        content:"";display:inline-block;width:18px;height:18px;vertical-align:middle;margin-right:10px;
+        background:center/contain no-repeat var(--ink-lock);
+      }
+    }
+    @media(max-height:520px) {
+      & .compact-viewport #builderActions .primary-gold-btn {grid-column:auto !important}
+      & #studioHeader {min-height:52px !important}
+      & #studioHeader .studio-title-group > div {display:none}
+    }
+  }
+}
+
+@layer proof {
+  body.builder-landing:not(.client-mode,.personal-preview,.essentials-open) {
+    & :is(.studio-mark,.editor-emblem) {filter:brightness(1.045)}
+    & #studioDashboard .studio-dashboard-card > :is(#builderActions,#checkoutActions)::before {z-index:1}
+    & #studioDashboard #checkoutActions {padding-inline:var(--studio-padding) !important}
+    & #studioDashboard #publishCheckoutBtn {white-space:normal !important;overflow-wrap:anywhere}
+    & #studioDashboard .subdomain-suggestion[hidden] {display:none !important}
+    & #studioDashboard #builderSaveStatus[data-state=error] {max-width:35ch}
+    & #studioDashboard #builderActions button {min-width:0 !important}
+    & #studioDashboard #tabPublish .coupon-field summary {text-transform:uppercase !important}
+    & #studioDashboard .mobile-share {cursor:pointer}
+    & #studioDashboard #builderActions .secondary-glass-btn {font-weight:600 !important}
+    & #studioDashboard #builderActions .primary-gold-btn {background:#111 !important}
+    & #studioDashboard #studioHeader {flex-shrink:0 !important}
+    & #studioDashboard #reviewEditDetails {cursor:pointer}
+    & #studioDashboard #builderHelpBtn {cursor:pointer}
+    & #studioDashboard #tabDetails #sectionCoreDetails input {max-width:100% !important}
+    @media(min-width:960px) {
+      & #studioDashboard #builderActions {
+        background:repeating-linear-gradient(90deg,#666 0 9px,transparent 9px 15px) top left / 83% 1.5px no-repeat !important;
+        pointer-events:none;border:0 !important;
+      }
+      & #studioDashboard #builderActions::after {display:none !important}
+      & #studioDashboard #builderActions button {pointer-events:auto}
+      & #studioDashboard #builderActions button {font-size:clamp(13px,1.42vw,17px) !important}
+      @media(max-height:720px) {
+        & #studioDashboard #builderActions {padding-block:22px !important}
+      }
+      & #studioDashboard #builderActions .primary-gold-btn {background:#111 !important}
+      & #studioDashboard #builderActions .secondary-glass-btn {background:var(--sheet) !important}
+      & #studioDashboard #studioHeader {border-bottom:0 !important;position:relative}
+      & #studioDashboard #studioHeader::after {content:"";position:absolute;inset:auto 0 0;height:1px;background:#0003}
+
+    }
+  }
+}
+
+/* Keep the envelope and card space in place until the cover is ready. */
+body.builder-landing.gallery-loading:not(.client-mode) {
+  & .invitation-wrapper > :is(#invitationContainer, .hero-fan-card, .design-step-btn) { visibility: hidden; }
+  & #browseDesignsBtn, & #designSwitcher[hidden] { display: none !important; }
+}

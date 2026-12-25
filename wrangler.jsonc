@@ -18,7 +18,7 @@
     "PUBLIC_ROOT_DOMAIN": "newweddinginvite.amnasahmd.workers.dev",
     "PROJECT_MODE": "standalone",
     "PAYPAL_ENVIRONMENT": "sandbox",
-    "INVITATION_PRICE_PAISE": "99900"
+    "INVITATION_PRICE_PAISE": "199900"
   },
   "triggers": {
     "crons": []
@@ -33,7 +33,8 @@
       "vars": {
         "STUDIO_HOST": "127.0.0.1",
         "PUBLIC_ROOT_DOMAIN": "localhost",
-        "PAYPAL_ENVIRONMENT": "sandbox"
+        "PAYPAL_ENVIRONMENT": "sandbox",
+        "INVITATION_PRICE_PAISE": "199900"
       },
       "d1_databases": [
         {

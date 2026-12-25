@@ -1,0 +1,425 @@
+/* Studio surfaces only. Keep the guest templates and invitation canvas independent. */
+body.builder-landing:not(.client-mode) {
+  --panel-gutter: clamp(18px, 4.5vw, 30px);
+  --panel-shadow: 0 24px 80px #0002, 0 4px 16px #0001;
+  --panel-ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 40' fill='none' stroke='white' stroke-width='1.8'%3E%3Ccircle cx='15' cy='23' r='12'/%3E%3Ccircle cx='29' cy='23' r='12'/%3E%3Cpath d='M22 1v7M12 3l4 5M32 3l-4 5'/%3E%3C/svg%3E");
+
+  & :is(dialog.quick-start-dialog, #welcomeTermsModal .welcome-terms-card, #tutorialCard, #mapModal .map-card, #landingAmplitudeChoice:not(.is-collapsed)) {
+    box-sizing: border-box;
+    background: white;
+    color: #111;
+    font-family: var(--g-sans);
+    box-shadow: var(--panel-shadow);
+    border: 1px solid #0001;
+    border-radius: 24px;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #0003 transparent;
+    scroll-padding-block: 84px 24px;
+  }
+  & dialog.quick-start-dialog::backdrop, & :is(#welcomeTermsModal,#tutorialModal,#mapModal) {
+    background: rgb(0 0 0 / 40%) !important;
+    backdrop-filter: blur(8px);
+  }
+  & :is(#quickStartDialog,#editingHelpDialog,#faqDialog,#designGallery,#welcomeTermsModal .welcome-terms-card) {
+    padding: 0 var(--panel-gutter) var(--panel-gutter);
+    width: min(520px, 100% - 24px);
+    max-height: calc(100dvh - 32px);
+    & h2 {
+      font: 800 clamp(26px, 5vw, 34px)/1.13 var(--g-sans);
+      letter-spacing: -.045em;
+      padding: 0;
+      margin: 0 0 10px;
+      text-wrap: balance;
+    }
+    & :is(p,li) { font: 500 15px/1.55 var(--g-sans); color: #494949; }
+    & .dialog-bar {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 16px 0;
+      margin-bottom: 6px;
+      background: white;
+      font: 700 16px/1.3 var(--g-sans);
+      letter-spacing: -.025em;
+    }
+    & .dialog-bar::before {
+      content: "";
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: black var(--panel-ring) center / 25px auto no-repeat;
+    }
+    & .dialog-bar .quick-close {
+      position: static;
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      flex: none;
+      margin: 0 0 0 auto;
+      padding: 0;
+      border: none;
+      border-radius: 50%;
+      background: #f3f3f3;
+      color: #111;
+      font: 500 25px/1 var(--g-sans) !important;
+    }
+    & .primary-gold-btn {
+      min-height: 50px;
+      border-radius: 999px;
+      background: #000;
+      color: white;
+      box-shadow: none;
+      font: 700 16px/1.35 var(--g-sans);
+      letter-spacing: -.01em;
+      white-space: normal;
+    }
+  }
+  & #quickStartDialog {
+    & .quick-names { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-block: 20px 16px; }
+    & label { margin: 0 0 6px; font: 600 14px/1.45 var(--g-sans); color: #222; }
+    & input {
+      width: 100%;
+      min-width: 0;
+      min-height: 48px;
+      font: 500 16px/1.4 var(--g-sans);
+      padding: 10px 12px;
+      background: #fafafa;
+      border: 1px solid #bdbdbd;
+      border-radius: 12px;
+    }
+    & input:focus { outline: none !important; background: white; border-color: black; box-shadow: 0 0 0 3px #0001; }
+    & .quick-tradition-group { margin: 0; padding: 4px; border-radius: 16px; background: #f2f2f2; gap: 3px; }
+    & .quick-tradition-pill {
+      padding: 6px 4px;
+      min-height: 44px;
+      border: 0;
+      border-radius: 12px;
+      font: 650 14px/1.3 var(--g-sans);
+    }
+    & .quick-tradition-pill[aria-pressed=false] { background: transparent; color: #444; }
+    & .quick-tradition-pill[aria-pressed=true] { background: black; color: white; box-shadow: 0 2px 6px #0002; }
+    & button[type=submit] { margin-top: 20px; }
+    & .quick-autofill-link {
+      margin: 8px 0 16px;
+      padding: 10px;
+      min-height: 46px;
+      border-radius: 999px;
+      border: 1px solid #d4d4d4;
+      font: 650 14px/1.4 var(--g-sans);
+      text-decoration: none;
+    }
+    & :is(.quick-reassurance,.quick-privacy) { text-align: center; margin: 4px 0 0; }
+    & .quick-reassurance { font-weight: 650; color: #222; }
+    @media (max-width: 460px) {
+      & .quick-tradition-group { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    }
+    @media (max-width: 359px) { & .quick-names { grid-template-columns: 1fr; } }
+  }
+  & #designGallery {
+    width: min(960px, 100% - 24px);
+    & .design-category-header { margin: 22px 0 12px; }
+    & .design-category-count { font: 600 13px/1.5 var(--g-sans); background: #f3f3f3; border-radius: 99px; padding: 4px 10px; }
+    & .design-gallery-card { border-radius: 16px; box-shadow: none; }
+    & .design-gallery-card img { border-radius: 11px; }
+    & .design-gallery-card > span { font: 650 14px/1.35 var(--g-sans); }
+    & #showEveryDesignBtn { color: #111; border: 1px solid #ccc; border-radius: 999px; min-height: 46px; padding-inline: 20px; }
+  }
+  & #faqDialog .home-faq-list {
+    border: 0;
+    & summary::before { display: none; }
+    & summary::after { position: static; display: block !important; }
+  }
+  & #faqDialog, & #editingHelpDialog {
+    width: min(600px, 100% - 24px);
+    & details { border: none; border-top: 1px solid #ddd; padding: 0; margin: 0; }
+    & details p { margin: 0 0 16px; }
+    & details[open] summary { padding-bottom: 8px; }
+    & summary { font: 650 16px/1.45 var(--g-sans); padding: 15px 0; }
+    & .editing-help-steps { padding: 14px 16px 14px 36px; border-radius: 14px; background: #f7f7f7; margin: 16px 0; }
+    & .editing-help-steps li::marker { color: black; font-weight: 750; }
+    & #startPaidEditing { margin-top: 18px; }
+  }
+  & #welcomeTermsModal {
+    padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+    & .welcome-terms-card { width: min(640px, 100%); max-height: calc(100dvh - 32px); }
+    & #welcomeTermsTitle { max-width: none; }
+    & .terms-checklist { margin: 20px 0; }
+    & .terms-checklist > div { gap: 12px; padding-block: 16px; grid-template-columns: 32px 1fr; }
+    & .terms-checklist > div > span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; font: 700 13px var(--g-sans); color: black; background: #eee; }
+    & .terms-checklist strong { display: block; margin-bottom: 4px; }
+    & .terms-consent { border: 1px solid #ccc; border-radius: 14px; padding: 14px; cursor: pointer; background: #fafafa; }
+    & .terms-consent:has(:checked) { border-color: black; }
+    & .terms-consent input { accent-color: black; width: 20px; height: 20px; flex-shrink: 0; }
+    & #acceptWelcomeTermsBtn:disabled { background: #eee; color: #555; cursor: not-allowed; }
+    & .terms-policy-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; }
+    & .terms-policy-links span { margin: 0; }
+  }
+  & :is(#tutorialModal, #mapModal) {
+    padding: 12px;
+    & .modal-card { width: min(100%, 820px); max-height: calc(100dvh - 24px); }
+    & .map-card { max-width: 480px; padding: 0 var(--panel-gutter) var(--panel-gutter); }
+    & .modal-header { align-items: center; padding-block: 14px; }
+    & h2 { font: 750 23px/1.2 var(--g-sans); letter-spacing: -.035em; }
+    & .tutorial-modal-footer a { border-radius: 999px; font: 650 14px var(--g-sans); letter-spacing: normal; }
+    & .location-details { overflow-wrap: anywhere; }
+    & #mapExternalLink { font: 700 16px/1.4 var(--g-sans); letter-spacing: normal; }
+  }
+  & #landingAmplitudeChoice {
+    & h4 { font: 750 20px/1.2 var(--g-sans); letter-spacing: -.035em; }
+    & button { border: 1px solid #aaa; font-weight: 650; }
+    &:not(.is-collapsed) { padding: 20px; }
+  }
+}
+
+/* Shared disclosure controls retain native keyboard and screen reader behavior. */
+body.builder-landing:not(.client-mode) :is(#editingHelpDialog, #faqDialog, #tabPublish) {
+  & details > summary {
+    cursor: pointer;
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    list-style: none;
+    gap: 12px;
+    min-height: 48px;
+    color: #171717 !important;
+    font: 650 15px/1.4 var(--g-sans) !important;
+    letter-spacing: -.01em;
+    text-transform: none;
+  }
+  & details > summary::-webkit-details-marker { display: none; }
+  & details > summary::after {
+    content: "";
+    display: block;
+    flex: 0 0 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #eee url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.55' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 9 12 16 19 9'/%3E%3C/svg%3E") center / 16px no-repeat;
+  }
+  & details[open] > summary::after { transform: rotate(180deg); }
+}
+
+body.builder-landing.studio-open:not(.client-mode) #studioDashboard {
+  & #tabPublish {
+    overflow-wrap: anywhere;
+    & .builder-review {
+      background: #f7f7f7;
+      border: 1px solid #e4e4e4;
+      border-radius: 18px;
+      padding: 12px clamp(14px, 3vw, 20px) 18px;
+      margin: 0 0 24px;
+    }
+    & .builder-review > div:first-child { min-height: 40px; }
+    & #builderReviewTitle {
+      font-size: 14px;
+      font-weight: 650;
+      color: #494949 !important;
+      letter-spacing: 0;
+      outline: none !important;
+    }
+    & #reviewEditDetails {
+      font-size: 14px;
+      margin: 0;
+      padding: 4px 0 4px 8px;
+      color: #111 !important;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+    & #reviewNames {
+      margin: 0;
+      font: 800 clamp(22px, 4vw, 27px)/1.2 var(--g-sans) !important;
+      letter-spacing: -.04em;
+    }
+    & .review-details { margin: 2px 0 10px; }
+    & .review-details p { margin-block: 3px; }
+    & .review-details[open] { padding-bottom: 6px; }
+    & .review-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 8px;
+      & :is(#reviewPreviewBtn,.share-preview-trigger) {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        width: 100%;
+        min-width: 0;
+        margin: 0;
+        min-height: 46px;
+        padding: 8px;
+        font-weight: 650;
+      }
+    }
+    & .share-preview-result:not(.hidden) { display: block; background: white; margin-top: 12px; padding: 14px; }
+    & .publish-intro { padding: 0 !important; }
+    & .publish-intro h4 { font: 800 26px/1.2 var(--g-sans) !important; letter-spacing: -.04em; }
+    & .publish-intro p { font-size: 15px !important; line-height: 1.5 !important; }
+    & .publish-guidance { margin: 6px 0 18px !important; }
+    & .publish-guidance[open] > span { color: #494949; line-height: 1.6; margin-bottom: 0; }
+    & #reviewTermsBtn { font-size: 14px !important; margin: 0 0 6px; text-underline-offset: 3px; }
+    & #publishForm { gap: 16px; grid-template-columns: minmax(0,1fr); }
+    & .form-group { min-width: 0; }
+    & .form-group label { font: 650 15px/1.4 var(--g-sans) !important; }
+    & :is(.field-help, .field-error, .slug-status, .payment-region-status, #publishMessage) {
+      font: 500 14px/1.5 var(--g-sans) !important;
+    }
+    & .field-error:not(.hidden), & #publishMessage:not(:empty) {
+      background: #f5f5f5;
+      border-left: 3px solid black;
+      padding: 10px 12px;
+      border-radius: 0 10px 10px 0;
+      font-weight: 650 !important;
+    }
+    & #publishMessage:empty, & #recoveryMessage:empty { display: none; }
+    & #recoveryMessage[data-type=error] { font-weight: 700; }
+    & #publishSuccess:focus { outline: none !important; }
+    & .subdomain-field {
+      grid-template-columns: minmax(0,1fr) auto !important;
+      background: #fafafa !important;
+      border: 1px solid #bbb !important;
+    }
+    & .subdomain-field:focus-within { border-color: black !important; box-shadow: 0 0 0 3px #0001 !important; }
+    & .form-group .subdomain-field #publishSlug { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; min-width: 0; }
+    & #publishDomainSuffix { padding-inline: 10px !important; background: #eee !important; text-align: center; }
+    & .subdomain-suggestion { min-width: 0; }
+    & #suggestSlugBtn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; border-radius: 12px !important; font-size: 14px !important; }
+    & #suggestSlugText { min-width: 0; }
+    & :is(.coupon-field, .checkout-privacy-choice) {
+      padding: 0 14px;
+      border: 1px solid #ddd;
+      border-radius: 14px;
+      margin: 0 !important;
+      background: white;
+    }
+    & :is(.coupon-field, .checkout-privacy-choice)[open] { padding-bottom: 14px; }
+    & .coupon-input-row { margin-top: 6px; }
+    & .validity-option {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 0;
+      border-radius: 16px;
+      padding: 16px;
+      cursor: pointer;
+      font: 500 15px/1.45 var(--g-sans);
+    }
+    & .validity-option input { margin: 0; accent-color: black; }
+    & .validity-option:has(:checked) { box-shadow: inset 0 0 0 1px #111 !important; }
+    & #extensionPriceLabel { white-space: nowrap; color: black !important; font-weight: 750; }
+    & .publish-addons-note { margin: 0; line-height: 1.5; text-wrap: balance; }
+    & .publish-summary {
+      padding: 16px !important;
+      margin: 4px 0 0 !important;
+      background: #111 !important;
+      color: #fff !important;
+      border: none !important;
+      gap: 10px;
+    }
+    & .publish-summary :is(span,small,#publishPrice,#publishOriginalPrice) { color: white !important; }
+    & .publish-summary span { font-size: 16px !important; }
+    & #checkoutValiditySummary { color: #ddd !important; display: block; font-size: 14px !important; }
+    & #publishPrice { font: 750 24px/1.2 var(--g-sans) !important; letter-spacing: -.035em; white-space: nowrap; }
+    & #publishTermsNotice {
+      margin: 0;
+      padding: 0 !important;
+      border: none !important;
+      box-shadow: none !important;
+      font-size: 14px !important;
+      color: #494949 !important;
+    }
+    & #paymentRegionHelp { padding-top: 16px; border-top: 1px solid #ddd; margin: 0 !important; }
+    & .checkout-payment-methods { margin: -6px 0 0; gap: 6px; }
+    & .checkout-payment-methods span { padding: 5px 10px; border-radius: 8px; }
+    & .checkout-trust-row, & .publish-legal-links { line-height: 1.55; margin: 0 !important; text-wrap: balance; }
+    & .builder-assistance { padding-top: 12px; }
+    & #paypalRecovery, & #publishSuccess {
+      padding: 22px !important;
+      border-radius: 18px !important;
+      text-align: center;
+      font: 500 15px/1.55 var(--g-sans);
+      background: #f7f7f7 !important;
+    }
+    & #publishSuccess #publishedLink {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: normal !important;
+      text-overflow: clip;
+    }
+    & #publishSuccess h4 { font: 750 26px/1.2 var(--g-sans) !important; }
+    & #publishSuccess :is(a,p,button) { font-size: 15px !important; line-height: 1.5; }
+    &:has(#publishSuccess:not(.hidden)) > :is(.publish-intro,.publish-guidance,.builder-review,.builder-assistance) { display: none; }
+    &:has(#paypalRecovery:not(.hidden)) > :is(.publish-intro,.publish-guidance) { display: none; }
+    @container (max-width: 365px) {
+      & .review-actions { grid-template-columns: minmax(0,1fr); }
+      & .publish-summary { flex-wrap: wrap; }
+      & #publishDomainSuffix { padding-inline: 6px !important; font-size: 13px !important; }
+    }
+  }
+  & #checkoutActions:not(.hidden) {
+    row-gap: 8px;
+    border-color: #e5e5e5 !important;
+    box-shadow: 0 -8px 22px #00000005 !important;
+    & > div { min-width: 0; }
+    & #checkoutDockPrice { font: 800 22px/1.15 var(--g-sans); letter-spacing: -.035em; }
+    & #checkoutDockPeriod, & #checkoutTermsNote { line-height: 1.4; }
+    & #publishCheckoutBtn { min-height: 50px; font-size: 16px !important; }
+    & #publishCheckoutBtn:disabled { opacity: 1; background: #333 !important; cursor: progress; }
+    & #checkoutTermsNote a { text-underline-offset: 3px; }
+    @container (min-width: 480px) {
+      & #publishCheckoutBtn::before {
+        content: "";
+        display: inline-block;
+        vertical-align: middle;
+        width: 17px;
+        height: 17px;
+        margin-right: 6px;
+        background: center / contain no-repeat var(--ink-lock);
+      }
+    }
+    @container (max-width: 365px) {
+      & #checkoutDockPrice { font-size: 19px; }
+      & #publishCheckoutBtn { font-size: 15px !important; }
+    }
+  }
+  & #itineraryQuickChips button:disabled { opacity: .6; cursor: default; }
+  & #rsvpTestError { font-weight: 650; color: black; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body.builder-landing:not(.client-mode) {
+    & :is(dialog.quick-start-dialog[open], #welcomeTermsModal .welcome-terms-card, #tutorialCard, #mapModal .map-card, #landingAmplitudeChoice:not(.is-collapsed)) {
+      animation: dialog-in .2s ease-out;
+    }
+    & :is(dialog.quick-start-dialog, #welcomeTermsModal, #tutorialModal, #mapModal, #tabPublish, #checkoutActions) {
+      & summary::after { transition: transform .18s ease; }
+      & button { transition: background .18s, box-shadow .18s, transform .18s; }
+      & button:active:not(:disabled) { transform: scale(.98); }
+      @media (hover: hover) {
+        & .primary-gold-btn:hover:not(:disabled) { background: #282828 !important; box-shadow: 0 4px 12px #0002 !important; }
+        & :is(.quick-close,.secondary-glass-btn,.quick-autofill-link):hover { background: #ebebeb !important; }
+      }
+    }
+  }
+}
+@keyframes dialog-in {
+  from { opacity: 0; transform: translateY(8px) scale(.99); }
+  to { opacity: 1; transform: none; }
+}
+
+/* The preview is interactive alongside the editor, which sits at z-index 250. */
+#mapModal { z-index: 12000; }
+
+/* The venue popup also opens from a guest preview, outside the builder. */
+body.client-mode #mapModal {
+  padding: 12px;
+  & .map-card { width: min(100%, 480px); border-radius: 24px; padding: 0 clamp(18px, 4.5vw, 30px) 24px; }
+  & .modal-header { padding-block: 14px; }
+  & #mapDialogTitle { font-size: 23px; line-height: 1.2; }
+  & .location-details { overflow-wrap: anywhere; }
+  & #mapExternalLink { font: 700 16px/1.4 var(--g-sans); letter-spacing: normal; }
+}
