@@ -1,4 +1,5 @@
-import { savedLayout } from '../invitation-layout.js';
+import { guestNotes } from '../guest-notes.js';
+import { savedLayout, savedReplyStyle } from '../invitation-layout.js';
 import { extraOpenings } from '../extra-openings.js';
 import { amplitudeAvailable, captureAmplitude } from './amplitude.js';
 import { analyticsPolicy } from './analytics-policy.js';
@@ -2850,12 +2851,15 @@ async function sanitiseConfig(input, env) {
         time: text(event?.time, 20), title: text(event?.title, 80), description: text(event?.description, 140)
       })),
       dressCode: text(input.event?.dressCode, 80),
-      dietaryNotes: text(input.event?.dietaryNotes, 100),
+      guestNotes: guestNotes(input.event),
+      showGuestNote: input.event?.showGuestNote === true,
+      dietaryNotes: text(input.event?.dietaryNotes, 240),
       rsvpPhone: text(input.event?.rsvpPhone, 24)
     },
     closing: { quote: text(input.closing?.quote, 280), attribution: text(input.closing?.attribution, 100) },
     actions: {
       calendarLabel: text(input.actions?.calendarLabel, 30), locationLabel: text(input.actions?.locationLabel, 30),
+      replyStyle: savedReplyStyle(input.actions?.replyStyle),
       rsvpLabel: text(input.actions?.rsvpLabel, 30), replayLabel: text(input.actions?.replayLabel, 40)
     },
     media: { audioTrackId: findWeddingTrack(input.media?.audioTrackId)?.id || null, hasCustomAudio: !findWeddingTrack(input.media?.audioTrackId) && Boolean(input.media?.hasCustomAudio) },

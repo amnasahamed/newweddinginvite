@@ -10,14 +10,14 @@
   .follow-letter svg {width:100%;height:100%}
   .content-scrollable .wedding-letter {padding-block:22cqi 27cqi}
   .wedding-letter .couple-names-block :is(.groom-name,.bride-name) {line-height:1.12}
-  .content-scrollable :is(.date-suite,.itinerary-section,.reply-note) {
+  .content-scrollable :is(.date-suite,.itinerary-section,.invitation-notes,.reply-note) {
     --stock-paper:var(--sheet);--ink:var(--stock-ink);--accent:var(--stock-accent);
     --rule:var(--line);--fine:1px solid var(--line);--border:var(--fine);
     --wash:color-mix(in srgb,var(--sheet) 89%,var(--stock-trim));
     --emboss:color-mix(in srgb,var(--sheet) 84%,var(--stock-trim));
     color:var(--ink);text-shadow:none;
   }
-  .date-suite:not([hidden]),.wedding-details-sheet > .itinerary-section,
+  .date-suite:not([hidden]),.wedding-details-sheet > .itinerary-section, .wedding-details-sheet > .invitation-notes,
   .content-scrollable .action-buttons-grid .reply-note {
     border:1px solid var(--stock-trim);outline:1px solid var(--line);outline-offset:-6px;
     background:linear-gradient(124deg,var(--wash),var(--sheet) 28% 76%,var(--wash));
@@ -49,10 +49,6 @@
   .content-scrollable .sign-off {padding-top:6cqi}
   .wedding-details-sheet .dress-code-badge {margin-top:4cqi}
   .content-scrollable .date-suite .scratch-card-wrapper {width:89%}
-  .content-scrollable .itinerary-section::after {
-    content:"";display:block;width:2cqi;height:2cqi;border:1px solid var(--accent);
-    rotate:45deg;margin:1cqi auto 4cqi;box-shadow:0 0 0 3px var(--sheet),0 0 0 4px var(--line)
-  }
   @media (prefers-reduced-motion:no-preference) {
     .follow-letter svg {animation:unroll-thread 1.5s ease 1.1s backwards}
     @supports (animation-timeline:view()) {
@@ -60,34 +56,13 @@
         animation:passing-letter 1s linear both;animation-timeline:view() !important;
         animation-range:exit 0% exit 100%
       }
-      .date-suite .paper-seal,.itinerary-section .engraving {
-        animation:press-mark 1s linear both;animation-timeline:view() !important;
-        animation-range:entry 0% cover 32%
-      }
-      .action-buttons-grid .reply-note:not(:focus-within) {
-        animation:draw-reply 1s linear both;animation-timeline:view() !important;
-        animation-range:entry 0% cover 41%
-      }
     }
   }
 }
 @keyframes unroll-thread {from {clip-path:inset(0 0 100% 0)} to {clip-path:inset(0)}}
 @keyframes passing-letter {from {translate:0 0} to {translate:0 -4cqi}}
-@keyframes press-mark {from {scale:.84;opacity:.4} to {scale:1;opacity:1}}
-@keyframes draw-reply {from {translate:0 10cqi} to {translate:0 0}}
 
 #invitationContainer[data-layout="cinematic"][data-matched] {
-  /* The paper's botanical or architectural crown is printed on the event
-     programme only. It moves with the sheet, outside the text column. */
-  .wedding-details-sheet > .itinerary-section {
-    padding-top:var(--margin-art,21cqi);isolation:isolate
-  }
-  .wedding-details-sheet .itinerary-section::before {
-    content:"";position:absolute;inset:1px 1px auto;height:calc(var(--margin-art,21cqi) + 10cqi);
-    background:var(--illustration) 50% 0 / 100% auto no-repeat;
-    mask-image:linear-gradient(black 45%,transparent);opacity:1;
-    mask-composite:add;pointer-events:none;z-index:-1
-  }
   &:is([data-paper="3"],[data-paper="9"],[data-paper="12"],[data-paper="17"]) {--margin-art:32cqi}
   &:is([data-paper="6"],[data-paper="10"],[data-paper="11"],[data-paper="14"]) {--margin-art:16cqi}
   .itinerary-section .engraving {margin-bottom:1cqi}
@@ -109,7 +84,7 @@
   .wedding-letter .follow-letter {bottom:5cqi}
   @media (prefers-reduced-motion:no-preference) {
     @supports (animation-timeline:view()) {
-      .timeline-item:not(:last-child) .timeline-dot::after {
+      .timeline-item:not(:last-child) .timeline-dot {
         transform-origin:top;animation:draw-thread 1s linear both;animation-timeline:view() !important;
         animation-range:entry 0% cover 52%
       }
@@ -117,3 +92,633 @@
   }
 }
 @keyframes draw-thread {from {scale:1 0}to {scale:1 1}}
+
+/* Preserve each paper's type and ink while keeping small labels legible. */
+#invitationContainer[data-layout="cinematic"][data-matched] {
+  & :is(#displayGreeting, #displayQuoteAttribution, .suite-kicker) {
+    font-size: clamp(13px, 3.4cqi, 16px);
+    letter-spacing: .12em;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  & .timeline-item .timeline-time {
+    font-size: clamp(13px, 3.6cqi, 16px);
+    letter-spacing: normal;
+    overflow-wrap: anywhere;
+  }
+  & .date-suite .countdown-unit {
+    font-size: clamp(11px, 3.2cqi, 14px);
+    letter-spacing: .01em;
+  }
+  & :is(#displayCalendarLabel, #displayReplayLabel, .attribution-link, .quick-reveal-btn) {
+    font-size: 14px;
+    line-height: 1.4;
+  }
+}
+
+
+/* Guest notes are their own enclosure, independent of attire and the schedule. */
+#invitationContainer .invitation-notes {
+  order:1;width:86%;margin:5cqi auto 10cqi;padding:8cqi 7cqi;
+  text-align:center;border:1px solid currentColor;overflow-wrap:anywhere;
+}
+#guestNotesTitle {font:500 14px/1.4 Roman,serif;letter-spacing:.1em;text-transform:uppercase}
+#displayGuestNotes {list-style:none;margin:4cqi 0 0;padding:0}
+#displayGuestNotes li {
+  font:500 clamp(18px,5.6cqi,26px)/1.35 Letter,Georgia,serif;
+  white-space:pre-line;text-wrap:pretty;overflow-wrap:anywhere
+}
+#displayGuestNotes li + li::before {
+  content:'';display:block;width:17%;height:1px;margin:4cqi auto;
+  background:var(--accent,currentColor);opacity:.55
+}
+#displayGuestNotes .guest-note-title {
+  display:flex;align-items:center;justify-content:center;gap:.45em;
+  margin:0 0 .35em;color:var(--accent,currentColor);
+  font:500 clamp(19px,5.9cqi,27px)/1.2 Letter,Georgia,serif;
+  overflow-wrap:anywhere;text-wrap:balance;
+}
+#displayGuestNotes .guest-note-title svg {
+  flex:none;width:1.24em;height:1.24em;stroke:currentColor;fill:none;stroke-width:2.25;
+  stroke-linecap:round;stroke-linejoin:round;
+}
+
+/* Animate only the ink inside the actions, leaving their touch targets fixed. */
+@media (prefers-reduced-motion:no-preference) {
+  #invitationContainer[data-layout="cinematic"][data-matched] {
+    :is(#addToCalendarBtn,#openMapBtn,#rsvpWhatsappBtn,#replayBtn) svg,
+    .calendar-plus, .reply-heart {
+      transition:transform 230ms cubic-bezier(.2,.7,.3,1);
+      transform-origin:center;
+    }
+    .calendar-plus, .reply-heart {transform-box:fill-box}
+    #addToCalendarBtn {--icon-detail:rotate(90deg)}
+    #rsvpWhatsappBtn {--icon-detail:scale(1.16)}
+    #openMapBtn {--icon-motion:translateY(-2px)}
+    #replayBtn {--icon-motion:rotate(-24deg)}
+
+    :is(#addToCalendarBtn,#openMapBtn,#rsvpWhatsappBtn,#replayBtn) {
+      &:focus-visible svg {transform:var(--icon-motion,none)}
+      &:focus-visible :is(.calendar-plus,.reply-heart) {transform:var(--icon-detail)}
+      @media (hover:hover) and (pointer:fine) {
+        &:hover svg {transform:var(--icon-motion,none)}
+        &:hover :is(.calendar-plus,.reply-heart) {transform:var(--icon-detail)}
+      }
+      &:is(:active,.ink-touch) svg {
+        transform:scale(.92) var(--icon-motion,translateY(0));
+        transition-duration:100ms;
+      }
+      &:is(:active,.ink-touch) :is(.calendar-plus,.reply-heart) {
+        transform:var(--icon-detail);
+        transition-duration:120ms;
+      }
+    }
+  }
+}
+
+.letter-crest {display:none}
+
+/* Printed opening letters. Keep the scene visible around the paper and
+   let the paper grow with the wording, independently of the date sheet. */
+#invitationContainer[data-layout="cinematic"][data-matched][data-paper] {
+  --cut:50% 50% 1cqi 1cqi / 31cqi 31cqi 1cqi 1cqi;
+  &[data-paper="3"] {--cut:50% 50% 50% 50% / 19cqi 19cqi 9cqi 9cqi}
+  &[data-paper="7"] {--cut:2cqi;--frame:#35618a}
+  &[data-paper="11"] {--cut:50% / 26cqi}
+
+  /* Ruled stationery and a stepped frame for the palace editions. */
+  &[data-letter=ruled] {
+    --cut:1cqi;
+    .wedding-letter .couple-names-block {padding-block:2.5cqi}
+  }
+  &[data-paper="2"] {--cut:12cqi 1cqi;--frame:#627fa3}
+  &[data-paper="4"] {--cut:50% 50% 2cqi 2cqi / 24cqi 24cqi 2cqi 2cqi}
+  &[data-paper="12"] {--cut:9cqi}
+  &[data-paper="15"] {--cut:50% 50% 12cqi 12cqi / 32cqi 32cqi 12cqi 12cqi}
+  &:is([data-paper="4"],[data-paper="12"],[data-paper="15"]) .wedding-letter::after {
+    content:"";
+    position:absolute;
+    inset:18.3cqi 13.3cqi 28.3cqi;
+    border:1px solid var(--rule);
+    border-radius:var(--cut);
+    pointer-events:none;
+    z-index:-1;
+  }
+
+  &:is([data-paper="2"],[data-paper="4"],[data-paper="15"]) .wedding-letter::before {
+    background:linear-gradient(color-mix(in srgb,var(--sheet) 84%,transparent),var(--sheet) 40% 62%,color-mix(in srgb,var(--sheet) 74%,transparent)),var(--illustration) center/cover;
+  }
+  &[data-paper="12"] .wedding-letter::before {
+    background:linear-gradient(125deg,#422819,#27150e 54%,#3f2519);
+  }
+  &:is([data-paper="9"],[data-paper="15"]) .wedding-letter .ampersand-wrapper {
+    border-color:var(--stock-trim);
+    width:11cqi;
+    height:11cqi;
+  }
+
+  /* Candlelight, velvet and crystal. */
+  &[data-paper="8"] {--cut:50% / 32cqi}
+  &[data-paper="9"] {--cut:50% 50% 0 0 / 39cqi 39cqi 0 0}
+  &[data-paper="14"] {--cut:50% / 18cqi}
+  &[data-paper="18"] {--cut:1cqi 1cqi 50% 50% / 1cqi 1cqi 24cqi 24cqi}
+  &:is([data-paper="8"],[data-paper="9"],[data-paper="14"],[data-paper="18"]) .wedding-letter::before {
+    background:radial-gradient(ellipse at 50% 35%,color-mix(in srgb,var(--sheet) 85%,var(--stock-trim)),var(--sheet) 74%);
+    border:1px solid var(--stock-trim);
+  }
+
+  &:is([data-paper="16"],[data-paper="18"]) .wedding-letter .ampersand-wrapper::before {
+    display:block;
+  }
+  /* Soft paper, with the edge following the flowers or fabric. */
+  &[data-paper="6"] {--cut:36cqi 36cqi 3cqi 3cqi / 30cqi 30cqi 3cqi 3cqi}
+  &[data-paper="10"] {--cut:50% / 16cqi}
+  &[data-paper="13"] {--cut:2cqi 2cqi 50% 50% / 2cqi 2cqi 13cqi 13cqi}
+  &[data-paper="16"] {--cut:35cqi;--frame:#ad8970}
+  &[data-paper="17"] {--cut:16cqi 1cqi 16cqi 1cqi}
+  &:is([data-paper="6"],[data-paper="10"],[data-paper="13"],[data-paper="17"]) .wedding-letter::before {
+    background:linear-gradient(color-mix(in srgb,var(--sheet) 80%,transparent),var(--sheet) 48%,color-mix(in srgb,var(--sheet) 75%,transparent)),var(--illustration) center/cover;
+  }
+
+  .content-scrollable {
+    background:linear-gradient(transparent 112cqi,var(--shade) 178cqi) local;
+  }
+  .content-scrollable .wedding-letter {
+    --ink:var(--stock-ink);
+    --accent:var(--stock-accent);
+    --rule:color-mix(in srgb,var(--stock-trim) 75%,transparent);
+    padding:39cqi 17cqi 41cqi;
+    color:var(--ink);
+    font-synthesis:none;
+  }
+  .wedding-letter::before {
+    content:"";
+    inset:15cqi 10cqi 25cqi;
+    border-image:none;
+    border-radius:var(--cut);
+    background:linear-gradient(color-mix(in srgb,var(--sheet) 88%,transparent),var(--sheet)),url('/paper/cotton.webp') center/cover;
+    outline:1px solid var(--frame,var(--stock-trim));
+    outline-offset:-2cqi;
+    box-shadow:0 2cqi 8cqi #24140840;
+  }
+  .wedding-letter :is(.groom-name,.bride-name,.header-calligraphy,.greeting-text,.ampersand,.invitation-tagline) {
+    text-shadow:none;
+  }
+  .wedding-letter #displayGreeting {
+    font:400 clamp(10px,3.5cqi,16px)/1.45 Roman,Georgia,serif;
+    letter-spacing:.16em;
+    color:var(--accent);
+  }
+  .wedding-letter .ampersand {color:var(--accent)}
+  .wedding-letter .ampersand-wrapper::before,.wedding-letter .ampersand-wrapper::after {
+    background:var(--rule);
+  }
+  .wedding-letter .invitation-tagline {max-width: min(100%,23ch)}
+  .wedding-letter .letter-crest {
+    display:block;
+    position:absolute;
+    width:20cqi;
+    top:21cqi;
+    fill:none;
+    stroke:var(--accent);
+    stroke-width:1.6;
+    stroke-linecap:round;
+    stroke-linejoin:round;
+  }
+  .wedding-letter .couple-names-block :is(.groom-name,.bride-name) {
+    font-size:clamp(21px,min(var(--size), 150cqi / var(--name-length, 8)),88px);
+    line-height:1.06;
+  }
+  &[data-lettering=script] .wedding-letter {--size:24cqi}
+  &[data-lettering=roman] .wedding-letter {--size:15cqi}
+  &[data-lettering=serif] .wedding-letter {--size:21cqi}
+}
+
+/* Carry each letter's stock, trim and silhouette through the guest journey.
+   Short enclosures use shallower curves so the controls stay inside the trim. */
+#invitationContainer[data-layout="cinematic"][data-matched][data-paper] {
+  --enclosure:3cqi;
+  --button-cut:2cqi;
+  --foil:var(--frame,var(--stock-trim));
+  --tint:color-mix(in srgb,var(--sheet) 87%,var(--foil));
+  --ribbon:var(--stock-ink);
+  --ribbon-ink:var(--sheet);
+  &[data-edge=arch] {--enclosure:13cqi 13cqi 2cqi 2cqi;--button-cut:40px}
+  &[data-edge=wave] {--enclosure:50% / 8cqi;--button-cut:40px}
+  &[data-edge=point] {--enclosure:50% 50% 2cqi 2cqi / 12cqi 12cqi 2cqi 2cqi}
+  &:is([data-paper="2"],[data-paper="17"]) {--enclosure:12cqi 1cqi;--button-cut:6cqi 1cqi}
+  &[data-paper="7"] {--enclosure:2cqi;--button-cut:2cqi}
+  &[data-paper="13"] {--enclosure:2cqi 2cqi 50% 50% / 2cqi 2cqi 9cqi 9cqi}
+  &[data-paper="16"] {--enclosure:16cqi;--button-cut:40px}
+  &[data-paper="18"] {--enclosure:1cqi 1cqi 12cqi 12cqi}
+  &:is([data-paper="3"],[data-paper="8"],[data-paper="9"],[data-paper="12"],[data-paper="14"],[data-paper="18"]) {
+    --ribbon:var(--tint);
+    --ribbon-ink:var(--stock-ink);
+  }
+
+  .content-scrollable {
+    background:linear-gradient(transparent 112cqi,var(--shade) 178cqi,
+      color-mix(in srgb,var(--night) 90%,transparent) 220cqi) local;
+  }
+  .content-scrollable :is(.venue-block,.quote-section,.sign-off) {
+    --stock-paper:var(--sheet);
+    --ink:var(--stock-ink);
+    --accent:var(--stock-accent);
+    --rule:var(--line);
+    --wash:var(--tint);
+    --fine:1px solid var(--line);
+    text-shadow:none;
+    color:var(--ink);
+  }
+  .content-scrollable :is(.date-suite:not([hidden]),.itinerary-section,.venue-block:not(.is-empty),.invitation-notes,.action-buttons-grid .reply-note,.sign-off) {
+    width:88%;
+    margin-inline:auto;
+    border:1px solid var(--foil);
+    border-radius:var(--enclosure);
+    outline:1px solid var(--line);
+    outline-offset:-1.8cqi;
+    background:linear-gradient(135deg,var(--tint),var(--sheet) 24% 78%,var(--tint));
+    box-shadow:0 3cqi 7cqi #10090338;
+    text-shadow:none;
+  }
+  .content-scrollable :is(.date-suite:not([hidden]),.invitation-notes,.sign-off) {
+    background:linear-gradient(var(--sheet) 0% 55%,color-mix(in srgb,var(--sheet) 96%,transparent) 78%,color-mix(in srgb,var(--sheet) 50%,transparent)),
+      var(--illustration) bottom center / 100% auto no-repeat,var(--sheet);
+  }
+  .content-scrollable .date-suite:not([hidden]) {padding:13cqi 4cqi 15cqi;margin-bottom:5cqi}
+  .date-suite .paper-seal {margin:0 auto 5cqi}
+  .date-suite .countdown-section {width:100%;margin-top:5cqi}
+  .date-suite .countdown-grid .countdown-pill {
+    border:0;border-radius:0;outline:none;
+    background:none;box-shadow:none;padding:2cqi 0;
+  }
+  &[data-calendar=garland] .date-suite .countdown-grid .countdown-pill {
+    aspect-ratio:auto;min-height:19cqi;top:auto;
+  }
+  &[data-calendar=almanac] .date-suite .paper-seal {order:-2}
+  .date-suite .countdown-grid {gap:0;border-block:1px solid var(--line);padding-block:2cqi}
+  .date-suite .countdown-pill + .countdown-pill {border-left:1px solid var(--line)}
+  &:is([data-calendar=medallion],[data-calendar=vigil]) .date-suite .countdown-grid {
+    width:96%;gap:2cqi;border:0;
+    .countdown-pill {border:1px solid var(--line);border-radius:40px;background:var(--tint)}
+  }
+  .content-scrollable :is(#openMapBtn,#addToCalendarBtn,#rsvpWhatsappBtn) {
+    color:var(--sheet);background:var(--stock-ink);border:1px solid var(--stock-ink);
+    border-radius:var(--button-cut);outline:1px solid var(--foil);outline-offset:3px;
+    letter-spacing:.04em;max-width:90%;
+  }
+  .content-scrollable :is(#openMapBtn,#addToCalendarBtn,#rsvpWhatsappBtn):hover {background:var(--stock-accent)}
+  .content-scrollable :is(#openMapBtn,#addToCalendarBtn,#rsvpWhatsappBtn):focus-visible {outline:3px solid var(--stock-ink)}
+
+  .content-scrollable .wedding-details-sheet > .venue-block:not(.is-empty) {
+    padding:12cqi 6cqi;margin-block:9cqi;
+  }
+  /* Keep the perforations in the white paper outside the photo. Round each
+     repeat count so the stamp has whole scallops at every size. */
+  .content-scrollable .venue-block .venue-scene {
+    --punch:transparent 1.1cqi, #000 calc(1.1cqi + .7px);
+    box-sizing:border-box;
+    border:clamp(8px,3.2cqi,18px) solid white;
+    background-clip:padding-box;
+    overflow:hidden;
+    border-radius:0;
+    outline:none;
+    box-shadow:none;
+    mask:
+      radial-gradient(circle at top, var(--punch)) 0 0 / 4cqi 100% round no-repeat,
+      radial-gradient(circle at bottom, var(--punch)) 0 0 / 4cqi 100% round no-repeat,
+      radial-gradient(circle at left, var(--punch)) 0 0 / 100% 4cqi no-repeat round,
+      radial-gradient(circle at right, var(--punch)) 0 0 / 100% 4cqi no-repeat round;
+    mask-composite:intersect;
+  }
+  &[data-setting=stage] .venue-block .venue-scene {margin-bottom:6cqi}
+  .content-scrollable .venue-block .venue-scene::after {
+    inset:0;
+    border:1px solid #32241330;
+    border-radius:0;
+  }
+  .venue-block .suite-kicker,.content-scrollable #guestNotesTitle,.content-scrollable .story-ref {
+    color:var(--stock-accent);letter-spacing:.14em;font:400 clamp(12px,3.9cqi,18px)/1.4 Roman,serif;
+  }
+  .venue-block .venue-location {color:var(--ink);font:italic 500 clamp(18px,5.7cqi,27px)/1.3 Letter,serif}
+  &[data-setting=diptych] .content-scrollable .venue-block .venue-name {font-size:6.1cqi}
+  &[data-paper="11"] .venue-block:not(.is-empty) {
+    background:linear-gradient(color-mix(in srgb,var(--sheet) 79%,transparent),var(--sheet) 43% 65%,color-mix(in srgb,var(--sheet) 70%,transparent)),var(--illustration) center/cover;
+  }
+  /* Illustrated programme. The two scenes stay at their natural scale
+     as guests scroll through schedules of different lengths. */
+  .content-scrollable .wedding-details-sheet > .itinerary-section {
+    --medal:16cqi;
+    --step:9cqi;
+    --base-art:42cqi;
+    width:92%;
+    max-width:none;
+    margin-block:9cqi;
+    padding:calc(var(--margin-art,21cqi) + 4cqi) 7cqi var(--base-art);
+    overflow:clip;
+    isolation:isolate;
+    background:var(--sheet);
+    border-radius:1cqi;
+    outline-offset:-1.6cqi;
+    text-align:center;
+  }
+  .wedding-details-sheet .itinerary-section::before,
+  .wedding-details-sheet .itinerary-section::after {
+    content:"";
+    position:absolute;
+    inset:0 0 auto;
+    height:calc(var(--margin-art,21cqi) + 14cqi);
+    background:var(--illustration) center top / 100% auto no-repeat;
+    mask-image:linear-gradient(black 36%, transparent);
+    pointer-events:none;
+    z-index:-1;
+  }
+  .wedding-details-sheet .itinerary-section::after {
+    inset:auto 0 0;
+    height:calc(var(--base-art) - 3cqi);
+    background-position:center bottom;
+    mask-image:linear-gradient(transparent, black 58%);
+  }
+  .itinerary-section .engraving {width:20cqi;margin:0 auto 2cqi}
+  .itinerary-section .section-title {
+    font:400 clamp(16px,6.3cqi,30px)/1.3 Roman,Georgia,serif;
+    letter-spacing:.075em;
+    max-width:100%;
+    margin:0 auto 8cqi;
+    text-wrap:balance;
+    overflow-wrap:anywhere;
+  }
+  .itinerary-section .section-title::after {
+    content:"";
+    display:block;
+    height:2.5cqi;
+    width:42cqi;
+    margin:4cqi auto 0;
+    background:linear-gradient(90deg,transparent,var(--foil),transparent) center / 100% 1px no-repeat,
+      linear-gradient(var(--foil) 0 0) center / 2.5cqi 2.5cqi no-repeat;
+    clip-path:polygon(0 42%,47% 42%,50% 0,53% 42%,100% 42%,100% 58%,53% 58%,50% 100%,47% 58%,0 58%);
+  }
+  .itinerary-section .timeline-wrapper .timeline-item {
+    position:relative;
+    display:block;
+    padding:0 0 var(--step) calc(var(--medal) + 4cqi);
+    min-height:calc(var(--medal) + var(--step));
+    margin:0;
+    text-align:start;
+    overflow-wrap:anywhere;
+  }
+  .itinerary-section .timeline-wrapper .timeline-item:last-child {padding-bottom:0;min-height:var(--medal)}
+  .itinerary-section .timeline-item .timeline-time {
+    padding:0;
+    font:400 clamp(13px,4.2cqi,20px)/1.35 Detail,sans-serif;
+    color:var(--stock-accent);
+    letter-spacing:.085em;
+    text-align:inherit;
+    font-variant-numeric:tabular-nums;
+  }
+  .itinerary-section .timeline-time .event-art {
+    position:absolute;
+    inset:0 auto auto 0;
+    margin:0;
+    width:var(--medal);
+    height:var(--medal);
+    padding:2.8cqi;
+    background:radial-gradient(var(--sheet) 28%,var(--tint));
+    border-radius:50%;
+    border:1px solid var(--foil);
+    outline:1px solid var(--line);
+    outline-offset:-1.1cqi;
+    stroke:var(--stock-accent);
+    stroke-width:1.65;
+  }
+  .itinerary-section .timeline-item .timeline-dot {
+    position:absolute;
+    inset:calc(var(--medal) + 1.6cqi) auto 1.6cqi calc(var(--medal) / 2);
+    width:1px;height:auto;margin:0;
+    background:var(--line);
+  }
+  .itinerary-section .timeline-dot::before {top:50%;width:1.5cqi;height:1.5cqi;border:0;background:var(--foil)}
+  .itinerary-section .timeline-wrapper .timeline-dot::after,
+  .itinerary-section .timeline-item:last-child .timeline-dot {display:none}
+  .itinerary-section .timeline-content h4 {
+    margin:1cqi 0 0;
+    font:500 clamp(21px,7.5cqi,37px)/1.05 Letter,Georgia,serif;
+    color:var(--stock-ink);
+    text-wrap:balance;
+  }
+  .itinerary-section .timeline-content p {
+    margin:1.5cqi 0 0;
+    color:var(--stock-ink);
+    opacity:.9;
+    font:italic 500 clamp(16px,5.6cqi,26px)/1.25 Letter,Georgia,serif;
+    text-wrap:pretty;
+  }
+  .itinerary-section .timeline-content :is(p,h4):empty {display:none}
+
+  /* Pair formal dinner programmes with engraved rules and floral ones
+     with alternating medallions. */
+  &:is([data-programme=branches],[data-programme=table]) {
+    .itinerary-section .timeline-item .timeline-dot {display:none}
+    .itinerary-section .timeline-item:not(:last-child)::after {
+      content:"";position:absolute;inset:auto 0 calc(var(--step)/2);height:1px;
+      background:linear-gradient(90deg,transparent,var(--line) 28% 72%,transparent);
+    }
+  }
+  &[data-programme=branches] .itinerary-section .timeline-item:nth-child(even) {
+    padding-inline:0 calc(var(--medal) + 4cqi);
+    text-align:right;
+    .event-art {left:auto;right:0}
+  }
+  &[data-programme=table] .itinerary-section .event-art {border-radius:50% 50% 2px 2px}
+  &[data-programme=menu] .itinerary-section,
+  &[data-programme=procession] .itinerary-section {
+    .timeline-wrapper .timeline-item {padding-inline:1cqi;text-align:center}
+    .timeline-item .timeline-dot {display:none}
+    .timeline-time .event-art {display:block;position:static;margin:0 auto 3cqi}
+    .timeline-content h4 {font-size:clamp(22px,8cqi,40px)}
+    .timeline-content p {text-wrap:balance}
+    .timeline-time {display:flex;flex-direction:column-reverse;align-items:center}
+    .timeline-time span:not(:empty) {
+      display:grid;
+      grid-template-columns:9cqi minmax(0,auto) 9cqi;
+      align-items:center;
+      gap:3cqi;
+      max-width:100%;
+    }
+    .timeline-time span:not(:empty)::before,.timeline-time span:not(:empty)::after {
+      content:"";height:1px;background:var(--foil);
+    }
+  }
+  &[data-programme=procession] .itinerary-section .event-art {
+    background:var(--stock-ink);stroke:var(--sheet);outline-color:var(--foil);
+  }
+  .content-scrollable .dress-code-badge:not(:has(#displayDressCode:empty)) {
+    width:82%;padding:6cqi 8cqi;margin:4cqi auto 6cqi;
+    border:1px solid var(--foil);border-radius:var(--button-cut);
+    background:var(--ribbon);color:var(--ribbon-ink);text-shadow:none;
+  }
+  .dress-code-badge :is(.suite-kicker,#displayDressCode) {color:var(--ribbon-ink)}
+  .content-scrollable .invitation-notes {padding:11cqi 8cqi 21cqi;margin-block:3cqi 7cqi}
+  #displayGuestNotes .guest-note-title {color:var(--stock-accent)}
+  /* Preserve the illustrated crown and landscape, extending only the
+     blank middle of the paper for longer stories. */
+  .content-scrollable .wedding-details-sheet > .quote-section {
+    position:relative;
+    isolation:isolate;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    width:92%;
+    max-width:none;
+    min-height:138cqi;
+    padding:var(--quote-top,29cqi) var(--quote-side,12cqi) var(--quote-bottom,44cqi);
+    margin:6cqi auto 10cqi;
+    background:var(--sheet);
+    border:0;
+    box-shadow:0 3cqi 8cqi #10090355;
+    text-align:center;
+  }
+  .quote-section::before {
+    content:"";
+    position:absolute;
+    inset:0;
+    z-index:-1;
+    border-image:var(--illustration) 30% 0 40% fill / 41.4cqi 0 55.2cqi;
+    pointer-events:none;
+  }
+  &:is([data-paper="3"],[data-paper="12"]) {--quote-top:36cqi;--quote-bottom:41cqi}
+  &:is([data-paper="7"],[data-paper="15"]) {--quote-top:25cqi;--quote-bottom:52cqi}
+  &:is([data-paper="8"],[data-paper="18"]) {--quote-bottom:40cqi;--quote-side:14cqi}
+  &[data-paper="9"] {--quote-top:36cqi;--quote-bottom:27cqi;--quote-side:16cqi}
+  &[data-paper="14"] {--quote-top:26cqi;--quote-bottom:51cqi}
+  &[data-paper="17"] {--quote-side:14cqi}
+  .quote-section .quote-mark {display:none}
+  .quote-section .story-quote {
+    width:100%;
+    margin:0;
+    font:italic 500 clamp(23px,9.2cqi,46px)/1.14 Letter,Georgia,serif;
+    text-wrap:balance;
+    color:var(--stock-ink);
+  }
+  .quote-section.long-story::before {
+    mask-image:linear-gradient(black 23cqi,transparent 43cqi calc(100% - 55cqi),black calc(100% - 29cqi));
+  }
+  .quote-section.long-story .story-quote {
+    font-size:clamp(19px,6.9cqi,34px);
+    line-height:1.32;
+    text-wrap:pretty;
+  }
+  .quote-section .story-quote::after {
+    content:"";
+    display:block;
+    width:29cqi;
+    height:4cqi;
+    margin:5cqi auto 0;
+    background:linear-gradient(90deg,transparent,var(--foil)) left center / 39% 1px no-repeat,
+      linear-gradient(270deg,transparent,var(--foil)) right center / 39% 1px no-repeat,
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23be914f' d='M12 22C10 18 1 13 1 7a5.8 5.8 0 0 1 11-2A5.8 5.8 0 0 1 23 7c0 6-9 11-11 15Z'/%3E%3C/svg%3E") center / 3.4cqi auto no-repeat;
+  }
+  .quote-section #displayQuoteAttribution:not(:empty) {
+    display:block;
+    margin:3cqi auto 0;
+    max-width:100%;
+    font:400 clamp(11px,3.6cqi,17px)/1.45 Roman,Georgia,serif;
+    color:var(--stock-accent);
+    letter-spacing:.1em;
+    text-wrap:balance;
+  }
+  .content-scrollable .action-buttons-grid .reply-note {padding:11cqi 5cqi 12cqi}
+  .action-buttons-grid .reply-art {border-color:var(--foil);outline-color:var(--foil)}
+  .reply-note .attendance {width:100%;align-items:center;gap:0 3cqi}
+  .reply-note .attendance label {font-size:clamp(16px,5.5cqi,24px)}
+  .content-scrollable .sign-off {padding:10cqi 7cqi 23cqi;margin:4cqi auto 7cqi}
+  #suiteSignature:not(.long-signature) {font:var(--heading);color:var(--stock-ink)}
+}
+
+/* Native inputs retain arrow-key navigation and checked state for guests. */
+#invitationContainer[data-layout="cinematic"][data-matched][data-paper] .reply-note .attendance {
+  flex-flow:row nowrap;
+  gap:3cqi;
+  margin:4cqi auto 2cqi;
+  label {
+    position:relative;
+    justify-content:center;
+    min-width:0;
+    min-height:46px;
+    width:100%;
+    font:500 clamp(15px,5.7cqi,24px)/1.2 Letter,serif;
+    text-align:center;
+    text-wrap:balance;
+  }
+  input {position:absolute;width:1px;height:1px;opacity:0}
+  label:has(:focus-visible) {outline:2px solid var(--ink);outline-offset:2px}
+  svg {fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .reply-artwork,.reply-artwork svg {display:none}
+  .reply-tick {width:7cqi;flex:none;stroke-width:3;visibility:hidden}
+  input:checked ~ .reply-tick {visibility:visible}
+
+  &[data-reply-style=handwritten] {
+    flex-direction:column;
+    gap:0;
+    label {
+      justify-content:start;
+      width:92%;
+      gap:4cqi;
+      padding:3cqi 2cqi;
+      border-bottom:1px solid var(--rule);
+      font:400 clamp(24px,9cqi,40px)/1.22 Script,Letter,serif;
+    }
+    .reply-tick {order:-1;width:11cqi;stroke-width:2}
+  }
+  &[data-reply-style=seal] {
+    flex-direction:column;
+    label {border:1px solid var(--rule);padding:2.5cqi;gap:3cqi;justify-content:start}
+    label:has(:checked) {border-color:var(--ink);background:var(--tint)}
+    .reply-artwork {display:block;flex:none;width:12cqi;aspect-ratio:1;border-radius:50%}
+    input:checked + .reply-artwork {
+      background:url('/assets/replies/1.webp') 49.6% 59.6% / 480% auto;
+      box-shadow:0 2px 4px #200c0288;
+    }
+    .reply-tick {margin-left:auto}
+  }
+  &[data-reply-style=arches] {
+    align-items:stretch;
+    label {flex-direction:column;gap:2cqi;padding:6cqi 1cqi 3cqi;border:1px solid var(--foil);border-radius:20cqi 20cqi 1cqi 1cqi}
+    label:has(:checked) {background:var(--ink);color:var(--sheet)}
+    .reply-artwork,.reply-artwork svg {display:block;width:15cqi}
+    .reply-tick {margin-top:auto}
+  }
+  &[data-reply-style=stamps] {
+    label {flex-direction:column;gap:3cqi}
+    .reply-artwork {
+      display:block;width:28cqi;aspect-ratio:.93;border:2.4cqi solid white;
+      background:var(--scene) center/cover;
+      --hole:transparent .8cqi,black 1cqi;
+      mask:radial-gradient(circle at top,var(--hole)) 0 0/3cqi 100% round no-repeat,
+           radial-gradient(circle at bottom,var(--hole)) 0 0/3cqi 100% round no-repeat,
+           radial-gradient(circle at left,var(--hole)) 0 0/100% 3cqi no-repeat round,
+           radial-gradient(circle at right,var(--hole)) 0 0/100% 3cqi no-repeat round;
+      mask-composite:intersect;
+    }
+    input[value=no] + .reply-artwork {background-image:var(--reply)}
+    input:not(:checked) + .reply-artwork {filter:saturate(.45);opacity:.75}
+    .reply-tick {
+      position:absolute;top:-2cqi;right:0;width:11cqi;border-radius:50%;
+      border:3px double;padding:1cqi;color:#874326;background:#fffaf1;rotate:-13deg;
+    }
+  }
+}
+
+#studioDashboard #replyStyleGroup {margin-top:16px !important}
+body:not(:has(#invitationContainer[data-layout="cinematic"][data-matched])) #replyStyleGroup {display:none}
+
+#invitationContainer .story-empty {display:none!important}
+#invitationContainer :is(#displayQuote,#displayQuoteAttribution,.timeline-content) {overflow-wrap:anywhere;min-width:0}
+#invitationContainer #displayQuote {white-space:pre-line}
+#guestNotesEditor .note-picker {display:flex;flex-wrap:wrap;gap:4px}
+#guestNotesEditor .note-picker svg {width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
+#guestNotesEditor button, #addGuestNote {background:transparent;color:inherit;border:1px solid currentColor;border-radius:6px;padding:7px;cursor:pointer}
+#guestNotesEditor button[aria-pressed=true] {background:#283e32;color:#fff}
+#guestNotesEditor .note-row {margin-block:12px}
+#guestNotesEditor .guest-note-heading {display:flex;justify-content:space-between;align-items:center}

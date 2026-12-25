@@ -102,3 +102,9 @@ test('all opening cues overlap the end of playback while leaving the initial rev
     }
   }
 });
+
+test('reply styles round-trip and older or unknown choices default to handwritten', async () => {
+  const { savedReplyStyle } = await import('../invitation-layout.js');
+  for (const style of ['stamps', 'seal', 'arches', 'handwritten']) assert.equal(savedReplyStyle(style), style);
+  for (const value of [undefined, null, '', 'other', ['seal']]) assert.equal(savedReplyStyle(value), 'handwritten');
+});

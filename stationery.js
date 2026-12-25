@@ -1,3 +1,5 @@
+import { engravings } from './invitation-ornaments.js';
+import { eventIcons, resolveEventIcon } from './event-icons.js';
 import { prepareFilm } from './motion.js';
 import { compose } from './compositions.js';
 // Each built-in film has its own stock, ink, trim, lettering and focal point.
@@ -20,27 +22,6 @@ export const editions = {
   16: ['f4eee7','433931','775945','ba9c8e','serif','pearl',58,'plain'],
   17: ['fbeae6','622f40','95485b','cc8591','script','blossom',3,'arch'],
   18: ['230f14','ffebd7','e8b578','bc794a','serif','velvet',2,'plain']
-};
-
-// Original engraving paths. The ornament is mirrored either side of the initials.
-const engravings = {
-  sprig:'M93 34Q49 61 19 15M73 43Q56 42 52 24Q68 25 73 43M62 44Q46 55 34 44Q50 38 62 44M43 37Q30 25 40 12Q48 20 43 37M29 29Q11 30 5 17Q19 16 29 29M24 21Q13 9 20 3Q30 11 24 21',
-  tile:'M5 32H26L42 16H58L74 32H96M26 32L42 48H58L74 32M34 32L50 9L66 32L50 55ZM29 21H71L60 43H40ZM50 23L59 32L50 41L41 32Z',
-  lantern:'M5 32H30Q44 32 48 22M48 9V16L38 25L42 43L48 48L54 43L58 25L48 16M38 25H58M42 43H54M48 48V55M47 29L45 36L48 40L51 36L48 29M60 32H94M65 37H82',
-  star:'M4 32H30M70 32H96M50 7L56 19L68 14L63 26L75 32L63 38L68 50L56 45L50 57L44 45L32 50L37 38L25 32L37 26L32 14L44 19ZM50 18L64 32L50 46L36 32Z',
-  tree:'M6 44H94M40 44Q54 37 44 17M54 44Q45 36 56 13M47 33Q29 30 26 18M50 35Q73 31 70 14M24 36C0 16 27 1 39 12C49 -3 65 7 67 11C89 5 91 27 74 36M31 25L35 15M63 30L60 20',
-  lemon:'M94 32Q64 43 37 21Q17 5 4 19M65 34Q63 12 42 9Q47 28 65 34M57 32Q43 38 55 52Q70 59 84 42Q74 36 57 32M39 23C27 18 17 25 14 39L10 45L18 47C35 56 50 39 39 23ZM19 39Q20 32 27 29',
-  flame:'M6 37H37M59 37H94M41 50H55V29H41ZM36 50H60M48 29V24M48 24C37 18 51 14 48 3C61 21 50 24 48 24ZM36 22L30 17M60 22L66 17M33 28H25M63 28H71',
-  chandelier:'M6 26Q48 61 90 26M22 22Q48 49 74 22M48 6V47L44 53L48 60L52 53L48 47M21 33L17 42L21 47L25 42ZM75 33L71 42L75 47L79 42ZM10 24H31M65 24H86M48 14L40 25L48 33L56 25Z',
-  meadow:'M4 40Q35 53 92 28M68 36Q53 37 48 14Q65 21 68 36M57 39Q45 56 32 52Q37 42 57 39M40 43Q28 39 23 24M25 28C-3 30 4 10 18 19C6 4 30 0 24 18C38 3 47 23 25 28Z',
-  rose:'M93 35Q67 51 41 31M66 42Q55 20 76 11Q79 26 66 42M55 39Q31 37 28 54Q42 56 55 39M35 36C10 42 1 21 17 16C11 2 33 3 36 11C51 8 57 29 35 36ZM38 31Q9 28 22 15Q33 8 40 19Q44 28 27 24L31 18',
-  palace:'M4 43H94M15 43V29L27 18L39 29V43M39 43V21L50 10L61 21V43M61 43V29L73 18L85 29V43M45 43V27L50 20L55 27V43M50 10V4M12 49H88',
-  bow:'M4 31H92M45 31C5 -6 6 54 45 31C88 -6 87 54 45 31ZM45 31Q36 34 26 54L35 49L41 53L45 31Q55 57 75 43Q57 44 45 31Z',
-  music:'M4 35Q19 21 39 32T92 32M4 41Q19 27 39 38T92 38M43 40V16L66 10V34M43 22L66 16M43 40C42 51 24 47 31 40Q35 36 43 40M66 34C62 44 47 41 54 34Q58 31 66 34',
-  lotus:'M5 42H95M50 42Q29 33 50 9Q71 33 50 42M50 42Q22 43 25 18Q44 20 50 42Q56 20 75 18Q78 43 50 42M50 42Q23 51 13 30L26 32M50 42Q77 51 87 30L74 32M31 48H69',
-  pearl:'M4 25Q50 64 96 25M4 19Q50 55 96 19M39 28A11 11 0 1 1 61 28A11 11 0 1 1 39 28M43 28Q43 22 50 21M29 26A3 3 0 1 0 29 27M71 26A3 3 0 1 0 71 27',
-  blossom:'M4 42Q32 50 66 27L93 36M66 27Q76 8 86 17Q83 29 66 27M30 43Q14 42 8 25Q26 24 30 43M49 25C15 23 30 2 44 16C40 -2 66 0 54 18C75 6 75 32 55 26C70 46 42 49 49 25C34 45 21 22 49 25Z',
-  velvet:'M3 16Q26 60 49 16Q72 60 95 16M3 23Q26 67 49 23Q72 67 95 23M49 12V37L43 50H55L49 37M42 16H56M26 36V48M72 36V48'
 };
 
 export function matchOpening(id) {
@@ -181,17 +162,11 @@ export function replyUrl(phone, occasion, names, declined) {
   return 'https://wa.me/' + phone + '?text=' + encodeURIComponent(message);
 }
 
-// Original line drawings. Only the matching key depends on the event text.
-const eventArt = [
-  [/dinner|lunch|brunch|banquet|feast|meal/i, 'M4 34h40l-4 4H8z M7 31a17 17 0 0 1 34 0z M12 27q1-6 8-9 M24 14v-3m-3-3a3 3 0 1 0 6 0a3 3 0 1 0-6 0 M13 41h22'],
-  [/cocktail|drink|toast|champagne/i, 'M10 6l13 4-4 11c-3 7-14 4-12-4z M9 13l11 3 M12 25l-4 13m-5-1 11 3 M38 6l-13 4 4 11c3 7 14 4 12-4z M39 13l-11 3 M36 25l4 13m5-1-11 3 M24 2v3'],
-  [/ceremony|nikah|nikkah|vows|rings|wedding|engagement/i, 'M29 26a12 12 0 1 1-24 0a12 12 0 1 1 24 0 M43 26a12 12 0 1 1-24 0a12 12 0 1 1 24 0 M17 14l-6-7 3-3h6l3 3z M11 7h12 M8 26q0-6 6-8 M40 26q0 6-6 8'],
-  [/dance|dancing|music|sangeet|party/i, 'M16 34V12l22-6v24 M16 18l22-6 M16 34c0-7-13-3-11 3s11 2 11-3 M38 30c0-7-13-3-11 3s11 2 11-3 M6 10h6m-3-3v6'],
-  [/.*/, 'M24 39Q8 37 5 18q14 1 19 17Q29 19 43 18 40 37 24 39z M15 21Q16 12 24 5q8 7 9 16 M24 35V15 M10 41h28']
-];
 export function illustrateTime(node, event) {
   const time = node.querySelector('[data-field="time"]');
-  time.textContent = event.time;
-  const [,path] = eventArt.find(([pattern]) => pattern.test(event.title));
+  const label = time.ownerDocument.createElement('span');
+  label.textContent = event.time;
+  time.replaceChildren(label);
+  const path = eventIcons[resolveEventIcon(event)];
   time.insertAdjacentHTML('beforeend', `<svg aria-hidden="true" class="suite-only event-art" viewBox="0 0 48 48"><path d="${path}"/></svg>`);
 }

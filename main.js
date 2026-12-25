@@ -1,7 +1,8 @@
+import { setupNotes, collectGuestNotes, restoreGuestNotes, renderGuestNote, syncStoryContent } from './story-editor.js';
 import { letteringStart, followInvitation } from './motion.js';
 import { watchScroll } from './compositions.js';
 import { matchOpening, printFoil, galleryInterior, editions, arrangeSuite, illustrateTime, replyUrl } from './stationery.js';
-import { VELLUM_LAYOUTS, NEW_INVITE_LAYOUT, savedLayout, heartScratch } from './invitation-layout.js';
+import { VELLUM_LAYOUTS, NEW_INVITE_LAYOUT, savedLayout, savedReplyStyle, heartScratch } from './invitation-layout.js';
 import { extraOpenings } from './extra-openings.js';
 import { setupAmplitudeConsent } from './amplitude-consent.js';
 import { configureAmplitudeAnalytics, captureAmplitudeEvent, getAmplitudeState, onAmplitudeStateChange, setAmplitudeContextProvider, getAmplitudeCheckoutSnapshot } from './amplitude-analytics.js';
@@ -715,6 +716,18 @@ document.addEventListener('DOMContentLoaded', async () => {
   let currentDoorId = initialDoorId;
   const insideToggle = document.getElementById('insideToggle');
   const stationery = document.getElementById('invitationContainer');
+  const replyStylePicker = document.getElementById('inputReplyStyle');
+  const attendance = stationery.querySelector('.attendance');
+  function setReplyStyle(value) {
+    const style = savedReplyStyle(value);
+    attendance.dataset.replyStyle = style;
+    if (replyStylePicker) replyStylePicker.value = style;
+  }
+  replyStylePicker?.addEventListener('change', () => {
+    setReplyStyle(replyStylePicker.value);
+    updateExportConfigJson();
+    if (hasOpened) attendance.closest('.reply-note')?.scrollIntoView({ block: 'center' });
+  });
   watchScroll(stationery);
   followInvitation(stationery);
   function syncStationery() {
@@ -2310,6 +2323,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       monogram.parentElement.classList.toggle('vellum-empty', !initials.length);
     }
     updateCoupleName(document.getElementById('displayBride'), brideVal);
+    const longestName = Math.max(1, Array.from(groomVal.trim()).length, Array.from(brideVal.trim()).length);
+    stationery.style.setProperty('--name-length', longestName);
     const liveTextBindings = {
       inputTapTitle: 'displayTapTitle', inputTapSubtitle: 'displayTapSubtitle',
       inputBismillah: 'displayBismillah',
@@ -2327,6 +2342,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (display) display.textContent = valueOf(inputId);
     });
     renderItineraryTimeline();
+    renderGuestNote(document);
+    syncStoryContent(document);
 
     // Update Map Modal text
     if (document.getElementById('mapVenueTitle')) document.getElementById('mapVenueTitle').innerText = venueVal;
@@ -2394,6 +2411,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     updateLiveDetails();
   });
 
+  setupNotes();
+  document.getElementById('trayGuestNotes').addEventListener('input', event => {
+    if (event.target.id === 'inputDressCode') return;
+    updateLiveDetails();
+    scheduleCloudSave();
+  });
   // Bind live input listeners
   const inputIds = [
     'inputTapTitle', 'inputTapSubtitle', 'inputGroom', 'inputBride', 'inputConnector',
@@ -3012,6 +3035,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         itineraryTitle: document.getElementById('inputItineraryTitle')?.value || '',
         itinerary: collectItineraryEvents(),
         dressCode: document.getElementById('inputDressCode')?.value || '',
+        guestNotes: collectGuestNotes(),
+        showGuestNote: document.getElementById('showGuestNote').checked,
         dietaryNotes: document.getElementById('inputDietaryNotes')?.value || '',
         rsvpPhone: getNormalizedRsvpPhone() ? `+${getNormalizedRsvpPhone()}` : (document.getElementById('inputRsvpPhone')?.value || ''),
       },
@@ -3022,6 +3047,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       actions: {
         calendarLabel: document.getElementById('inputCalendarLabel')?.value || '',
         locationLabel: document.getElementById('inputLocationLabel')?.value || '',
+        replyStyle: attendance.dataset.replyStyle,
         rsvpLabel: document.getElementById('inputRsvpLabel')?.value || '',
         replayLabel: document.getElementById('inputReplayLabel')?.value || ''
       },
@@ -3559,11 +3585,13 @@ document.addEventListener('DOMContentLoaded', async () => {
           inputCalendarLabel: 'displayCalendarLabel', inputLocationLabel: 'displayLocationLabel', inputRsvpLabel: 'displayRsvpLabel', inputReplayLabel: 'displayReplayLabel'
         };
         const exportDoc = new DOMParser().parseFromString(indexHtmlText, 'text/html');
+        exportDoc.querySelector('.attendance')?.setAttribute('data-reply-style', attendance.dataset.replyStyle);
         Object.entries(exportTextBindings).forEach(([inputId, displayId]) => {
           const display = exportDoc.getElementById(displayId);
           if (display) display.textContent = document.getElementById(inputId)?.value || '';
         });
         // Pre-bake every itinerary event into the standalone timeline
+        renderGuestNote(exportDoc);
         const exportTimeline = exportDoc.getElementById('timelineWrapper');
         const exportTimelineTemplate = exportDoc.getElementById('timelineItemTemplate');
         if (exportTimeline && exportTimelineTemplate) {
@@ -3576,6 +3604,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             exportTimeline.appendChild(node);
           });
         }
+        syncStoryContent(exportDoc);
         indexHtmlText = '<!DOCTYPE html>\n' + exportDoc.documentElement.outerHTML;
 
         // Pre-bake selected door poster, video paths, and link preload href
@@ -4804,6 +4833,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (input && typeof value === 'string') input.value = value;
     });
     syncOccasionEditor();
+    setReplyStyle(config.actions?.replyStyle);
+    restoreGuestNotes(config.event);
     syncRsvpPhoneUI(config.event?.rsvpPhone);
     syncSmartPickersFromStoredFields();
     rebuildItineraryEditors(itinerary);
@@ -4846,6 +4877,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function startFreshInvitation() {
+    setReplyStyle();
+    restoreGuestNotes();
     isFreshDemo = false;
     for (const id of ['smartDatePicker', 'smartTimePicker', 'inputDateNum', 'inputMonth', 'inputYear', 'inputDay', 'inputTime', 'inputVenue', 'inputLocation', 'inputMapUrl', 'inputRsvpPhone', 'inputDressCode', 'inputDietaryNotes']) {
       document.getElementById(id).value = '';

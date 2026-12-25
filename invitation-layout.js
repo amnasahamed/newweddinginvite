@@ -10,3 +10,9 @@ export function savedLayout(value, fallback = 'classic') {
 export function heartScratch(layout) {
   return !['classic', 'cinematic'].includes(savedLayout(layout));
 }
+
+const replyStyles = new Set(['stamps', 'seal', 'arches', 'handwritten']);
+
+export function savedReplyStyle(value) {
+  return replyStyles.has(value) ? value : 'handwritten';
+}

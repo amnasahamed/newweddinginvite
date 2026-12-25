@@ -65,7 +65,6 @@
   }
   .wedding-letter::before {
     content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
-    border-image:var(--illustration) 32% 0 38% fill / 56.89cqi 0 67.55cqi / 0 stretch;
   }
   .vellum-monogram:not(.vellum-empty),.gold-separator {display:none}
   .paper-seal {

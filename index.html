@@ -236,6 +236,7 @@
         <div class="content-scrollable" id="contentScrollable">
 
           <div class="wedding-letter">
+            <svg class="letter-crest engraving" viewBox="0 0 100 64" aria-hidden="true" focusable="false"><path/></svg>
             <div class="vellum-monogram" aria-hidden="true">
               <svg viewBox="0 0 108 77" focusable="false">
                 <defs><g id="vellumWreathHalf" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
@@ -384,6 +385,11 @@
             <span id="displayDressCode">Black Tie Optional</span>
           </div>
 
+          <section class="invitation-notes animate-element story-empty" data-section="guestNotes" aria-labelledby="guestNotesTitle" style="--delay: 1.18s;">
+            <h3 class="suite-kicker" id="guestNotesTitle">Guest notes</h3>
+            <ul id="displayGuestNotes"></ul>
+          </section>
+
           <!-- Action Buttons Grid -->
           <div class="action-buttons-grid animate-element" style="--delay: 1.2s;" data-section="actions">
             <button class="primary-gold-btn" id="addToCalendarBtn">
@@ -399,9 +405,19 @@
             <div class="suite-only reply-art" aria-hidden="true"></div>
             <div class="suite-only reply-note">
               <h3 class="script-heading" id="replyHeading">Kindly reply</h3>
-              <div class="attendance" role="radiogroup" aria-labelledby="replyHeading">
-                <label><input type="radio" name="attendance" value="yes" checked>I'll be there</label>
-                <label><input type="radio" name="attendance" value="no">I can’t attend</label>
+              <div class="attendance" data-reply-style="handwritten" role="radiogroup" aria-labelledby="replyHeading">
+                <label>
+                  <input type="radio" name="attendance" value="yes" checked>
+                  <span class="reply-artwork" aria-hidden="true"><svg viewBox="0 0 56 56"><path d="M10 8l14 5-4 13a7 7 0 0 1-13-5zM9 16l12 4M12 30L7 44M2 42l11 4M46 8l-14 5 4 13a7 7 0 0 0 13-5zM47 16l-12 4M44 30l5 14M54 42l-11 4M28 3v5M21 4l2 3M35 4l-2 3"/></svg></span>
+                  I'll be there
+                  <svg class="reply-tick" aria-hidden="true" viewBox="0 0 56 56"><path d="M6 32q6-6 14 10Q33 18 51 8"/></svg>
+                </label>
+                <label>
+                  <input type="radio" name="attendance" value="no">
+                  <span class="reply-artwork" aria-hidden="true"><svg viewBox="0 0 56 56"><path d="M5 19l23-14 23 14v29H5zM5 19l23 17 23-17M5 48l17-16M51 48L34 32M28 26c-14-8-4-14 0-8 4-6 14 0 0 8Z"/></svg></span>
+                  I can’t attend
+                  <svg class="reply-tick" aria-hidden="true" viewBox="0 0 56 56"><path d="M6 32q6-6 14 10Q33 18 51 8"/></svg>
+                </label>
               </div>
             </div>
             <a class="secondary-glass-btn" id="rsvpWhatsappBtn" href="https://wa.me/1234567890" target="_blank" rel="noopener noreferrer">
@@ -789,6 +805,15 @@
                       </button>
                     </div>
                   </div>
+                  <div class="form-group rsvp-phone-group" id="replyStyleGroup">
+                    <label for="inputReplyStyle">Guest reply style</label>
+                    <select id="inputReplyStyle">
+                      <option value="stamps">Postage stamps</option>
+                      <option value="seal">Wax seal</option>
+                      <option value="arches">Illustrated arches</option>
+                      <option value="handwritten" selected>Handwritten reply</option>
+                    </select>
+                  </div>
                 </div>
 
               </div>
@@ -852,8 +877,25 @@
                 <!-- Dress Code & Guest Attire -->
                 <div class="form-row dual">
                   <div class="form-group"><label for="inputDressCode">Dress code</label><input type="text" id="inputDressCode" value="Black Tie Optional" maxlength="80" placeholder="e.g. Formal, Pastel Festive"></div>
-                  <div class="form-group"><label for="inputDietaryNotes">Dietary / guest notes</label><input type="text" id="inputDietaryNotes" placeholder="e.g. Vegetarian &amp; Halal feast served" maxlength="100"></div>
                 </div>
+                <label class="story-consent"><input id="showGuestNote" type="checkbox" checked>Show guest notes on invitation</label>
+                <small id="guestNoteStatus" role="status" hidden></small>
+                <div id="guestNotesEditor">
+                  <div class="form-group note-row">
+                    <div class="guest-note-heading">
+                      <label for="inputDietaryNotes">Note 1</label>
+                      <div class="note-actions" hidden>
+                        <button type="button" data-note-action="up">↑</button>
+                        <button type="button" data-note-action="down">↓</button>
+                        <button type="button" data-note-action="remove">Remove</button>
+                      </div>
+                    </div>
+                    <div class="note-picker" role="group"></div>
+                    <input type="text" class="note-title" placeholder="Title (optional)">
+                    <textarea rows="3" id="inputDietaryNotes" placeholder="e.g. Parking is available by the main entrance." maxlength="240"></textarea>
+                  </div>
+                </div>
+                <button type="button" id="addGuestNote">+ Add another note</button>
               </div>
             </details>
             <!-- Collapsible Tray 2: Cultural Blessing & Quote Accordion (Progressive Disclosure) -->

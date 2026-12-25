@@ -95,34 +95,6 @@
     .venue-name {border-block:var(--fine);padding-block:4cqi}
   }
 
-  /* Printed programmes */
-  &:is([data-programme=branches],[data-programme=menu],[data-programme=procession]) {
-    .timeline-wrapper .timeline-item {display:flex;flex-direction:column;align-items:center;text-align:center;gap:2cqi;padding-bottom:9cqi}
-    .timeline-item .timeline-time {display:flex;flex-direction:column-reverse;align-items:center;gap:2cqi;width:100%;letter-spacing:.16em}
-    .timeline-time .event-art {margin:auto;width:14cqi}
-    .timeline-item .timeline-dot {display:none}
-    .timeline-content {width:90%;text-align:center;text-wrap:balance}
-    .timeline-content h4 {font-size:8cqi}
-    .timeline-content p {font:italic 500 clamp(17px,5.6cqi,25px)/1.28 Letter,serif}
-  }
-  &[data-programme=branches] {
-    .timeline-wrapper .timeline-item {width:83%;padding:5cqi;margin:0 0 7cqi;border:var(--fine);border-radius:16cqi 0;background:var(--wash)}
-    .timeline-wrapper .timeline-item:nth-child(even) {margin-left:auto;border-radius:0 16cqi}
-    .timeline-content h4 {font-size:7.2cqi}
-  }
-  &[data-programme=procession] {
-    .itinerary-section {padding-inline:12cqi}
-    .timeline-wrapper {border-inline:3px double var(--rule)}
-    .timeline-item:not(:last-child)::after {content:"";width:1px;height:10cqi;margin:4cqi auto -7cqi;background:var(--accent)}
-  }
-  &[data-programme=menu] .timeline-item:not(:last-child)::after {content:"";width:30%;border-bottom:var(--fine);margin-top:5cqi}
-  &[data-programme=table] {
-    .timeline-wrapper .timeline-item {grid-template-columns:minmax(0,1fr) 26%;border-top:var(--fine);padding:5cqi 0}
-    .timeline-item .timeline-dot {display:none}
-    .timeline-content {order:-1}
-    .timeline-content h4 {font-style:italic;font-size:7.8cqi}
-    .timeline-time .event-art {width:14cqi}
-  }
   &:is([data-paper="3"],[data-paper="6"],[data-paper="12"],[data-paper="15"]) .itinerary-section {order:-1}
   &:is([data-paper="8"],[data-paper="11"],[data-paper="14"],[data-paper="17"]) .wedding-details-sheet > .quote-section {order:-2;padding-top:11cqi}
 
