@@ -138,6 +138,8 @@ async function routeRequest(request, env, ctx, url) {
         if (origin && origin !== url.origin) return json({ error: 'Cross-site request blocked.' }, 403);
       }
       const studioHost = String(env.STUDIO_HOST || `diy.${env.PUBLIC_ROOT_DOMAIN || 'invitestory.in'}`).toLowerCase();
+      const isStudio = url.hostname === studioHost ||
+        (env.PROJECT_MODE === 'standalone' && url.hostname === env.STUDIO_ALIAS);
       if (url.hostname.toLowerCase() === `opening.${env.PUBLIC_ROOT_DOMAIN || 'invitestory.in'}`) {
         url.hostname = studioHost;
         return Response.redirect(url.toString(), 308);
@@ -149,7 +151,7 @@ async function routeRequest(request, env, ctx, url) {
       }
       if (request.method === 'GET' && url.pathname === '/api/settings') return getSettings(env, request);
       if (['/api/invitation-import', '/api/analytics', '/api/analytics/amplitude', '/api/analytics/amplitude/revoke'].includes(url.pathname)) {
-        if (![studioHost, 'localhost', '127.0.0.1'].includes(url.hostname.toLowerCase())) return json({ error: 'Not found.' }, 404);
+        if (!isStudio && !['localhost', '127.0.0.1'].includes(url.hostname)) return json({ error: 'Not found.' }, 404);
         if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
         if (url.pathname === '/api/analytics/amplitude') return captureAmplitude(request, env, { readJson });
         if (url.pathname === '/api/analytics/amplitude/revoke') return revokeAmplitudeJourney(request, env, readJson);
@@ -271,7 +273,7 @@ async function routeRequest(request, env, ctx, url) {
       }
       // SEO landing page for "wedding invitation maker" searches; studio host only.
       if (request.method === 'GET' && ['/wedding-invitation-maker', '/wedding-invitation-maker/'].includes(url.pathname)
-        && url.hostname.toLowerCase() === String(env.STUDIO_HOST || `diy.${env.PUBLIC_ROOT_DOMAIN || 'invitestory.in'}`).toLowerCase()) {
+        && isStudio) {
         return env.ASSETS.fetch(new Request(new URL('/wedding-invitation-maker.html', request.url), request));
       }
       if (request.method === 'GET' && ['/legal', '/terms', '/privacy', '/refunds'].includes(url.pathname)) {

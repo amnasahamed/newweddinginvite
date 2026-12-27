@@ -16,6 +16,7 @@
   "vars": {
     "STUDIO_HOST": "newweddinginvite.amnasahmd.workers.dev",
     "PUBLIC_ROOT_DOMAIN": "newweddinginvite.amnasahmd.workers.dev",
+    "STUDIO_ALIAS": "www.vowvel.com",
     "PROJECT_MODE": "standalone",
     "PAYPAL_ENVIRONMENT": "sandbox",
     "INVITATION_PRICE_PAISE": "199900"

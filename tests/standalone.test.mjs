@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { runInNewContext } from 'node:vm';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import worker from '../worker/index.js';
@@ -65,4 +66,29 @@ test('standalone autofill needs a secret and quota, and keeps checkout disabled'
   assert.equal((await post(details, '192.0.2.2')).status, 429);
   assert.equal(api.mock.callCount(), 6);
   assert.doesNotMatch(JSON.stringify(storage.get('usage')), /Example Hall|192\.0\.2|fixture/);
+});
+
+test('both public studio hosts initialize the editor and reach autofill validation', async () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const bootstrap = html.match(/<body>\s*<script>([\s\S]*?)<\/script>/)[1];
+  assert.equal(env.STUDIO_ALIAS, 'www.vowvel.com');
+  for (const host of [env.STUDIO_HOST, env.STUDIO_ALIAS, 'guest.vowvel.com']) {
+    const studio = host !== 'guest.vowvel.com';
+    const classes = new Set();
+    const body = { dataset: {}, classList: {
+      contains: name => classes.has(name), add: (...names) => names.forEach(name => classes.add(name))
+    } };
+    runInNewContext(bootstrap, {
+      window: {}, document: { body }, location: { hostname: host, search: '', hash: '' },
+      URLSearchParams, matchMedia: () => ({ matches: true })
+    });
+    assert.equal('studioHost' in body.dataset, studio);
+    assert.equal(classes.has('builder-landing'), studio);
+    const origin = 'https://' + host;
+    const response = await worker.fetch(new Request(origin + '/api/invitation-import', {
+      method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: '{}'
+    }), { ...env, GEMINI_API_KEY: 'test', IMPORT_QUOTA: {} }, {});
+    assert.equal(response.status, studio ? 400 : 404);
+    if (studio) assert.match((await response.json()).error, /allow Gemini/);
+  }
 });
