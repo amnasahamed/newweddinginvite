@@ -467,7 +467,9 @@ test('a corrected legacy invitation stays classic unless the owner picks a new s
 
 test('Vowvel verifies the delivery address, requires a matching capture, retries a failed receipt and deduplicates callbacks', async t => {
   const f = fixture();
-  const {retryReceipts, checkoutReady} = await import('../worker/client-services.js');
+  const {retryReceipts, checkoutReady, guestUrl} = await import('../worker/client-services.js');
+  assert.equal(guestUrl({PUBLIC_ROOT_DOMAIN:'localhost',CHECKOUT_MODE:'test'}, 'test-couple'), 'http://127.0.0.1:8787/?invite=test-couple');
+  assert.equal(guestUrl({PUBLIC_ROOT_DOMAIN:'vowvel.com'}, 'test-couple'), 'https://test-couple.vowvel.com');
   const inbox = [];
   Object.assign(f.env, {PROJECT_MODE:'publishing', STUDIO_HOST:'diy.invitestory.in', CHECKOUT_MODE:'disabled',
     AUTH_PEPPER:'local-only', EMAIL_FROM:'invitations@vowvel.com',
@@ -490,7 +492,8 @@ test('Vowvel verifies the delivery address, requires a matching capture, retries
   const order = {email,slug:'demo-client',region:'india',termsAccepted:true,termsVersion:'2026-10-04',publicLinkAcknowledged:true,
     config:{couple:{groom:'Zayd',bride:'Layla'},event:{dateNum:'18',month:'October',year:'2027'}}};
   let payment = {id:'pay_fixture',order_id:'order_fixture',status:'authorized',currency:'INR',amount:199900};
-  t.mock.method(globalThis,'fetch', async url => {
+  t.mock.method(globalThis,'fetch', async (url, options) => {
+    assert.equal(options.redirect, 'manual');
     if (url === 'https://api.razorpay.com/v1/orders') return Response.json({id:payment.order_id});
     assert.equal(url, 'https://api.razorpay.com/v1/payments/pay_fixture');
     return Response.json(payment);

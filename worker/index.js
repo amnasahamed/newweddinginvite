@@ -1,4 +1,4 @@
-import { accountReady, checkoutReady, confirmCapture, matchesCapture, deliverReceipt, retryReceipts } from './client-services.js';
+import { guestUrl, accountReady, checkoutReady, confirmCapture, matchesCapture, deliverReceipt, retryReceipts } from './client-services.js';
 export { ImportQuota } from './import-quota.js';
 import { PHOTO_CHARS, validVenuePhoto } from '../venue-photo.js';
 import { eventIconKey } from '../event-icons.js';
@@ -176,7 +176,7 @@ async function routeRequest(request, env, ctx, url) {
       if (publishing && isStudio && request.method === 'GET' && url.searchParams.has('invite')) {
         const slug = normaliseSlug(url.searchParams.get('invite'));
         if (!isValidSlug(slug)) return new Response('Not found', {status:404});
-        return Response.redirect(`https://${slug}.${env.PUBLIC_ROOT_DOMAIN}/`, 302);
+        return Response.redirect(guestUrl(env, slug), 302);
       }
       if (url.hostname.toLowerCase() === `opening.${env.PUBLIC_ROOT_DOMAIN || 'invitestory.in'}`) {
         url.hostname = studioHost;
@@ -320,7 +320,7 @@ async function routeRequest(request, env, ctx, url) {
       if (request.method === 'GET' && url.pathname.startsWith('/i/')) {
         const slug = normaliseSlug(url.pathname.slice(3));
         if (!isValidSlug(slug)) return new Response('Not found', { status: 404 });
-        return Response.redirect(`https://${slug}.${env.PUBLIC_ROOT_DOMAIN}/`, 302);
+        return Response.redirect(guestUrl(env, slug), 302);
       }
       if (request.method === 'GET' && /^\/preview\/[a-zA-Z0-9_-]{12,64}$/.test(url.pathname)) {
         return servePreviewHtml(request, env, url.pathname.slice('/preview/'.length));
@@ -634,7 +634,7 @@ async function createOrder(request, env) {
   }
 
   const orderResponse = await fetch('https://api.razorpay.com/v1/orders', {
-    signal: AbortSignal.timeout(15000), redirect: 'error',
+    signal: AbortSignal.timeout(15000), redirect: 'manual',
     method: 'POST',
     headers: {
       Authorization: `Basic ${btoa(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`)}`,
@@ -882,7 +882,7 @@ async function serveInvitationHtml(request, env, slug) {
   if (eventDate) descriptionParts.push(`on ${eventDate}`);
   if (venue) descriptionParts.push(`at ${venue}`);
   const description = `${descriptionParts.join(' ')}.`;
-  const canonicalUrl = `https://${slug}.${env.PUBLIC_ROOT_DOMAIN}/`;
+  const canonicalUrl = new URL(guestUrl(env, slug)).href;
   const requestedDoorId = String(config.doorStyleId || '');
   let doorId = BUILTIN_DOOR_IDS.includes(requestedDoorId) ? requestedDoorId : '1';
   let doorPosterPath = `/assets/doors/${doorId}.png`;
@@ -896,8 +896,8 @@ async function serveInvitationHtml(request, env, slug) {
     }
   }
   const imageUrl = invitation.og_image_key
-    ? `https://${slug}.${env.PUBLIC_ROOT_DOMAIN}/og/${encodeURIComponent(slug)}.png`
-    : `https://${slug}.${env.PUBLIC_ROOT_DOMAIN}${doorPosterPath}`;
+    ? new URL(`/og/${encodeURIComponent(slug)}.png`, canonicalUrl).href
+    : new URL(doorPosterPath, canonicalUrl).href;
 
   const assetUrl = new URL('/index.html', request.url);
   const assetResponse = await env.ASSETS.fetch(new Request(assetUrl));
@@ -1710,7 +1710,7 @@ async function adminListPurchases(request, env) {
     amountPaise: row.amount_paise == null ? null : Number(row.amount_paise),
     currency: row.currency || 'INR',
     publishedAt: Number(row.published_at),
-    invitationUrl: `https://${row.slug}.${env.PUBLIC_ROOT_DOMAIN}`,
+    invitationUrl: guestUrl(env, row.slug),
     hasMusic: Boolean(row.audio_key),
     hasShareImage: Boolean(row.og_image_key),
     signedInPurchase: Boolean(row.client_id),
@@ -1970,7 +1970,7 @@ async function adminManageInvitation(request, env, ctx) {
   }
   if (action === 'resend-receipt') {
     const config = JSON.parse(invitation.config_json);
-    await sendPublishedEmail(env, invitation.email, `https://${slug}.${env.PUBLIC_ROOT_DOMAIN}`, config, {
+    await sendPublishedEmail(env, invitation.email, guestUrl(env, slug), config, {
       paymentId: invitation.payment_id,
       orderId: invitation.paypal_order_id || invitation.razorpay_order_id,
       amountPaise: invitation.amount_paise,
@@ -2561,7 +2561,7 @@ function isValidProcessedWav(buffer) {
 async function publishedResponse(slug, env) {
   const invitation = await env.DB.prepare('SELECT slug, published_at, edit_until, hosted_until, validity_months FROM invitations WHERE slug = ?').bind(slug).first();
   if (!invitation) return json({ error: 'Publishing is still being completed.' }, 409);
-  return json({ url: `https://${slug}.${env.PUBLIC_ROOT_DOMAIN}`, validityMonths: invitation.validity_months, editUntil: editingDeadline(invitation), hostedUntil: invitation.hosted_until });
+  return json({ url: guestUrl(env, slug), validityMonths: invitation.validity_months, editUntil: editingDeadline(invitation), hostedUntil: invitation.hosted_until });
 }
 
 async function sendPublishedEmail(env, recipient, invitationUrl, config, payment = {}) {
@@ -3342,7 +3342,7 @@ async function correctInvitation(request, env) {
     if (newKeys.length) await env.MEDIA.delete(newKeys);
     throw error;
   }
-  return json({ updated: true, url: `https://${slug}.${env.PUBLIC_ROOT_DOMAIN}`, editUntil: deadline }, 200, { 'cache-control': 'no-store' });
+  return json({ updated: true, url: guestUrl(env, slug), editUntil: deadline }, 200, { 'cache-control': 'no-store' });
 }
 
 async function authorisedPayPalDraft(request, env) {

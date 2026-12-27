@@ -1,3 +1,9 @@
+export function guestUrl(env, slug) {
+  return env.PUBLIC_ROOT_DOMAIN === 'localhost' && env.CHECKOUT_MODE === 'test'
+    ? 'http://127.0.0.1:8787/?invite=' + encodeURIComponent(slug)
+    : 'https://' + slug + '.' + env.PUBLIC_ROOT_DOMAIN;
+}
+
 // Only a deliberate release can enable live orders. Local Wrangler uses test keys only.
 export function accountReady(env) {
   return Boolean(env.AUTH_PEPPER && env.EMAIL && env.EMAIL_FROM);
@@ -21,7 +27,7 @@ export function matchesCapture(draft, payment) {
 export async function confirmCapture(env, draft, paymentId) {
   const response = await fetch('https://api.razorpay.com/v1/payments/' + encodeURIComponent(paymentId), {
     headers: {Authorization: 'Basic ' + btoa(env.RAZORPAY_KEY_ID + ':' + env.RAZORPAY_KEY_SECRET)},
-    redirect: 'error', signal: AbortSignal.timeout(10000)
+    redirect: 'manual', signal: AbortSignal.timeout(10000)
   });
   if (!response.ok) throw new Error('Payment lookup unavailable');
   const payment = await response.json();
@@ -39,7 +45,7 @@ export async function deliverReceipt(env, paymentId, send) {
   const row = await env.DB.prepare(`SELECT * FROM invitations WHERE payment_id = ? AND lifecycle_status = 'active'`).bind(paymentId).first();
   if (!row) return;
   try {
-    await send(env, row.email, 'https://' + row.slug + '.' + env.PUBLIC_ROOT_DOMAIN, JSON.parse(row.config_json), {
+    await send(env, row.email, guestUrl(env, row.slug), JSON.parse(row.config_json), {
       paymentId, orderId: row.paypal_order_id || row.razorpay_order_id, amountPaise: row.amount_paise,
       currency: row.currency, validityMonths: row.validity_months, includedUntil: row.edit_until
     });
