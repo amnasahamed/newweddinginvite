@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readdirSync, readFileSync } from 'node:fs';
-import worker from '../worker/index.js';
+import worker, { cleanPreviewCards } from '../worker/index.js';
 
 function createDb(sql) {
   return {
@@ -70,10 +70,12 @@ test('only approved previews get a guest hostname, with no fabricated order or p
   for (const file of readdirSync(new URL('../migrations/', import.meta.url)).sort()) {
     sql.exec(readFileSync(new URL('../migrations/'+file, import.meta.url), 'utf8'));
   }
+  const images = new Map();
   const env = {
     ...JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url))).vars,
     DB: createDb(sql), ASSETS: { fetch: async () => new Response('<html><head><title>Studio</title><script src="./assets/app.js"></script></head><body></body></html>') },
-    MEDIA: {get: async key => key === 'demo-couple.png' && {body:'image', size:5, httpEtag:'"photo"'}}
+    MEDIA: {put: async (key,value) => images.set(key,value), delete: async keys => keys.forEach(key => images.delete(key)),
+      get: async key => images.has(key) && {body:'image', size:5, httpEtag:'"photo"'}}
   };
   const studio = 'https://www.vowvel.com', guest = 'https://demo-couple.vowvel.com';
   const get = url => worker.fetch(new Request(url), env, {});
@@ -86,10 +88,22 @@ test('only approved previews get a guest hostname, with no fabricated order or p
   const draft = {couple:{groom:'Dev',bride:'Nora'},event:{dateNum:'21',month:'March',year:'2028'}};
   assert.equal((await post(studio+'/api/orders',{})).status,503);
   assert.equal((await post(studio+'/api/admin/request-code',{})).status,503);
-  const preview = await (await post(studio+'/api/preview-links',{config:draft})).json();
+  const form = new FormData();
+  form.set('config',JSON.stringify(draft));
+  const png = new Uint8Array(33);
+  form.set('image',new Blob([png]),'cover.png');
+  const upload = () => worker.fetch(new Request(studio+'/api/preview-links',{method:'POST',body:form}),env,{});
+  assert.equal((await upload()).status,400);
+  png.set([137,80,78,71,13,10,26,10]);
+  new DataView(png.buffer).setUint32(16,1200);
+  new DataView(png.buffer).setUint32(20,630);
+  form.set('image',new Blob([png]),'cover.png');
+  const preview = await (await upload()).json();
+  assert.equal((await upload()).status,201);
+  assert.equal(images.size,2);
   assert.match(await (await get(preview.url)).text(), /src="\/assets\/app.js"/);
   assert.throws(()=>approvalSQL(preview.url,'www'));
-  const approve = sql.prepare(approvalSQL(preview.url,'demo-couple',true));
+  const approve = sql.prepare(approvalSQL(preview.url,'demo-couple'));
   assert.equal(approve.get().slug,'demo-couple');
   assert.equal(approve.get(),undefined);
   assert.equal(sql.prepare('SELECT count(*) n FROM invitations').get().n,0);
@@ -102,6 +116,9 @@ test('only approved previews get a guest hostname, with no fabricated order or p
   assert.equal((await get(studio+'/i/demo-couple')).headers.get('location'),guest+'/');
   sql.exec('UPDATE preview_links SET expires_at = 0');
   assert.equal(sql.prepare(approvalSQL(preview.url,'another-couple')).get(),undefined);
+  await cleanPreviewCards(env);
+  assert.equal(images.size,1);
+  assert.equal((await get(guest+'/og/demo-couple.png')).status,200);
   assert.equal((await get(guest)).status,200);
   sql.close();
 });

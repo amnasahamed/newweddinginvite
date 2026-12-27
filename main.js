@@ -5720,11 +5720,19 @@ document.addEventListener('DOMContentLoaded', async () => {
       btn.disabled = true;
       btn.textContent = 'Creating preview link…';
       try {
-        const response = await fetch('/api/preview-links', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ config: getClientConfigObject() })
-        });
+        const config = getClientConfigObject();
+        const image = await createClientShareImage(config, doorPosterUrl(currentDoorId)).catch(() => null);
+        const options = { method: 'POST' };
+        if (image && image.size <= 3 * 1024 * 1024) {
+          const form = new FormData();
+          form.set('config', JSON.stringify(config));
+          form.set('image', image, 'cover.png');
+          options.body = form;
+        } else {
+          options.headers = { 'Content-Type': 'application/json' };
+          options.body = JSON.stringify({ config });
+        }
+        const response = await fetch('/api/preview-links', options);
         const result = await response.json();
         if (!response.ok || !result.url) throw new Error(result.error || 'Could not create preview link.');
         const shareText = `Check out our wedding invitation preview! ${result.url}`;

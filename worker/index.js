@@ -898,16 +898,45 @@ async function createPreviewLink(request, env) {
   if (env.PROJECT_MODE === 'publishing' && !(await enforceAbuseLimit(request, env, 'preview-link', 20, 3600))) {
     return json({ error: 'Too many previews. Please try again in an hour.' }, 429);
   }
-  const body = await readJson(request, MAX_CONFIG_BYTES + 16384);
-  const config = await sanitiseConfig(body?.config, env);
+  let input, image;
+  const type = request.headers.get('content-type') || '';
+  if (type.startsWith('multipart/form-data')) {
+    const bytes = await readBodyBytes(request, MAX_CONFIG_BYTES + MAX_SHARE_IMAGE_BYTES + 16384);
+    if (!bytes) return json({ error: 'Preview too large.' }, 413);
+    try {
+      const form = await new Response(bytes, { headers: { 'content-type': type } }).formData();
+      const data = form.get('config');
+      if (typeof data !== 'string' || new TextEncoder().encode(data).length > MAX_CONFIG_BYTES + 8192) throw new Error();
+      input = JSON.parse(data);
+      image = await form.get('image').arrayBuffer();
+      if (!isValidSharePng(image)) throw new Error();
+    } catch {
+      return json({ error: 'Invalid invitation or social card.' }, 400);
+    }
+  } else {
+    input = (await readJson(request, MAX_CONFIG_BYTES + 16384))?.config;
+  }
+  const config = await sanitiseConfig(input, env);
   if (!config) return json({ error: 'Could not read your invitation details.' }, 400);
   const tokenBytes = crypto.getRandomValues(new Uint8Array(15));
   const token = btoa(String.fromCharCode(...tokenBytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const now = Math.floor(Date.now() / 1000);
   const expiresAt = now + PREVIEW_TTL_SECONDS;
-  await env.DB.prepare('DELETE FROM preview_links WHERE expires_at < ?').bind(now).run().catch(() => {});
-  await env.DB.prepare('INSERT INTO preview_links (token, config_json, created_at, expires_at) VALUES (?, ?, ?, ?)')
-    .bind(token, JSON.stringify(config), now, expiresAt).run();
+  let key = null;
+  if (image && env.MEDIA) {
+    const path = `previews/${token}.png`;
+    try {
+      await env.MEDIA.put(path, image, { httpMetadata: { contentType: 'image/png' } });
+      key = path;
+    } catch { console.warn('Preview will use the cover image'); }
+  }
+  try {
+    await env.DB.prepare('INSERT INTO preview_links (token, config_json, created_at, expires_at, og_image_key) VALUES (?, ?, ?, ?, ?)')
+      .bind(token, JSON.stringify(config), now, expiresAt, key).run();
+  } catch (error) {
+    if (key) await env.MEDIA.delete(key).catch(() => {});
+    throw error;
+  }
   const origin = env.PROJECT_MODE === 'publishing' ? 'https://' + env.STUDIO_HOST : new URL(request.url).origin;
   return json({ token, url: `${origin}/preview/${token}`, expiresAt }, 201);
 }
@@ -2867,9 +2896,23 @@ async function cleanExpiredDrafts(env) {
     env.DB.prepare('DELETE FROM influencer_sessions WHERE expires_at <= unixepoch()'),
     env.DB.prepare('DELETE FROM manager_login_codes WHERE expires_at <= unixepoch()'),
     env.DB.prepare('DELETE FROM manager_sessions WHERE expires_at <= unixepoch()'),
-    env.DB.prepare('DELETE FROM preview_links WHERE expires_at < unixepoch()'),
+    env.DB.prepare('DELETE FROM preview_links WHERE expires_at < unixepoch() AND og_image_key IS NULL'),
     env.DB.prepare('DELETE FROM abuse_counters WHERE window_start < unixepoch() - 172800')
   ]);
+}
+
+// Expired previews can no longer be approved. Keep images used by active or paused links.
+export async function cleanPreviewCards(env) {
+  const { results } = await env.DB.prepare(`
+    SELECT token, og_image_key, EXISTS (
+      SELECT 1 FROM managed_invitations m WHERE m.og_image_key = p.og_image_key
+    ) AS retained FROM preview_links p
+    WHERE expires_at < unixepoch() AND og_image_key IS NOT NULL LIMIT 100
+  `).all();
+  if (!results?.length) return;
+  const unused = results.filter(row => !row.retained).map(row => row.og_image_key);
+  if (unused.length) await env.MEDIA.delete(unused);
+  await env.DB.batch(results.map(row => env.DB.prepare('DELETE FROM preview_links WHERE token = ? AND expires_at < unixepoch()').bind(row.token)));
 }
 
 async function runScheduledMaintenance(env, ctx) {
@@ -2885,6 +2928,7 @@ async function runScheduledMaintenance(env, ctx) {
     await drainAmplitudeSales(env);
   }
   await cleanExpiredDrafts(env);
+  await cleanPreviewCards(env);
   await sendMonthlyInfluencerReports(env);
 }
 
