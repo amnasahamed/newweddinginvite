@@ -21,7 +21,7 @@
     "PAYPAL_ENVIRONMENT": "sandbox",
     "INVITATION_PRICE_PAISE": "199900",
     "EMAIL_FROM": "invitations@vowvel.com",
-    "CHECKOUT_MODE": "disabled"
+    "CHECKOUT_MODE": "live"
   },
   "durable_objects": {
     "bindings": [
