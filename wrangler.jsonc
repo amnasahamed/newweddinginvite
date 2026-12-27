@@ -20,6 +20,10 @@
     "PAYPAL_ENVIRONMENT": "sandbox",
     "INVITATION_PRICE_PAISE": "199900"
   },
+  "durable_objects": {
+    "bindings": [{ "name": "IMPORT_QUOTA", "class_name": "ImportQuota" }]
+  },
+  "migrations": [{ "tag": "v1-import-quota", "new_sqlite_classes": ["ImportQuota"] }],
   "triggers": {
     "crons": []
   },

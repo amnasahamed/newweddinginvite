@@ -24,3 +24,45 @@ test('standalone studio offers all designs without cloud storage or live checkou
   assert.equal((await call('/api/public/current')).status,404);
   assert.deepEqual(await (await call('/api/auth/me')).json(),{client:null});
 });
+
+test('standalone autofill needs a secret and quota, and keeps checkout disabled', async t => {
+  const { ImportQuota } = await import('../worker/import-quota.js');
+  const storage = new Map();
+  storage.put = storage.set;
+  storage.setAlarm = () => {};
+  const counter = new ImportQuota({ storage, blockConcurrencyWhile: fn => fn() });
+  const configured = {
+    ...env, GEMINI_API_KEY: 'test-secret', GEMINI_DAILY_LIMIT: '6',
+    IMPORT_QUOTA: {
+      idFromName: name => name,
+      get: () => ({ fetch: (url, init) => counter.fetch(new Request(url, init)) })
+    }
+  };
+  const base = 'https://' + env.STUDIO_HOST;
+  const settings = async bindings => (await worker.fetch(new Request(base + '/api/settings'), bindings, {})).json();
+  assert.equal((await settings({ ...configured, IMPORT_QUOTA: undefined })).aiAvailable, false);
+  assert.equal((await settings({ ...configured, GEMINI_API_KEY: '' })).aiAvailable, false);
+  const ready = await settings(configured);
+  assert.equal(ready.aiAvailable, true);
+  assert.equal(ready.available, false);
+  assert.ok(!JSON.stringify(ready).includes('test-secret'));
+  const post = (body, ip = '192.0.2.1', origin = base) => worker.fetch(new Request(base + '/api/invitation-import', {
+    method: 'POST', headers: { origin, 'cf-connecting-ip': ip, 'content-type': 'application/json' },
+    body: JSON.stringify(body)
+  }), configured, {});
+  const details = { text: 'Example Hall', processingAccepted: true };
+  assert.equal((await post(details, undefined, 'https://example.org')).status, 403);
+  assert.equal((await post({ text: 'Example Hall' })).status, 400);
+  const api = t.mock.method(globalThis, 'fetch', async () => Response.json({
+    candidates: [{ finishReason: 'STOP', content: { parts: [{ text: '{"venue":"Example Hall"}' }] } }]
+  }));
+  assert.equal((await (await post(details)).json()).fields.venue, 'Example Hall');
+  const image = { mimeType: 'image/png', data: btoa('\x89PNG\r\n\x1a\nfixture') };
+  assert.equal((await post({ image, processingAccepted: true })).status, 200);
+  for (let n = 0; n < 3; n++) assert.equal((await post(details)).status, 200);
+  assert.equal((await post(details)).status, 429);
+  assert.equal((await post(details, '192.0.2.2')).status, 200);
+  assert.equal((await post(details, '192.0.2.2')).status, 429);
+  assert.equal(api.mock.callCount(), 6);
+  assert.doesNotMatch(JSON.stringify(storage.get('usage')), /Example Hall|192\.0\.2|fixture/);
+});

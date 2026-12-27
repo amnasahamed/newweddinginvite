@@ -1,3 +1,4 @@
+export { ImportQuota } from './import-quota.js';
 import { PHOTO_CHARS, validVenuePhoto } from '../venue-photo.js';
 import { eventIconKey } from '../event-icons.js';
 import { guestNotes } from '../guest-notes.js';
@@ -120,13 +121,15 @@ async function routeRequest(request, env, ctx, url) {
       if (env.PROJECT_MODE === 'standalone') {
         if (request.method === 'GET' && url.pathname === '/api/public/config') return getPublicSiteConfig({});
         if (request.method === 'GET' && url.pathname === '/api/settings') return getSettings({
-          PUBLIC_ROOT_DOMAIN: env.PUBLIC_ROOT_DOMAIN, INVITATION_PRICE_PAISE: env.INVITATION_PRICE_PAISE
+          PUBLIC_ROOT_DOMAIN: env.PUBLIC_ROOT_DOMAIN, INVITATION_PRICE_PAISE: env.INVITATION_PRICE_PAISE,
+          GEMINI_API_KEY: env.IMPORT_QUOTA && env.GEMINI_API_KEY
         }, request);
         if (request.method === 'GET' && url.pathname === '/api/auth/me') return json({client:null});
         if (url.pathname === '/api/public/current' || url.pathname.startsWith('/i/') || url.searchParams.has('invite')) {
           return new Response('Invitation not found', {status:404});
         }
-        if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/door-media/')) {
+        // Only the import endpoint may continue through the shared origin and host checks.
+        if (url.pathname !== '/api/invitation-import' && (url.pathname.startsWith('/api/') || url.pathname.startsWith('/door-media/'))) {
           return json({error:'Cloud services are not configured for this project.'},503);
         }
       }
@@ -361,19 +364,34 @@ function captureAiGeneration(env, ctx, analytics, traceId, properties) {
   }).then(response => { if (!response.ok) console.warn('ai_observability_delivery_failed'); }).catch(() => {}));
 }
 
-async function importInvitation(request, env, ctx) {
-  if (!env.GEMINI_API_KEY) return json({ error: 'Card autofill is not available yet. You can enter your details below.' }, 503);
-  const body = await readJson(request, MAX_IMPORT_BYTES);
-  const input = validateImportInput(body);
-  if (input.error) return json({ error: input.error }, 400);
-  const analytics = aiAnalyticsContext(body?.analytics);
-  if (!(await enforceAbuseLimit(request, env, 'invitation-import', 5, 3600))) return json({ error: 'You have reached the autofill limit for this hour. You can still enter or edit details below.' }, 429);
+async function checkImportQuota(request, env) {
   const dailyLimit = Math.max(1, Math.min(1000, Number(env.GEMINI_DAILY_LIMIT) || 200));
+  if (env.PROJECT_MODE === 'standalone') {
+    const actor = await hashClientIp(request, env);
+    const counter = env.IMPORT_QUOTA.get(env.IMPORT_QUOTA.idFromName('shared'));
+    const result = await counter.fetch('https://quota.internal/', {
+      method: 'POST', body: JSON.stringify({ actor, limit: dailyLimit })
+    });
+    return result.ok ? result.text() : 'unavailable';
+  }
+  if (!(await enforceAbuseLimit(request, env, 'invitation-import', 5, 3600))) return 'hour';
   const day = Math.floor(Date.now() / 86400000) * 86400;
   const quota = await env.DB.prepare(`INSERT INTO abuse_counters (scope, actor_hash, window_start, request_count)
     VALUES ('gemini-daily', 'shared', ?, 1) ON CONFLICT(scope, actor_hash, window_start)
     DO UPDATE SET request_count = request_count + 1 RETURNING request_count`).bind(day).first();
-  if (Number(quota?.request_count) > dailyLimit) return json({ error: 'Autofill has reached today’s limit. Please enter your details below.' }, 429);
+  return Number(quota?.request_count) > dailyLimit ? 'day' : 'ok';
+}
+
+async function importInvitation(request, env, ctx) {
+  if (!env.GEMINI_API_KEY || (env.PROJECT_MODE === 'standalone' && !env.IMPORT_QUOTA)) return json({ error: 'Card autofill is not available yet. You can enter your details below.' }, 503);
+  const body = await readJson(request, MAX_IMPORT_BYTES);
+  const input = validateImportInput(body);
+  if (input.error) return json({ error: input.error }, 400);
+  const analytics = aiAnalyticsContext(body?.analytics);
+  const quota = await checkImportQuota(request, env);
+  if (quota === 'hour') return json({ error: 'You have reached the autofill limit for this hour. You can still enter or edit details below.' }, 429);
+  if (quota === 'day') return json({ error: 'Autofill has reached today’s limit. Please enter your details below.' }, 429);
+  if (quota !== 'ok') return json({ error: 'Autofill is temporarily unavailable.' }, 503);
   try {
     const traceId = crypto.randomUUID();
     const { cardText, ...fields } = await extractInvitation(env, input.parts, fetch,
