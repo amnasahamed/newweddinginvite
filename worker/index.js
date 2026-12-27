@@ -119,6 +119,13 @@ async function routeRequest(request, env, ctx, url) {
       // The new Workers.dev studio has no customer resources or payment credentials.
       // Keep the catalogue and local editing usable until separate services exist.
       if (env.PROJECT_MODE === 'standalone') {
+        // Keep editor drafts and sessions on the same browser origin.
+        if (url.hostname === 'vowvel.com' && ['GET', 'HEAD'].includes(request.method)) {
+          url.protocol = 'https:';
+          url.hostname = 'www.vowvel.com';
+          url.port = '';
+          return Response.redirect(url.href, 308);
+        }
         if (request.method === 'GET' && url.pathname === '/api/public/config') return getPublicSiteConfig({});
         if (request.method === 'GET' && url.pathname === '/api/settings') return getSettings({
           PUBLIC_ROOT_DOMAIN: env.PUBLIC_ROOT_DOMAIN, INVITATION_PRICE_PAISE: env.INVITATION_PRICE_PAISE,

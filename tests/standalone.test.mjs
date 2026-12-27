@@ -92,3 +92,17 @@ test('both public studio hosts initialize the editor and reach autofill validati
     if (studio) assert.match((await response.json()).error, /allow Gemini/);
   }
 });
+
+test('bare Vowvel links redirect to HTTPS www without losing paths or query strings', async () => {
+  for (const [method, path] of [['GET', '/'], ['HEAD', '/privacy'], ['GET', '/preview/abc123?name=A%26B&ref=one&ref=two'], ['GET', '//other.example/path']]) {
+    const response = await worker.fetch(new Request('http://vowvel.com' + path, { method }), env, {});
+    assert.equal(response.status, 308);
+    assert.equal(response.headers.get('location'), 'https://' + env.STUDIO_ALIAS + path);
+  }
+  for (const host of [env.STUDIO_ALIAS, env.STUDIO_HOST]) {
+    const response = await worker.fetch(new Request('https://' + host + '/api/settings'), env, {});
+    assert.equal(response.status, 200);
+  }
+  const post = await worker.fetch(new Request('https://vowvel.com/api/invitation-import', { method: 'POST' }), env, {});
+  assert.equal(post.status, 404);
+});
