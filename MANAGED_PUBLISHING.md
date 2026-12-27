@@ -8,4 +8,4 @@ Production uses the newweddinginvite Worker, vowvel-invitations D1 and private v
 4. Open https://SLUG.vowvel.com/ and verify its content before giving the link to the client. The published snapshot survives preview expiry. Further editor changes remain private.
 5. To withdraw a managed link, run `UPDATE managed_invitations SET lifecycle_status='paused' WHERE slug='SLUG' RETURNING slug;` with the exact approved slug. This retains the record and reserves its name. Previously shared social cards may remain cached.
 
-Managed publication requires operator database access and creates no payment or customer account. Keep checkout credentials unset until payment, login and delivery are ready.
+Managed publication requires operator database access and creates no payment or customer account. See [client checkout](CLIENT_CHECKOUT.md) for paid self-service publishing.

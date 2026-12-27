@@ -1,3 +1,4 @@
+import { accountReady, checkoutReady, confirmCapture, matchesCapture, deliverReceipt, retryReceipts } from './client-services.js';
 export { ImportQuota } from './import-quota.js';
 import { PHOTO_CHARS, validVenuePhoto } from '../venue-photo.js';
 import { eventIconKey } from '../event-icons.js';
@@ -159,13 +160,16 @@ async function routeRequest(request, env, ctx, url) {
           return new Response('Not found', { status: 404 });
         }
       }
-      // Until checkout is configured, keep account, partner and payment writes offline.
-      if (publishing && isStudio && url.pathname.startsWith('/api/') &&
-          !(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET)) {
-        if (request.method === 'GET' && url.pathname === '/api/auth/me') return json({ client: null });
-        if (!['/api/settings', '/api/public/current', '/api/public/config', '/api/auth/google/config',
-              '/api/invitation-import', '/api/preview-links'].includes(url.pathname) &&
-            !url.pathname.startsWith('/api/slugs/')) {
+      // Client accounts run independently of payment activation. Keep other staff APIs closed.
+      if (publishing && isStudio && url.pathname.startsWith('/api/')) {
+        const path = url.pathname;
+        const publicApi = ['/api/settings', '/api/public/current', '/api/public/config', '/api/auth/google/config',
+          '/api/invitation-import', '/api/preview-links'].includes(path) || path.startsWith('/api/slugs/');
+        const clientApi = /^\/api\/(?:auth\/(?:me|request-code|verify-code|logout|google)|projects(?:\/latest)?|invitations\/[a-z0-9-]+)$/.test(path);
+        const checkoutApi = path === '/api/orders' || path.startsWith('/api/coupons/');
+        const settlement = path === '/api/webhooks/razorpay' || path === '/api/payments/verify' || path.startsWith('/api/drafts/');
+        if (!publicApi && !clientApi && !(checkoutApi && checkoutReady(env)) &&
+            !(settlement && env.RAZORPAY_KEY_ID?.startsWith('rzp_live_') && env.RAZORPAY_KEY_SECRET)) {
           return json({ error: 'This service is temporarily unavailable.' }, 503);
         }
       }
@@ -374,7 +378,10 @@ function getSettings(env, request) {
       collectionMode: analyticsPolicy(request), purchaseAvailable: amplitudeSalesAvailable(env) },
     analyticsAvailable: Boolean(env.POSTHOG_PROJECT_TOKEN && analyticsHost(env)),
     posthog: env.POSTHOG_PROJECT_TOKEN && analyticsHost(env) ? { projectToken: env.POSTHOG_PROJECT_TOKEN, host: analyticsHost(env) } : null,
-    available: Boolean(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET),
+    available: checkoutReady(env),
+    emailSignIn: accountReady(env),
+    verifyDeliveryEmail: Boolean(env.CHECKOUT_MODE || env.PROJECT_MODE === 'publishing'),
+    testCheckout: env.CHECKOUT_MODE === 'test',
     extensionAmountPaise: extensionPrice(market === 'international' ? 'USD' : 'INR'),
     termsVersion: TERMS_VERSION
   }, 200, { 'cache-control': 'private, no-store' });
@@ -546,7 +553,7 @@ async function createOrder(request, env) {
   const currency = market === 'international' ? 'USD' : 'INR';
   const validityMonths = body.validityMonths ?? 6;
   if (![6, 12].includes(validityMonths)) return json({ error: 'Choose 6 or 12 months of hosting and editing.' }, 400);
-  if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) return json({ error: 'This payment option is temporarily unavailable. Please contact support.' }, 503);
+  if (!checkoutReady(env)) return json({ error: 'This payment option is temporarily unavailable. Please contact support.' }, 503);
   const email = String(body.email || '').trim().toLowerCase();
   const slug = normaliseSlug(body.slug || '');
   const config = await sanitiseConfig(body.config, env);
@@ -561,6 +568,16 @@ async function createOrder(request, env) {
   if (!isEmail(email)) return json({ error: 'Enter a valid email address.' }, 400);
   if (!isValidSlug(slug)) return json({ error: 'Choose a valid subdomain.' }, 400);
   if (!config) return json({ error: 'The invitation details are invalid.' }, 400);
+
+  if (env.PROJECT_MODE === 'publishing' || env.CHECKOUT_MODE) {
+    if (!session || session.email.toLowerCase() !== email) return json({ error: 'Verify your delivery email before checkout.' }, 401);
+    if (!config.couple.groom || !config.couple.bride || !config.event.dateNum || !config.event.month || !config.event.year) {
+      return json({ error: 'Enter both names and the event date before paying.' }, 400);
+    }
+    if (projectId && !await env.DB.prepare('SELECT 1 FROM projects WHERE id = ? AND client_id = ?').bind(projectId, session.id).first()) {
+      return json({ error: 'Save this invitation to your account before paying.' }, 403);
+    }
+  }
 
   await deleteExpiredSlug(slug, env);
   if (await env.DB.prepare(`SELECT 1 FROM ${publicInvitations(env)} WHERE slug = ?`).bind(slug).first()) {
@@ -585,6 +602,24 @@ async function createOrder(request, env) {
   const discountPaise = quote.discountAmount;
   const amount = quote.amount;
   const commissionPaise = coupon ? Math.round(amount * Number(coupon.commission_bps) / 10000) : 0;
+  // A dismissed checkout or interrupted media upload must not strand a verified owner
+  // behind their own 72-hour reservation. Only resume an identical order.
+  if (session && (env.PROJECT_MODE === 'publishing' || env.CHECKOUT_MODE)) {
+    const pending = await env.DB.prepare(`SELECT id, razorpay_order_id FROM drafts
+      WHERE slug = ? AND status = 'pending' AND expires_at > unixepoch() AND client_id = ?
+      AND email = ? AND config_json = ? AND currency = ? AND amount_paise = ? AND validity_months = ?
+      AND coalesce(coupon_code, '') = ? AND terms_version = ? AND razorpay_order_id IS NOT NULL
+      AND marketing_email_consent = ?`).bind(slug, session.id, email, JSON.stringify(config), currency,
+        amount, validityMonths, couponCode || '', TERMS_VERSION, marketingEmailConsent ? 1 : 0).first();
+    if (pending) {
+      const renewed = await env.DB.prepare(`UPDATE drafts SET upload_token_hash = ?
+        WHERE id = ? AND status = 'pending' RETURNING id`).bind(uploadTokenHash, pending.id).first();
+      if (!renewed) return json({error:'Check your account for the published invitation.'}, 409);
+      return json({draftId: pending.id, uploadToken, orderId: pending.razorpay_order_id, keyId: env.RAZORPAY_KEY_ID,
+        amount, currency, provider, validityMonths, extensionAmount: quote.extensionAmount,
+        couponCode: coupon?.code || null, discountPaise});
+    }
+  }
   const consentIpHash = await hashClientIp(request, env);
   try {
     await env.DB.prepare(`
@@ -599,19 +634,24 @@ async function createOrder(request, env) {
   }
 
   const orderResponse = await fetch('https://api.razorpay.com/v1/orders', {
+    signal: AbortSignal.timeout(15000), redirect: 'error',
     method: 'POST',
     headers: {
       Authorization: `Basic ${btoa(`${env.RAZORPAY_KEY_ID}:${env.RAZORPAY_KEY_SECRET}`)}`,
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({ amount, currency, receipt: `invite_${draftId.slice(0, 24)}` })
-  });
-  if (!orderResponse.ok) {
+  }).catch(() => null);
+  if (!orderResponse?.ok) {
     await env.DB.prepare('DELETE FROM drafts WHERE id = ?').bind(draftId).run();
-    console.error(JSON.stringify({ event: 'razorpay_order_failed', status: orderResponse.status }));
+    console.error(JSON.stringify({ event: 'razorpay_order_failed', status: orderResponse?.status }));
     return json({ error: 'Secure checkout is temporarily unavailable.' }, 502);
   }
-  const order = await orderResponse.json();
+  const order = await orderResponse.json().catch(() => null);
+  if (!order?.id || (order.amount != null && order.amount !== amount) || (order.currency && order.currency !== currency)) {
+    await env.DB.prepare('DELETE FROM drafts WHERE id = ?').bind(draftId).run();
+    return json({error:'The payment provider could not confirm this order.'},502);
+  }
   await env.DB.prepare('UPDATE drafts SET razorpay_order_id = ? WHERE id = ?').bind(order.id, draftId).run();
   await saveAmplitudeCheckout(request, env, draftId, body.amplitude);
   return json({
@@ -701,11 +741,17 @@ async function verifyPayment(request, env, ctx) {
 
   const draft = await env.DB.prepare('SELECT * FROM drafts WHERE razorpay_order_id = ?').bind(orderId).first();
   if (!draft) return json({ error: 'Payment order was not found.' }, 404);
-  if (draft.status === 'paid') return publishedResponse(draft.slug, env);
-  if (draft.expires_at <= Math.floor(Date.now() / 1000)) return json({ error: 'This checkout session has expired. Contact support with your payment ID.' }, 410);
-
-  const expected = await hmacHex(env.RAZORPAY_KEY_SECRET, `${orderId}|${paymentId}`);
+  if (!env.RAZORPAY_KEY_SECRET || !env.RAZORPAY_KEY_ID) return json({ error: 'Payment verification unavailable.' }, 503);
+  const expected = await hmacHex(env.RAZORPAY_KEY_SECRET, `${draft.razorpay_order_id}|${paymentId}`);
   if (!(await safeEqual(expected, signature))) return json({ error: 'Payment verification failed.' }, 401);
+  if (draft.status === 'paid') return publishedResponse(draft.slug, env);
+  try {
+    if (!await confirmCapture(env, draft, paymentId)) {
+      return json({ error: 'Payment is awaiting confirmation. Retry verification without paying again.' }, 409);
+    }
+  } catch {
+    return json({ error: 'We could not confirm payment yet. Retry verification without paying again.' }, 503);
+  }
   ctx.waitUntil(verifyRazorpayAnalytics(env, draft, paymentId));
 
   return publishDraft(draft, paymentId, env, ctx);
@@ -727,6 +773,7 @@ async function handleRazorpayWebhook(request, env, ctx) {
   if (!orderId || !paymentId) return json({ received: true });
   const draft = await env.DB.prepare('SELECT * FROM drafts WHERE razorpay_order_id = ?').bind(orderId).first();
   if (!draft || draft.status === 'paid') return json({ received: true });
+  if (!matchesCapture(draft, payment)) return json({ error: 'Payment does not match the order.' }, 409);
   await queueAmplitudePurchase(env, draft, {status: payment.status, orderId,
     amount: payment.amount, currency: payment.currency, time: Date.now()});
   ctx.waitUntil(drainAmplitudeSales(env));
@@ -763,6 +810,8 @@ async function publishDraft(draft, paymentId, env, ctx) {
       [TERMS_VERSION, '2026-09-05'].includes(draft.terms_version) ? includedUntil : null,
       draft.coupon_code || null, draft.original_amount_paise || getPrice(env), draft.discount_paise || 0, draft.commission_paise || 0, validityMonths
     ),
+    env.DB.prepare(`INSERT OR IGNORE INTO client_receipts (payment_id)
+      SELECT payment_id FROM invitations WHERE slug = ? AND payment_id = ?`).bind(draft.slug, paymentId),
     env.DB.prepare("UPDATE drafts SET status = 'paid', payment_id = ? WHERE id = ?").bind(paymentId, draft.id),
     ...(draft.project_id && draft.client_id ? [env.DB.prepare(`
       UPDATE projects SET status = 'published', slug = ?, config_json = ?, updated_at = unixepoch()
@@ -771,15 +820,7 @@ async function publishDraft(draft, paymentId, env, ctx) {
   ]);
 
   if (publication[0]?.meta?.changes === 0) return publishedResponse(draft.slug, env);
-  const invitationUrl = `https://${draft.slug}.${env.PUBLIC_ROOT_DOMAIN}`;
-  if (env.EMAIL && env.EMAIL_FROM) ctx.waitUntil(sendPublishedEmail(env, draft.email, invitationUrl, config, {
-    paymentId,
-    orderId: draft.paypal_order_id || draft.razorpay_order_id,
-    amountPaise: draft.amount_paise ?? getPrice(env),
-    currency: draft.currency || 'INR',
-    validityMonths,
-    includedUntil
-  }));
+  if (env.EMAIL && env.EMAIL_FROM) ctx.waitUntil(deliverReceipt(env, paymentId, sendPublishedEmail));
   if (draft.coupon_code && env.EMAIL && env.EMAIL_FROM) {
     ctx.waitUntil(sendInfluencerSaleEmail(env, draft).catch((error) => {
       console.error(JSON.stringify({ event: 'influencer_sale_email_failed', couponCode: draft.coupon_code, message: error?.message }));
@@ -2532,17 +2573,13 @@ async function sendPublishedEmail(env, recipient, invitationUrl, config, payment
   const period = `${months} months of unlimited editing and guaranteed hosting from publication`;
   const endDate = payment.includedUntil ? new Date(payment.includedUntil * 1000).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' }) : '';
   const policy = `Your purchase includes ${period}${endDate ? `, until ${endDate}` : ''}. Your guest link stays available after the included period; further hosting is not guaranteed. Sign in with your delivery email to edit. Your address stays fixed.`;
-  try {
-    await env.EMAIL.send({
-      to: recipient,
-      from: { email: env.EMAIL_FROM, name: 'Vowvel' },
-      subject: 'Your Vowvel invitation is live',
-      text: `Thank you for choosing Vowvel!\n\nYour invitation link (open or copy to share):\n${invitationUrl}\n\nPayment receipt: ${amount}. Payment ID: ${payment.paymentId || 'recorded'}. Your invitation for ${config.couple?.groom || ''} & ${config.couple?.bride || ''} is live: ${invitationUrl}. ${policy} Support: +91 82815 83882.`,
-      html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;padding:16px;background:#f8f5ef"><div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:28px;background:#fffdf8;color:#171512;border:1px solid #e8dfcb;border-radius:12px"><p style="color:#8b6b1f;font-size:12px;letter-spacing:1px;text-transform:uppercase">Vowvel · Payment receipt</p><h1 style="font-family:Georgia,serif">${couple} is live</h1><p>Thank you for choosing Vowvel to be part of your celebration.</p><p>Your cinematic ${escapeHtml(occasion.label.toLowerCase())} invitation is ready to share.</p><p><a href="${escapeAttribute(invitationUrl)}" style="display:inline-block;background:#171512;color:#fff3cf;padding:12px 18px;text-decoration:none;border-radius:6px">Open invitation</a></p><div style="padding:16px;background:#f3eddf;border-radius:8px;margin:20px 0"><p style="margin:0 0 8px;font-size:12px;color:#6c665d">YOUR INVITATION LINK · COPY &amp; SHARE</p><a href="${escapeAttribute(invitationUrl)}" style="font-size:16px;line-height:1.6;color:#624810;word-break:break-all;overflow-wrap:anywhere">${escapeHtml(invitationUrl)}</a><p style="font-size:12px;color:#6c665d;margin:8px 0 0">Select the link to copy it, or press and hold it on your phone.</p></div><table style="width:100%;border-collapse:collapse;margin:22px 0;font-size:14px"><tr><td style="padding:8px;border-bottom:1px solid #ddd">Amount paid</td><td style="padding:8px;border-bottom:1px solid #ddd;text-align:right"><strong>${escapeHtml(amount)}</strong></td></tr><tr><td style="padding:8px;border-bottom:1px solid #ddd">Payment ID</td><td style="padding:8px;border-bottom:1px solid #ddd;text-align:right">${escapeHtml(payment.paymentId || 'Recorded')}</td></tr><tr><td style="padding:8px;border-bottom:1px solid #ddd">Order ID</td><td style="padding:8px;border-bottom:1px solid #ddd;text-align:right">${escapeHtml(payment.orderId || 'Recorded')}</td></tr></table><p style="font-size:13px;color:#6c665d">${escapeHtml(policy)} Keep this email for your records.</p><p style="font-size:13px;color:#6c665d">Support: <a href="${supportUrl}">WhatsApp +91 82815 83882</a> · <a href="https://www.vowvel.com/legal">Policies</a></p></div></body></html>`
-    });
-  } catch (error) {
-    console.error(JSON.stringify({ event: 'email_failed', message: error?.message }));
-  }
+  await env.EMAIL.send({
+    to: recipient,
+    from: { email: env.EMAIL_FROM, name: 'Vowvel' },
+    subject: 'Your Vowvel invitation is live',
+    text: `Thank you for choosing Vowvel!\n\nYour invitation link (open or copy to share):\n${invitationUrl}\n\nPayment receipt: ${amount}. Payment ID: ${payment.paymentId || 'recorded'}. Your invitation for ${config.couple?.groom || ''} & ${config.couple?.bride || ''} is live: ${invitationUrl}. ${policy} Support: +91 82815 83882.`,
+    html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;padding:16px;background:#f8f5ef"><div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:28px;background:#fffdf8;color:#171512;border:1px solid #e8dfcb;border-radius:12px"><p style="color:#8b6b1f;font-size:12px;letter-spacing:1px;text-transform:uppercase">Vowvel · Payment receipt</p><h1 style="font-family:Georgia,serif">${couple} is live</h1><p>Thank you for choosing Vowvel to be part of your celebration.</p><p>Your cinematic ${escapeHtml(occasion.label.toLowerCase())} invitation is ready to share.</p><p><a href="${escapeAttribute(invitationUrl)}" style="display:inline-block;background:#171512;color:#fff3cf;padding:12px 18px;text-decoration:none;border-radius:6px">Open invitation</a></p><div style="padding:16px;background:#f3eddf;border-radius:8px;margin:20px 0"><p style="margin:0 0 8px;font-size:12px;color:#6c665d">YOUR INVITATION LINK · COPY &amp; SHARE</p><a href="${escapeAttribute(invitationUrl)}" style="font-size:16px;line-height:1.6;color:#624810;word-break:break-all;overflow-wrap:anywhere">${escapeHtml(invitationUrl)}</a><p style="font-size:12px;color:#6c665d;margin:8px 0 0">Select the link to copy it, or press and hold it on your phone.</p></div><table style="width:100%;border-collapse:collapse;margin:22px 0;font-size:14px"><tr><td style="padding:8px;border-bottom:1px solid #ddd">Amount paid</td><td style="padding:8px;border-bottom:1px solid #ddd;text-align:right"><strong>${escapeHtml(amount)}</strong></td></tr><tr><td style="padding:8px;border-bottom:1px solid #ddd">Payment ID</td><td style="padding:8px;border-bottom:1px solid #ddd;text-align:right">${escapeHtml(payment.paymentId || 'Recorded')}</td></tr><tr><td style="padding:8px;border-bottom:1px solid #ddd">Order ID</td><td style="padding:8px;border-bottom:1px solid #ddd;text-align:right">${escapeHtml(payment.orderId || 'Recorded')}</td></tr></table><p style="font-size:13px;color:#6c665d">${escapeHtml(policy)} Keep this email for your records.</p><p style="font-size:13px;color:#6c665d">Support: <a href="${supportUrl}">WhatsApp +91 82815 83882</a> · <a href="https://www.vowvel.com/legal">Policies</a></p></div></body></html>`
+  });
 }
 
 async function sendAdminUpdateEmail(env, recipient, invitationUrl, config, addressChanged) {
@@ -2709,9 +2746,11 @@ async function requestLoginCode(request, env) {
   const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, '0');
   const codeHash = await sha256(`${env.AUTH_PEPPER}:${email}:${code}`);
   const id = crypto.randomUUID();
-  await env.DB.prepare(`
-    INSERT INTO login_codes (id, email, code_hash, expires_at) VALUES (?, ?, ?, unixepoch() + ?)
-  `).bind(id, email, codeHash, OTP_TTL_SECONDS).run();
+  await env.DB.batch([
+    env.DB.prepare('UPDATE login_codes SET consumed_at = unixepoch() WHERE email = ? AND consumed_at IS NULL').bind(email),
+    env.DB.prepare('INSERT INTO login_codes (id, email, code_hash, expires_at) VALUES (?, ?, ?, unixepoch() + ?)')
+      .bind(id, email, codeHash, OTP_TTL_SECONDS)
+  ]);
 
   try {
     await env.EMAIL.send({
@@ -2749,9 +2788,10 @@ async function verifyLoginCode(request, env) {
     return json({ error: 'That code is not correct.' }, 401);
   }
 
-  const { client, token } = await startClientSession(env, email, [
-    env.DB.prepare('UPDATE login_codes SET consumed_at = unixepoch() WHERE id = ?').bind(record.id)
-  ]);
+  const consumed = await env.DB.prepare(`UPDATE login_codes SET consumed_at = unixepoch()
+    WHERE id = ? AND consumed_at IS NULL AND attempts < 5 AND expires_at > unixepoch() RETURNING id`).bind(record.id).first();
+  if (!consumed) return json({ error: 'Request a new sign-in code.' }, 401);
+  const { client, token } = await startClientSession(env, email);
   return json({ client: { email: client.email } }, 200, { 'set-cookie': sessionCookie(token) });
 }
 
@@ -2927,16 +2967,18 @@ async function runScheduledMaintenance(env, ctx) {
     } catch { console.warn(JSON.stringify({event: 'amplitude_sales_failed', category: 'recovery'})); }
     await drainAmplitudeSales(env);
   }
+  if (accountReady(env)) await retryReceipts(env, sendPublishedEmail);
   await cleanExpiredDrafts(env);
   await cleanPreviewCards(env);
   await sendMonthlyInfluencerReports(env);
 }
 
 async function reconcilePendingPayments(env, ctx, limit = 50) {
-  if (!env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) return { checked: 0, recovered: 0, unavailable: true };
+  if ((env.PROJECT_MODE === 'publishing' && !env.RAZORPAY_KEY_ID?.startsWith('rzp_live_')) || !env.RAZORPAY_KEY_ID || !env.RAZORPAY_KEY_SECRET) return { checked: 0, recovered: 0, unavailable: true };
   const pending = await env.DB.prepare(`
     SELECT * FROM drafts
-    WHERE status = 'pending' AND razorpay_order_id IS NOT NULL AND expires_at <= unixepoch()
+    WHERE status = 'pending' AND razorpay_order_id IS NOT NULL AND (
+      expires_at <= unixepoch() OR (created_at < unixepoch() - 300 AND last_reconciled_at IS NULL))
     ORDER BY expires_at ASC LIMIT ?
   `).bind(limit).all();
   let recovered = 0;
@@ -2950,7 +2992,7 @@ async function reconcilePendingPayments(env, ctx, limit = 50) {
       });
       if (!response.ok) throw new Error(`Razorpay reconciliation returned ${response.status}`);
       const payments = await response.json();
-      const captured = (payments.items || []).find((payment) => payment.status === 'captured' && Number(payment.amount) === Number(draft.amount_paise));
+      const captured = (payments.items || []).find((payment) => matchesCapture(draft, payment));
       if (captured) {
         await queueAmplitudePurchase(env, draft, {status: captured.status, orderId: captured.order_id,
           amount: captured.amount, currency: captured.currency, time: Date.now()});
@@ -2958,7 +3000,11 @@ async function reconcilePendingPayments(env, ctx, limit = 50) {
         const result = await publishDraft(draft, captured.id, env, ctx);
         if (result.ok) recovered += 1;
         else errors += 1;
-      } else {
+      } else if (Array.isArray(payments.items) && !payments.items.some(p => ['authorized', 'captured'].includes(p.status))) {
+        if (draft.expires_at > Math.floor(Date.now() / 1000)) {
+          await env.DB.prepare("UPDATE drafts SET last_reconciled_at = unixepoch() WHERE id = ? AND status = 'pending'").bind(draft.id).run();
+          continue;
+        }
         await env.DB.prepare("UPDATE drafts SET last_reconciled_at = unixepoch(), reconciliation_status = 'not_paid' WHERE id = ? AND status = 'pending'").bind(draft.id).run();
         notPaid += 1;
       }

@@ -166,8 +166,10 @@ test('all ten included tracks have local media and source/license attribution', 
 });
 
 
-test('a pending INR checkout keeps its old price and receipt after the price increase', async () => {
+test('a pending INR checkout keeps its old price and receipt after the price increase', async (t) => {
   const f = fixture();
+  f.env.RAZORPAY_KEY_ID = 'rzp_test_sample';
+  t.mock.method(globalThis, 'fetch', async () => Response.json({id:'payment-new',status:'captured',order_id:'order-test',amount:49900,currency:'INR'}));
   f.env.RAZORPAY_KEY_SECRET = 'local-test-secret';
   let receipt;
   f.env.EMAIL_FROM = 'invitations@invitestory.in';
@@ -396,6 +398,10 @@ test('server prices the six-month extension in both currencies, retains coupon b
   const originalFetch = globalThis.fetch;
   let number = 0; const sentOrders = [];
   globalThis.fetch = async (url, options) => {
+    if (String(url).includes('/v1/payments/')) {
+      const {amount,currency} = sentOrders.at(-1);
+      return Response.json({id:String(url).split('/').pop(),status:'captured',order_id:'order-extension-'+number,amount,currency});
+    }
     assert.match(String(url), /^https:\/\/api\.razorpay\.com\/v1\/orders$/);
     sentOrders.push(JSON.parse(options.body));
     return new Response(JSON.stringify({ id: `order-extension-${++number}` }), { headers: { 'content-type': 'application/json' } });
@@ -457,4 +463,82 @@ test('a corrected legacy invitation stays classic unless the owner picks a new s
   guest = await (await worker.fetch(new Request('https://our-wedding.invitestory.in/api/public/current'), f.env, {})).json();
   assert.equal(guest.config.layout, 'classic');
   f.sql.close();
+});
+
+test('Vowvel verifies the delivery address, requires a matching capture, retries a failed receipt and deduplicates callbacks', async t => {
+  const f = fixture();
+  const {retryReceipts, checkoutReady} = await import('../worker/client-services.js');
+  const inbox = [];
+  Object.assign(f.env, {PROJECT_MODE:'publishing', STUDIO_HOST:'diy.invitestory.in', CHECKOUT_MODE:'disabled',
+    AUTH_PEPPER:'local-only', EMAIL_FROM:'invitations@vowvel.com',
+    EMAIL:{send:async mail => { inbox.push(mail); }},
+    RAZORPAY_KEY_ID:'rzp_live_fixture', RAZORPAY_KEY_SECRET:'mock-only', RAZORPAY_WEBHOOK_SECRET:'fixture-signature'});
+  const email='sample@example.com';
+  const post = (path,body,headers={}) => f.request(path,{method:'POST',headers,body:JSON.stringify(body)},false);
+  assert.equal((await post('/api/orders',{})).status,503);
+  assert.equal((await post('/api/auth/request-code',{email})).status,200);
+  const code = inbox.shift().subject.slice(0,6);
+  const verifyCode = () => post('/api/auth/verify-code',{email,code});
+  const login = await verifyCode();
+  assert.equal(login.status,200);
+  const cookie = login.headers.get('set-cookie').split(';')[0];
+  assert.equal((await verifyCode()).status,401);
+  f.env.CHECKOUT_MODE='live';
+  assert.equal(checkoutReady({...f.env,RAZORPAY_KEY_ID:'rzp_test_fixture'}),false);
+  assert.equal(checkoutReady({...f.env,RAZORPAY_WEBHOOK_SECRET:''}),false);
+  assert.equal(checkoutReady({...f.env,AUTH_PEPPER:''}),false);
+  const order = {email,slug:'demo-client',region:'india',termsAccepted:true,termsVersion:'2026-10-04',publicLinkAcknowledged:true,
+    config:{couple:{groom:'Zayd',bride:'Layla'},event:{dateNum:'18',month:'October',year:'2027'}}};
+  let payment = {id:'pay_fixture',order_id:'order_fixture',status:'authorized',currency:'INR',amount:199900};
+  t.mock.method(globalThis,'fetch', async url => {
+    if (url === 'https://api.razorpay.com/v1/orders') return Response.json({id:payment.order_id});
+    assert.equal(url, 'https://api.razorpay.com/v1/payments/pay_fixture');
+    return Response.json(payment);
+  });
+  assert.equal((await post('/api/orders',order)).status,401);
+  assert.equal((await post('/api/orders',{...order,email:'other@example.com'},{cookie})).status,401);
+  assert.equal((await post('/api/orders',{...order,config:{couple:order.config.couple}},{cookie})).status,400);
+  const res = await post('/api/orders',order,{cookie});
+  assert.equal(res.status,200,await res.clone().text());
+  const initial = await res.json();
+  const retry = await (await post('/api/orders',order,{cookie})).json();
+  assert.equal(retry.orderId,initial.orderId);
+  assert.notEqual(retry.uploadToken,initial.uploadToken);
+  payment.amount = initial.amount;
+  const sign = (key,value) => createHmac('sha256',key).update(value).digest('hex');
+  const verify = () => post('/api/payments/verify',{razorpay_order_id:payment.order_id,
+    razorpay_payment_id:payment.id,razorpay_signature:sign('mock-only','order_fixture|pay_fixture')});
+  assert.equal((await verify()).status,409);
+  const webhook = (entity) => {
+    const data={event:'payment.captured',payload:{payment:{entity}}};
+    return post('/api/webhooks/razorpay',data,{'x-razorpay-signature':sign('fixture-signature',JSON.stringify(data))});
+  };
+  payment.status='captured';
+  assert.equal((await webhook({...payment,amount:1})).status,409);
+  assert.equal((await webhook({...payment,currency:'USD'})).status,409);
+  assert.equal(f.sql.prepare("SELECT count(*) AS n FROM invitations WHERE slug='demo-client'").get().n,0);
+  const deliver = f.env.EMAIL.send;
+  f.env.EMAIL.send = async () => {throw new Error('Temporary outage');};
+  assert.equal((await webhook(payment)).status,200);
+  await Promise.all(f.pending);
+  assert.equal((await verify()).status,200);
+  assert.equal((await webhook(payment)).status,200);
+  const status = () => f.sql.prepare("SELECT * FROM client_receipts WHERE payment_id='pay_fixture'").get();
+  assert.equal(status().attempts,1);
+  assert.equal(status().sent_at,null);
+  f.env.EMAIL.send = deliver;
+  f.sql.exec("UPDATE client_receipts SET next_attempt=0 WHERE payment_id='pay_fixture'");
+  const jobs=[];
+  await worker.scheduled({},f.env,{waitUntil:p=>jobs.push(p)});
+  await Promise.all(jobs);
+  assert.equal(inbox.length,1);
+  assert.equal(inbox[0].to,email);
+  assert.ok(inbox[0].text.includes('https://demo-client.invitestory.in'));
+  assert.ok(status().sent_at);
+  await retryReceipts(f.env,()=>assert.fail('Already sent'));
+  assert.equal(status().attempts,2);
+  const mine = await f.request('/api/invitations/mine',{headers:{cookie}},false);
+  assert.deepEqual((await mine.json()).invitations.map(i=>i.slug),['demo-client']);
+  assert.equal((await post('/api/auth/logout',{},{cookie})).status,200);
+  assert.equal((await f.request('/api/invitations/mine',{headers:{cookie}},false)).status,401);
 });

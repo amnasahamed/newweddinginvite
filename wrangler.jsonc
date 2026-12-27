@@ -19,7 +19,9 @@
     "STUDIO_ALIAS": "newweddinginvite.amnasahmd.workers.dev",
     "PROJECT_MODE": "publishing",
     "PAYPAL_ENVIRONMENT": "sandbox",
-    "INVITATION_PRICE_PAISE": "199900"
+    "INVITATION_PRICE_PAISE": "199900",
+    "EMAIL_FROM": "invitations@vowvel.com",
+    "CHECKOUT_MODE": "disabled"
   },
   "durable_objects": {
     "bindings": [
@@ -53,7 +55,9 @@
         "STUDIO_HOST": "127.0.0.1",
         "PUBLIC_ROOT_DOMAIN": "localhost",
         "PAYPAL_ENVIRONMENT": "sandbox",
-        "INVITATION_PRICE_PAISE": "199900"
+        "INVITATION_PRICE_PAISE": "199900",
+        "EMAIL_FROM": "invitations@vowvel.com",
+        "CHECKOUT_MODE": "test"
       },
       "d1_databases": [
         {
@@ -67,6 +71,14 @@
         {
           "binding": "MEDIA",
           "bucket_name": "newweddinginvite-local-media"
+        }
+      ],
+      "send_email": [
+        {
+          "name": "EMAIL",
+          "allowed_sender_addresses": [
+            "invitations@vowvel.com"
+          ]
         }
       ]
     }
@@ -83,6 +95,14 @@
     {
       "binding": "MEDIA",
       "bucket_name": "vowvel-invitations-media"
+    }
+  ],
+  "send_email": [
+    {
+      "name": "EMAIL",
+      "allowed_sender_addresses": [
+        "invitations@vowvel.com"
+      ]
     }
   ]
 }

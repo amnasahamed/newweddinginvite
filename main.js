@@ -1890,18 +1890,40 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
   document.getElementById('closeEditingHelp')?.addEventListener('click', () => editingHelp.close());
   editingHelp?.addEventListener('close', () => editingHelpReturnFocus?.focus({ preventScroll: true }));
+  function showClientAccess(email = '') {
+    const access = document.getElementById('customerAccess');
+    const card = document.getElementById('accountCard');
+    const origin = card.parentElement;
+    const field = document.getElementById('accountEmail');
+    const heading = document.getElementById('accessTitle');
+    const hint = access.querySelector('p');
+    const originalHint = hint.textContent;
+    if (email) {
+      access.dataset.checkout = 'true';
+      heading.textContent = 'Verify your email';
+      hint.textContent = 'Sign in to receive your invitation link and receipt. You’ll review the payment next.';
+      field.value = email;
+    }
+    setAccountMessage('');
+    document.getElementById('accountOtp').value = '';
+    document.getElementById('otpVerifyForm').classList.add('hidden');
+    access.append(card);
+    access.addEventListener('close', () => {
+      origin.append(card);
+      delete access.dataset.checkout;
+      heading.textContent = 'Sign in';
+      hint.textContent = originalHint;
+    }, { once: true });
+    access.showModal();
+    ensureAccountGoogleButton();
+    field.focus();
+  }
+
   document.getElementById('paperLogin').addEventListener('click', () => document.getElementById('startPaidEditing').click());
   document.getElementById('startPaidEditing')?.addEventListener('click', () => {
     editingHelp.close();
     if (!signedInClient) {
-      const access = document.getElementById('customerAccess');
-      const card = document.getElementById('accountCard');
-      const origin = card.parentElement;
-      access.append(card);
-      access.addEventListener('close', () => origin.append(card), { once: true });
-      access.showModal();
-      ensureAccountGoogleButton();
-      document.getElementById('accountEmail').focus();
+      showClientAccess();
       trackAnalyticsEvent('paid_editing_started');
       return;
     }
@@ -3703,7 +3725,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     const emailLabel = document.getElementById('accountSignedInEmail');
     if (emailLabel) emailLabel.textContent = client?.email || '';
     const deliveryEmail = document.getElementById('publishEmail');
-    if (client?.email && deliveryEmail && !deliveryEmail.value) deliveryEmail.value = client.email;
+    if (deliveryEmail) {
+      deliveryEmail.readOnly = Boolean(client);
+      if (client) deliveryEmail.value = client.email;
+      document.getElementById('deliveryHint').textContent = client
+        ? 'Verified email for your link and receipt. Sign out to change it.'
+        : 'Your receipt and live invitation link go here.';
+    }
+    if (publishCheckoutBtn && !checkoutBusy && !razorpayVerification) publishCheckoutBtn.textContent = paymentLabel();
     const editShortcut = document.getElementById('editExistingInvitationBtn');
     if (editShortcut) editShortcut.textContent = client ? 'Edit my invitation' : 'Edit a paid invitation';
   }
@@ -3968,12 +3997,24 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   async function completeAccountSignIn(client, method) {
     const access = document.getElementById('customerAccess');
+    const checkout = access.open && access.dataset.checkout === 'true';
     const returning = access.open;
     if (returning) access.close();
     setAccountState(client);
     setAccountMessage('Signed in. Your work now saves across devices.', 'success');
     trackAnalyticsEvent('login', { method });
     trackMetaEvent('CompleteRegistration', { content_category: 'diy', status: true });
+    if (checkout) {
+      // Preserve the checkout draft even if this account already owns a project.
+      clearTimeout(cloudSaveTimer);
+      currentProjectId = null;
+      publishEmail.value = client.email;
+      await saveCloudProject({ quiet: true });
+      publishCheckoutBtn.textContent = paymentLabel();
+      setPublishMessage('Email verified. Review your invitation and continue to payment.', 'success');
+      publishCheckoutBtn.focus();
+      return;
+    }
     await loadLatestCloudProject();
     await loadOwnedInvitations();
     if (returning) {
@@ -4006,6 +4047,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('accountLogoutBtn')?.addEventListener('click', async () => {
     await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
     currentProjectId = null;
+    publishEmail.value = '';
     setAccountState(null);
     setAccountMessage('Signed out. This browser will continue keeping a local copy.');
     trackAnalyticsEvent('logout');
@@ -4651,7 +4693,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function paymentLabel() {
-    return 'Pay & publish';
+    if (publishSettings.available && publishSettings.verifyDeliveryEmail && !signedInClient) return 'Verify email to continue';
+    return publishSettings.testCheckout ? 'Test payment & publish' : 'Pay & publish';
   }
   function showMarketPricing() {
     if (bootstrappedInvitation || !isStudioHost) return;
@@ -4717,7 +4760,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (currentRequest !== settingsRequest) return;
       configureAmplitudeAnalytics();
       // UI-only Vite previews still let the owner review both price presentations.
-      if (region) publishSettings = { ...publishSettings, market: region, provider: 'razorpay', currency: region === 'international' ? 'USD' : 'INR', amountPaise: region === 'international' ? 1900 : 199900, priceLabel: region === 'international' ? 'US$19' : '₹1,999', managedPriceLabel: region === 'international' ? 'US$44' : '₹1,999 + US$25', available: true };
+      publishSettings.available = false;
+      if (region && ['localhost','127.0.0.1'].includes(location.hostname)) publishSettings = { ...publishSettings, market: region, provider: 'razorpay', currency: region === 'international' ? 'USD' : 'INR', amountPaise: region === 'international' ? 1900 : 199900, priceLabel: region === 'international' ? 'US$19' : '₹1,999', managedPriceLabel: region === 'international' ? 'US$44' : '₹1,999 + US$25', available: true };
     }
     if (currentRequest !== settingsRequest) return;
     checkoutAmount = publishSettings.amountPaise;
@@ -5046,6 +5090,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         try { musicRightsCheck?.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch {}
         return;
       }
+      if (publishSettings.verifyDeliveryEmail && !signedInClient) {
+        showClientAccess(email);
+        return;
+      }
       // Tapping Pay is the acceptance: the agreement sits beside the button and the server records it.
 
       const marketingEmailConsent = Boolean(metaEmailConsentCheck?.checked);
@@ -5089,17 +5137,17 @@ document.addEventListener('DOMContentLoaded', async () => {
           body: JSON.stringify({ region: publishSettings.market, email, slug, projectId: currentProjectId, config: checkoutConfig, termsAccepted: true, termsVersion: PUBLISHING_TERMS_VERSION, publicLinkAcknowledged: true, marketingEmailConsent, couponCode: appliedCouponCode, validityMonths: selectedValidityMonths(), amplitude: getAmplitudeCheckoutSnapshot() })
         });
         const draft = await orderResponse.json();
+        if (orderResponse.status === 401 && publishSettings.verifyDeliveryEmail) {
+          currentProjectId = null;
+          setAccountState(null);
+          showClientAccess(email);
+        }
         if (!orderResponse.ok) throw new Error(draft.error || 'Checkout could not be created.');
         draft.designAttribution = checkoutDesignAttribution;
         publishCheckoutBtn.textContent = 'Opening secure payment…';
-        setPublishMessage('Order saved. Opening payment — media finishes uploading in the background.', 'info');
-        // Uploads run in the background while the user pays (no dead wait on 4G).
-        const mediaUploads = Promise.all([uploadDraftAudio(draft), uploadDraftShareImage(draft)]);
-        mediaUploads.catch(() => {});
-        if (draft.provider !== 'paypal') {
-          try { await loadRazorpayCheckout(); }
-          catch { throw new Error('Payment checkout could not be loaded. Check connection and retry.'); }
-        }
+        setPublishMessage('Preparing your artwork and music before payment…', 'info');
+        await Promise.all([uploadDraftAudio(draft), uploadDraftShareImage(draft),
+          draft.provider === 'paypal' ? Promise.resolve() : loadRazorpayCheckout()]);
         if (draft.provider === 'paypal') {
           storePayPal({ ...draft, email });
           showPayPalRecovery('Opening PayPal. Your invitation will publish only after payment is confirmed.');
@@ -5120,10 +5168,8 @@ document.addEventListener('DOMContentLoaded', async () => {
           theme: { color: '#000000' },
           handler: async (payment) => {
             paymentReceived = true;
-            publishCheckoutBtn.textContent = 'Finalising media…';
-            setPublishMessage('Payment received. Finalising your media…', 'info');
+            setPublishMessage('Confirming payment…', 'info');
             try {
-              await mediaUploads;
               publishCheckoutBtn.textContent = 'Publishing your invitation…';
               await completePayment(draft, payment);
             } catch (error) {
