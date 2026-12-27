@@ -1,3 +1,4 @@
+import { receiptEmail } from './receipt-email.js';
 import { guestUrl, accountReady, checkoutReady, confirmCapture, matchesCapture, deliverReceipt, retryReceipts } from './client-services.js';
 export { ImportQuota } from './import-quota.js';
 import { PHOTO_CHARS, validVenuePhoto } from '../venue-photo.js';
@@ -1974,7 +1975,11 @@ async function adminManageInvitation(request, env, ctx) {
       paymentId: invitation.payment_id,
       orderId: invitation.paypal_order_id || invitation.razorpay_order_id,
       amountPaise: invitation.amount_paise,
-      currency: invitation.currency
+      currency: invitation.currency,
+      validityMonths: invitation.validity_months,
+      publishedAt: invitation.published_at,
+      includedUntil: invitation.edit_until,
+      hasShareImage: Boolean(invitation.og_image_key)
     });
     return json({ sent: true });
   }
@@ -2564,21 +2569,11 @@ async function publishedResponse(slug, env) {
   return json({ url: guestUrl(env, slug), validityMonths: invitation.validity_months, editUntil: editingDeadline(invitation), hostedUntil: invitation.hosted_until });
 }
 
-async function sendPublishedEmail(env, recipient, invitationUrl, config, payment = {}) {
-  const couple = `${escapeHtml(config.couple?.groom || '')} &amp; ${escapeHtml(config.couple?.bride || '')}`;
-  const occasion = resolveOccasion(config);
-  const amount = new Intl.NumberFormat('en-IN', { style: 'currency', currency: payment.currency || 'INR' }).format((payment.amountPaise ?? getPrice(env)) / 100);
-  const supportUrl = 'https://wa.me/918281583882';
-  const months = payment.validityMonths === 12 ? 12 : 6;
-  const period = `${months} months of unlimited editing and guaranteed hosting from publication`;
-  const endDate = payment.includedUntil ? new Date(payment.includedUntil * 1000).toLocaleDateString('en-IN', { timeZone: 'Asia/Kolkata' }) : '';
-  const policy = `Your purchase includes ${period}${endDate ? `, until ${endDate}` : ''}. Your guest link stays available after the included period; further hosting is not guaranteed. Sign in with your delivery email to edit. Your address stays fixed.`;
+async function sendPublishedEmail(env, recipient, invitationUrl, config, payment) {
   await env.EMAIL.send({
     to: recipient,
     from: { email: env.EMAIL_FROM, name: 'Vowvel' },
-    subject: 'Your Vowvel invitation is live',
-    text: `Thank you for choosing Vowvel!\n\nYour invitation link (open or copy to share):\n${invitationUrl}\n\nPayment receipt: ${amount}. Payment ID: ${payment.paymentId || 'recorded'}. Your invitation for ${config.couple?.groom || ''} & ${config.couple?.bride || ''} is live: ${invitationUrl}. ${policy} Support: +91 82815 83882.`,
-    html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;padding:16px;background:#f8f5ef"><div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:28px;background:#fffdf8;color:#171512;border:1px solid #e8dfcb;border-radius:12px"><p style="color:#8b6b1f;font-size:12px;letter-spacing:1px;text-transform:uppercase">Vowvel · Payment receipt</p><h1 style="font-family:Georgia,serif">${couple} is live</h1><p>Thank you for choosing Vowvel to be part of your celebration.</p><p>Your cinematic ${escapeHtml(occasion.label.toLowerCase())} invitation is ready to share.</p><p><a href="${escapeAttribute(invitationUrl)}" style="display:inline-block;background:#171512;color:#fff3cf;padding:12px 18px;text-decoration:none;border-radius:6px">Open invitation</a></p><div style="padding:16px;background:#f3eddf;border-radius:8px;margin:20px 0"><p style="margin:0 0 8px;font-size:12px;color:#6c665d">YOUR INVITATION LINK · COPY &amp; SHARE</p><a href="${escapeAttribute(invitationUrl)}" style="font-size:16px;line-height:1.6;color:#624810;word-break:break-all;overflow-wrap:anywhere">${escapeHtml(invitationUrl)}</a><p style="font-size:12px;color:#6c665d;margin:8px 0 0">Select the link to copy it, or press and hold it on your phone.</p></div><table style="width:100%;border-collapse:collapse;margin:22px 0;font-size:14px"><tr><td style="padding:8px;border-bottom:1px solid #ddd">Amount paid</td><td style="padding:8px;border-bottom:1px solid #ddd;text-align:right"><strong>${escapeHtml(amount)}</strong></td></tr><tr><td style="padding:8px;border-bottom:1px solid #ddd">Payment ID</td><td style="padding:8px;border-bottom:1px solid #ddd;text-align:right">${escapeHtml(payment.paymentId || 'Recorded')}</td></tr><tr><td style="padding:8px;border-bottom:1px solid #ddd">Order ID</td><td style="padding:8px;border-bottom:1px solid #ddd;text-align:right">${escapeHtml(payment.orderId || 'Recorded')}</td></tr></table><p style="font-size:13px;color:#6c665d">${escapeHtml(policy)} Keep this email for your records.</p><p style="font-size:13px;color:#6c665d">Support: <a href="${supportUrl}">WhatsApp +91 82815 83882</a> · <a href="https://www.vowvel.com/legal">Policies</a></p></div></body></html>`
+    ...receiptEmail(invitationUrl, config, { ...payment, amountPaise: payment.amountPaise ?? getPrice(env) })
   });
 }
 

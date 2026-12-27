@@ -47,6 +47,7 @@ export async function deliverReceipt(env, paymentId, send) {
   try {
     await send(env, row.email, guestUrl(env, row.slug), JSON.parse(row.config_json), {
       paymentId, orderId: row.paypal_order_id || row.razorpay_order_id, amountPaise: row.amount_paise,
+      publishedAt: row.published_at, hasShareImage: Boolean(row.og_image_key),
       currency: row.currency, validityMonths: row.validity_months, includedUntil: row.edit_until
     });
     await env.DB.prepare('UPDATE client_receipts SET sent_at = unixepoch() WHERE payment_id = ?').bind(paymentId).run();
