@@ -20,7 +20,7 @@ import { setupInvitationImport } from './import-editor.js';
 import { setupBuilderUI } from './builder-ui.js';
 import { setupEssentialsFlow } from './essentials-flow.js';
 import { captureProductEvent, configureProductAnalytics, setAnalyticsDetailsProvider } from './product-analytics.js';
-import { PUBLISHING_TERMS_VERSION, extensionPrice, invitationQuote } from './invitation-policy.js';
+import { PUBLISHING_TERMS_VERSION, extensionPrice, hostingAdvice, invitationQuote } from './invitation-policy.js';
 import { mountGoogleSignIn, postGoogleCredential } from './google-signin.js';
 
 // Google sign-in for the account card: shown only when the Worker has a Google client ID.
@@ -2596,6 +2596,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const dateText = Number.isFinite(event.getTime()) ? event.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
       document.getElementById('reviewEvent').textContent = !dateText ? 'Check your event date'
         : time ? `${dateText} · ${event.toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit', hour12: true })}` : dateText;
+      refreshHostingAdvice();
       document.getElementById('reviewVenue').textContent = document.getElementById('inputVenue').value;
       document.getElementById('reviewAddress').textContent = document.getElementById('inputLocation').value;
       document.getElementById('builderReviewTitle').focus({ preventScroll: true });
@@ -4619,6 +4620,32 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function selectedValidityMonths() { return extendValidity.checked ? 12 : 6; }
+  function refreshHostingAdvice() {
+    const months = selectedValidityMonths();
+    const advice = hostingAdvice(document.getElementById('smartDatePicker').value, months);
+    const note = document.getElementById('hostingAdvice');
+    const period = document.getElementById('checkoutDockPeriod');
+    period.textContent = `${months} months included`;
+    note.hidden = !advice;
+    if (!advice) {
+      note.querySelector('strong').textContent = '';
+      note.querySelector('span').textContent = '';
+      return;
+    }
+    const format = date => date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    const end = format(advice.deadline);
+    const event = format(advice.event);
+    note.dataset.state = advice.state;
+    const covered = advice.state === 'covered';
+    const beyond = advice.state === 'beyond';
+    if (!covered) period.textContent = `${months} months · Ends before event`;
+    note.querySelector('strong').textContent = covered ? 'Your date is covered'
+      : beyond ? 'Consider publishing closer to your event' : 'Consider 12 months';
+    note.querySelector('span').textContent = covered
+      ? `Publish today and your link is guaranteed through ${end}, past your event on ${event}.`
+      : beyond ? `If you publish today, even 12 months of guaranteed hosting would end on ${end}, before your event on ${event}.`
+      : `If you publish today, six months of guaranteed hosting ends on ${end}. Choose 12 months to cover ${event}.`;
+  }
   function refreshCheckoutQuote() {
     if (checkoutBusy || pendingPayPal || razorpayVerification) return;
     const months = selectedValidityMonths();
@@ -4627,7 +4654,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('publishPrice').textContent = formatCheckoutPrice(quote.amount - quote.extensionAmount);
     updateTotal(document.getElementById('checkoutDockPrice'), formatCheckoutPrice(quote.amount));
     document.getElementById('checkoutPlanMonths').textContent = `${months} months`;
-    document.getElementById('checkoutDockPeriod').textContent = `${months} months included`;
+    refreshHostingAdvice();
     document.getElementById('checkoutValiditySummary').textContent = couponDiscountBps ? 'Coupon applied to base price' : 'Hosting & unlimited edits';
     document.getElementById('extensionPriceLabel').textContent = `+${formatCheckoutPrice(extensionPrice(publishSettings.currency))}`;
     const original = document.getElementById('publishOriginalPrice');

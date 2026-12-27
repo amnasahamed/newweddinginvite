@@ -423,3 +423,15 @@ body.client-mode #mapModal {
   & .location-details { overflow-wrap: anywhere; }
   & #mapExternalLink { font: 700 16px/1.4 var(--g-sans); letter-spacing: normal; }
 }
+
+#tabPublish #hostingAdvice:not([hidden]) {
+  display: grid;
+  gap: 4px;
+  padding: 4px 12px 4px 16px;
+  border-inline-start: 2px solid #bc945d;
+  color: #624829;
+  font: 400 16px/1.4 var(--press, Georgia, serif);
+  text-wrap: pretty;
+}
+#tabPublish #hostingAdvice strong { font: italic 400 21px/1.2 var(--press, Georgia, serif); }
+#tabPublish #hostingAdvice[data-state="covered"] { border-color: #85977a; color: #40543e; }

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" version="1.2" baseProfile="tiny-ps" width="512" height="512" viewBox="0 0 64 64">
+  <title>Vowvel</title>
+  <desc>Two ivory wedding rings beneath a gold star on burgundy.</desc>
+  <rect width="64" height="64" fill="#321823"/>
+  <g fill="none" stroke="#fff6df" stroke-width="4.4">
+    <circle cx="23" cy="36" r="14.5"/>
+    <circle cx="41" cy="36" r="14.5"/>
+  </g>
+  <path fill="#f6cd89" d="M32 6Q33 14 40 15Q33 16 32 24Q31 16 24 15Q31 14 32 6"/>
+</svg>
