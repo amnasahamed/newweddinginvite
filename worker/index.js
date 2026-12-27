@@ -473,22 +473,7 @@ async function captureAnalytics(request, env) {
   }
 }
 
-// Short-lived production checkout check. One verified account and one unique slug.
-async function privateCheckPrice(env, session, code, market, months, slug) {
-  if (!session || code !== 'VOWCHECK27' || market !== 'india' || months !== 6 ||
-      slug !== 'zayd-layla-check' || env.CHECKOUT_MODE !== 'live' || Date.now() >= 1798391818000 ||
-      getPrice(env) !== 199900 || await sha256(session.email.toLowerCase() + ':' + code) !== '8e77e585e2bf6be081b37391176c45eb1e92150f79a72e6354ed9a0ace5983ea') return null;
-  return {code, coupon_type:'promotion', discount_bps:9995, commission_bps:0};
-}
-
 async function checkCoupon(url, env, request) {
-  if (url.pathname === '/api/coupons/VOWCHECK27') {
-    const offer = await privateCheckPrice(env, await resolveSession(request, env), 'VOWCHECK27',
-      checkoutMarket(request, url.searchParams.get('region')), Number(url.searchParams.get('months') || 6), 'zayd-layla-check');
-    if (!offer) return json({valid:false,error:'Invalid or expired offer.'},404);
-    return json({valid:true,code:offer.code,discountPercent:99.95,originalAmountPaise:199900,
-      discountPaise:199800,amountPaise:100,validityMonths:6},200,{'cache-control':'private, no-store'});
-  }
   const code = normaliseCouponCode(decodeURIComponent(url.pathname.slice('/api/coupons/'.length)));
   if (!code) return json({ valid: false, error: 'Enter a valid coupon code.' }, 400);
   const coupon = await env.DB.prepare(`SELECT c.code, c.discount_bps, c.max_redemptions,
@@ -604,9 +589,7 @@ async function createOrder(request, env) {
   const uploadTokenHash = await sha256(uploadToken);
   const expiresAt = Math.floor(Date.now() / 1000) + DRAFT_TTL_SECONDS;
   const baseAmount = marketPrice(env, market);
-  const coupon = couponCode === 'VOWCHECK27'
-    ? await privateCheckPrice(env, session, couponCode, market, validityMonths, slug)
-    : couponCode ? await env.DB.prepare(`SELECT c.*,
+  const coupon = couponCode ? await env.DB.prepare(`SELECT c.*,
     (SELECT COUNT(*) FROM invitations i WHERE i.coupon_code = c.code) AS redemptions
     FROM influencer_coupons c WHERE c.code = ? AND c.active = 1`).bind(couponCode).first() : null;
   if (couponCode && !coupon) return json({ error: 'This coupon code is not valid.' }, 400);
@@ -618,7 +601,6 @@ async function createOrder(request, env) {
   const originalAmount = quote.originalAmount;
   const discountPaise = quote.discountAmount;
   const amount = quote.amount;
-  if (couponCode === 'VOWCHECK27' && amount !== 100) return json({error:'Price mismatch.'},409);
   const commissionPaise = coupon ? Math.round(amount * Number(coupon.commission_bps) / 10000) : 0;
   // A dismissed checkout or interrupted media upload must not strand a verified owner
   // behind their own 72-hour reservation. Only resume an identical order.
