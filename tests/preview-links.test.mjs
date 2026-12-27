@@ -50,6 +50,9 @@ test('shareable preview links store sanitized snapshot, render watermarked HTML,
   const html = await previewRes.text();
   assert.match(html, /class="client-mode deliverable-mode preview-mode"/);
   assert.match(html, /Unpublished preview/);
+  assert.match(html, /name="robots" content="noindex, nofollow, noarchive"/);
+  assert.doesNotMatch(html, /rel="canonical"|application\/ld\+json|vowvel-stationery.jpg/);
+  assert.equal(html.match(/property="og:title"/g).length, 1);
   assert.match(html, /"preview":true/);
   assert.doesNotMatch(html, /googletagmanager\.com/);
   assert.doesNotMatch(html, /connect\.facebook\.net/);
@@ -58,5 +61,47 @@ test('shareable preview links store sanitized snapshot, render watermarked HTML,
   sql.prepare('UPDATE preview_links SET expires_at = ? WHERE token = ?').run(Math.floor(Date.now() / 1000) - 10, created.token);
   const expiredRes = await worker.fetch(new Request(created.url), env, {});
   assert.equal(expiredRes.status, 404);
+  sql.close();
+});
+
+test('only approved previews get a guest hostname, with no fabricated order or payment', async () => {
+  const { approvalSQL } = await import('../scripts/publish-managed.mjs');
+  const sql = new DatabaseSync(':memory:');
+  for (const file of readdirSync(new URL('../migrations/', import.meta.url)).sort()) {
+    sql.exec(readFileSync(new URL('../migrations/'+file, import.meta.url), 'utf8'));
+  }
+  const env = {
+    ...JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url))).vars,
+    DB: createDb(sql), ASSETS: { fetch: async () => new Response('<html><head><title>Studio</title><script src="./assets/app.js"></script></head><body></body></html>') },
+    MEDIA: {get: async key => key === 'demo-couple.png' && {body:'image', size:5, httpEtag:'"photo"'}}
+  };
+  const studio = 'https://www.vowvel.com', guest = 'https://demo-couple.vowvel.com';
+  const get = url => worker.fetch(new Request(url), env, {});
+  const post = (url, body) => worker.fetch(new Request(url, {method:'POST',body:JSON.stringify(body)}), env, {});
+  assert.equal((await get(guest)).status, 404);
+  assert.equal((await post(guest+'/api/preview-links',{})).status,404);
+  assert.equal((await get(guest+'/admin')).status,404);
+  assert.equal((await get(studio+'/api/slugs/cf-bounce')).status,200);
+  assert.equal((await (await get(studio+'/api/slugs/cf-bounce')).json()).available,false);
+  const draft = {couple:{groom:'Dev',bride:'Nora'},event:{dateNum:'21',month:'March',year:'2028'}};
+  assert.equal((await post(studio+'/api/orders',{})).status,503);
+  assert.equal((await post(studio+'/api/admin/request-code',{})).status,503);
+  const preview = await (await post(studio+'/api/preview-links',{config:draft})).json();
+  assert.match(await (await get(preview.url)).text(), /src="\/assets\/app.js"/);
+  assert.throws(()=>approvalSQL(preview.url,'www'));
+  const approve = sql.prepare(approvalSQL(preview.url,'demo-couple',true));
+  assert.equal(approve.get().slug,'demo-couple');
+  assert.equal(approve.get(),undefined);
+  assert.equal(sql.prepare('SELECT count(*) n FROM invitations').get().n,0);
+  assert.equal((await (await get(studio+'/api/slugs/demo-couple')).json()).available,false);
+  const page = await (await get(guest)).text();
+  assert.match(page,/Dev &amp; Nora/);
+  assert.ok(page.includes(guest+'/og/demo-couple.png'));
+  assert.equal((await get(guest+'/og/demo-couple.png')).status,200);
+  assert.equal((await get(guest+'/og/other.png')).status,404);
+  assert.equal((await get(studio+'/i/demo-couple')).headers.get('location'),guest+'/');
+  sql.exec('UPDATE preview_links SET expires_at = 0');
+  assert.equal(sql.prepare(approvalSQL(preview.url,'another-couple')).get(),undefined);
+  assert.equal((await get(guest)).status,200);
   sql.close();
 });

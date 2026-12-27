@@ -1,3 +1,4 @@
+import { createClientShareImage } from './client-share.js';
 import { accentEdit, changeCover } from './studio-motion.js';
 import { setupCollectionMotion } from './collection-motion.js';
 import { setupVenuePhoto } from './venue-photo.js';
@@ -4667,7 +4668,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.querySelectorAll('[data-price-label]').forEach(el => { el.textContent = publishSettings.priceLabel; });
     const customise = document.querySelector('#openStudioBtn span:last-child');
     if (customise) refreshLandingCopy();
-    document.title = `Vowvel DIY — Cinematic Celebration Invitation for ${publishSettings.priceLabel}`;
     document.getElementById('publishDomainSuffix').textContent = `.${publishSettings.rootDomain}`;
     document.getElementById('publishPrice').textContent = publishSettings.priceLabel;
     document.getElementById('publishOriginalPrice').classList.add('hidden');
@@ -4835,86 +4835,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
-  function loadShareImageSource(url) {
-    return new Promise((resolve, reject) => {
-      const image = new Image();
-      image.onload = () => resolve(image);
-      image.onerror = () => reject(new Error('The social preview background could not be prepared.'));
-      image.src = url;
-    });
-  }
-
-  function fitCanvasText(context, text, maxWidth, initialSize, minimumSize) {
-    let size = initialSize;
-    while (size > minimumSize) {
-      context.font = `500 ${size}px "Cormorant Garamond", Georgia, serif`;
-      if (context.measureText(text).width <= maxWidth) break;
-      size -= 2;
-    }
-    return size;
-  }
-
-  async function createSocialShareImage() {
-    await document.fonts?.ready;
-    const config = getClientConfigObject();
-    const image = await loadShareImageSource(new URL(doorPosterUrl(currentDoorId), window.location.href).href);
-    const canvas = document.createElement('canvas');
-    canvas.width = 1200;
-    canvas.height = 630;
-    const context = canvas.getContext('2d');
-
-    const scale = Math.max(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight);
-    const width = image.naturalWidth * scale;
-    const height = image.naturalHeight * scale;
-    context.drawImage(image, (canvas.width - width) / 2, (canvas.height - height) / 2, width, height);
-
-    const shade = context.createLinearGradient(0, 0, canvas.width, 0);
-    shade.addColorStop(0, 'rgba(7, 7, 9, 0.94)');
-    shade.addColorStop(0.58, 'rgba(7, 7, 9, 0.62)');
-    shade.addColorStop(1, 'rgba(7, 7, 9, 0.2)');
-    context.fillStyle = shade;
-    context.fillRect(0, 0, canvas.width, canvas.height);
-
-    const groom = config.couple.groom || 'Groom';
-    const bride = config.couple.bride || 'Bride';
-    const date = [config.event.dayOfWeek, config.event.dateNum, config.event.month, config.event.year].filter(Boolean).join(' · ');
-    const venue = config.event.venueName || '';
-
-    context.textBaseline = 'middle';
-    context.fillStyle = '#ead795';
-    context.font = '600 24px Montserrat, Arial, sans-serif';
-    context.letterSpacing = '5px';
-    context.fillText('YOU ARE INVITED', 90, 104);
-
-    context.letterSpacing = '0px';
-    context.fillStyle = '#fff8e8';
-    const groomSize = fitCanvasText(context, groom, 790, 66, 30);
-    context.font = `500 ${groomSize}px "Cormorant Garamond", Georgia, serif`;
-    context.fillText(groom, 90, 202);
-    context.fillStyle = '#d7bc62';
-    context.font = 'italic 42px "Cormorant Garamond", Georgia, serif';
-    context.fillText('&', 90, 268);
-    context.fillStyle = '#fff8e8';
-    const brideSize = fitCanvasText(context, bride, 790, 66, 30);
-    context.font = `500 ${brideSize}px "Cormorant Garamond", Georgia, serif`;
-    context.fillText(bride, 135, 273);
-
-    context.fillStyle = '#d7bc62';
-    context.fillRect(90, 326, 92, 2);
-    context.fillStyle = '#f4ead0';
-    context.font = '500 25px Montserrat, Arial, sans-serif';
-    context.fillText(date, 90, 386);
-    context.fillStyle = '#d8d1c3';
-    const venueSize = fitCanvasText(context, venue, 790, 22, 16);
-    context.font = `400 ${venueSize}px Montserrat, Arial, sans-serif`;
-    context.fillText(venue, 90, 438);
-    context.fillStyle = '#ead795';
-    context.font = '600 18px Montserrat, Arial, sans-serif';
-    context.fillText('INVITESTORY', 90, 548);
-
-    return new Promise((resolve, reject) => {
-      canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error('The social preview image could not be generated.')), 'image/png');
-    });
+  function createSocialShareImage() {
+    return createClientShareImage(getClientConfigObject(), doorPosterUrl(currentDoorId));
   }
 
   async function uploadDraftShareImage(draft) {

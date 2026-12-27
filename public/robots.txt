@@ -1,6 +1,5 @@
 User-agent: *
 Allow: /
-Disallow: /admin
 Disallow: /api/
 
-Sitemap: https://diy.invitestory.in/sitemap.xml
+Sitemap: https://www.vowvel.com/sitemap.xml

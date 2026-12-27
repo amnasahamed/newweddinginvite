@@ -14,19 +14,33 @@
     "html_handling": "none"
   },
   "vars": {
-    "STUDIO_HOST": "newweddinginvite.amnasahmd.workers.dev",
-    "PUBLIC_ROOT_DOMAIN": "newweddinginvite.amnasahmd.workers.dev",
-    "STUDIO_ALIAS": "www.vowvel.com",
-    "PROJECT_MODE": "standalone",
+    "STUDIO_HOST": "www.vowvel.com",
+    "PUBLIC_ROOT_DOMAIN": "vowvel.com",
+    "STUDIO_ALIAS": "newweddinginvite.amnasahmd.workers.dev",
+    "PROJECT_MODE": "publishing",
     "PAYPAL_ENVIRONMENT": "sandbox",
     "INVITATION_PRICE_PAISE": "199900"
   },
   "durable_objects": {
-    "bindings": [{ "name": "IMPORT_QUOTA", "class_name": "ImportQuota" }]
+    "bindings": [
+      {
+        "name": "IMPORT_QUOTA",
+        "class_name": "ImportQuota"
+      }
+    ]
   },
-  "migrations": [{ "tag": "v1-import-quota", "new_sqlite_classes": ["ImportQuota"] }],
+  "migrations": [
+    {
+      "tag": "v1-import-quota",
+      "new_sqlite_classes": [
+        "ImportQuota"
+      ]
+    }
+  ],
   "triggers": {
-    "crons": []
+    "crons": [
+      "17 * * * *"
+    ]
   },
   "observability": {
     "enabled": true,
@@ -56,5 +70,19 @@
         }
       ]
     }
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "vowvel-invitations",
+      "database_id": "f420c87d-e257-4a3e-8e9e-35820b3d143e",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "vowvel-invitations-media"
+    }
+  ]
 }

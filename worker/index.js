@@ -30,7 +30,7 @@ const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
 const ADMIN_SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
 const PARTNER_TERMS_VERSION = '2026-12-09';
 const TERMS_VERSION = PUBLISHING_TERMS_VERSION;
-const RESERVED_SLUGS = new Set(['www', 'opening', 'diy', 'reveals', 'app', 'api', 'admin', 'mail', 'media', 'static', 'support']);
+import { isValidSlug } from './guest-slug.js';
 const OCCASION_LABELS = Object.freeze({
   wedding: 'Wedding', engagement: 'Engagement',
   reception: 'Reception', anniversary: 'Anniversary', other: 'Celebration'
@@ -116,16 +116,14 @@ async function serveOpening(request, env) {
 }
 
 async function routeRequest(request, env, ctx, url) {
-      // The new Workers.dev studio has no customer resources or payment credentials.
-      // Keep the catalogue and local editing usable until separate services exist.
+      const publishing = env.PROJECT_MODE === 'publishing';
+      if ((publishing || env.PROJECT_MODE === 'standalone') && url.hostname === 'vowvel.com' && ['GET', 'HEAD'].includes(request.method)) {
+        url.protocol = 'https:';
+        url.hostname = 'www.vowvel.com';
+        url.port = '';
+        return Response.redirect(url.href, 308);
+      }
       if (env.PROJECT_MODE === 'standalone') {
-        // Keep editor drafts and sessions on the same browser origin.
-        if (url.hostname === 'vowvel.com' && ['GET', 'HEAD'].includes(request.method)) {
-          url.protocol = 'https:';
-          url.hostname = 'www.vowvel.com';
-          url.port = '';
-          return Response.redirect(url.href, 308);
-        }
         if (request.method === 'GET' && url.pathname === '/api/public/config') return getPublicSiteConfig({});
         if (request.method === 'GET' && url.pathname === '/api/settings') return getSettings({
           PUBLIC_ROOT_DOMAIN: env.PUBLIC_ROOT_DOMAIN, INVITATION_PRICE_PAISE: env.INVITATION_PRICE_PAISE,
@@ -146,7 +144,36 @@ async function routeRequest(request, env, ctx, url) {
       }
       const studioHost = String(env.STUDIO_HOST || `diy.${env.PUBLIC_ROOT_DOMAIN || 'invitestory.in'}`).toLowerCase();
       const isStudio = url.hostname === studioHost ||
-        (env.PROJECT_MODE === 'standalone' && url.hostname === env.STUDIO_ALIAS);
+        (url.hostname === env.STUDIO_ALIAS && (publishing || env.PROJECT_MODE === 'standalone'));
+      // Guest origins serve only their own public invitation, media and static files.
+      if (publishing && !isStudio) {
+        const slug = resolveSlug(url, env);
+        if (!isValidSlug(slug) || url.hostname !== `${slug}.${env.PUBLIC_ROOT_DOMAIN}` ||
+            !['GET', 'HEAD'].includes(request.method)) return new Response('Not found', { status: 404 });
+        if (url.pathname === '/' || url.pathname === '/index.html') return serveInvitationHtml(request, env, slug);
+        if (url.pathname === '/api/public/current') return getPublicInvitation(request, env);
+        if (url.pathname === `/og/${slug}.png`) return serveShareImage(request, env);
+        if (url.pathname === `/media/${slug}/soundtrack`) return serveAudio(request, env);
+        if (!/^\/(?:assets|music|paper|door-media)\//.test(url.pathname) &&
+            !/^\/(?:favicon\.(?:svg|ico)|vowvel-\d+\.png|apple-touch-icon\.png|site\.webmanifest|robots\.txt|api\/public\/config)$/.test(url.pathname)) {
+          return new Response('Not found', { status: 404 });
+        }
+      }
+      // Until checkout is configured, keep account, partner and payment writes offline.
+      if (publishing && isStudio && url.pathname.startsWith('/api/') &&
+          !(env.RAZORPAY_KEY_ID && env.RAZORPAY_KEY_SECRET)) {
+        if (request.method === 'GET' && url.pathname === '/api/auth/me') return json({ client: null });
+        if (!['/api/settings', '/api/public/current', '/api/public/config', '/api/auth/google/config',
+              '/api/invitation-import', '/api/preview-links'].includes(url.pathname) &&
+            !url.pathname.startsWith('/api/slugs/')) {
+          return json({ error: 'This service is temporarily unavailable.' }, 503);
+        }
+      }
+      if (publishing && isStudio && request.method === 'GET' && url.searchParams.has('invite')) {
+        const slug = normaliseSlug(url.searchParams.get('invite'));
+        if (!isValidSlug(slug)) return new Response('Not found', {status:404});
+        return Response.redirect(`https://${slug}.${env.PUBLIC_ROOT_DOMAIN}/`, 302);
+      }
       if (url.hostname.toLowerCase() === `opening.${env.PUBLIC_ROOT_DOMAIN || 'invitestory.in'}`) {
         url.hostname = studioHost;
         return Response.redirect(url.toString(), 308);
@@ -375,7 +402,7 @@ function captureAiGeneration(env, ctx, analytics, traceId, properties) {
 
 async function checkImportQuota(request, env) {
   const dailyLimit = Math.max(1, Math.min(1000, Number(env.GEMINI_DAILY_LIMIT) || 200));
-  if (env.PROJECT_MODE === 'standalone') {
+  if (env.IMPORT_QUOTA) {
     const actor = await hashClientIp(request, env);
     const counter = env.IMPORT_QUOTA.get(env.IMPORT_QUOTA.idFromName('shared'));
     const result = await counter.fetch('https://quota.internal/', {
@@ -487,9 +514,15 @@ async function serveLegalPage(request, env) {
     .replace(/<a data-support-phone[^>]*>[^<]*<\/a>/, `<a data-support-phone href="https://wa.me/${escapeAttribute(phoneDigits)}">${escapeHtml(settings.supportPhone)}</a>`);
   if (complete) html = html.replace(/<p class="notice" data-compliance-warning>[\s\S]*?<\/p>/, '');
   const headers = new Headers(assetResponse.headers);
+  // The asset's validators and byte count belong to the unpersonalized shell.
+  for (const header of ['etag', 'last-modified', 'content-length', 'content-encoding']) headers.delete(header);
   headers.set('content-type', 'text/html; charset=utf-8');
   headers.set('cache-control', 'public, max-age=300');
   return new Response(html, { headers });
+}
+
+function publicInvitations(env) {
+  return env.PROJECT_MODE === 'publishing' ? 'public_invitations' : 'invitations';
 }
 
 async function checkSlug(url, env) {
@@ -497,7 +530,7 @@ async function checkSlug(url, env) {
   if (!isValidSlug(slug)) return json({ available: false });
   await deleteExpiredSlug(slug, env);
   const [invitation, draft] = await Promise.all([
-    env.DB.prepare('SELECT 1 FROM invitations WHERE slug = ? LIMIT 1').bind(slug).first(),
+    env.DB.prepare(`SELECT 1 FROM ${publicInvitations(env)} WHERE slug = ? LIMIT 1`).bind(slug).first(),
     env.DB.prepare("SELECT 1 FROM drafts WHERE slug = ? AND status = 'pending' AND expires_at > unixepoch() LIMIT 1").bind(slug).first()
   ]);
   return json({ available: !invitation && !draft });
@@ -530,7 +563,7 @@ async function createOrder(request, env) {
   if (!config) return json({ error: 'The invitation details are invalid.' }, 400);
 
   await deleteExpiredSlug(slug, env);
-  if (await env.DB.prepare('SELECT 1 FROM invitations WHERE slug = ?').bind(slug).first()) {
+  if (await env.DB.prepare(`SELECT 1 FROM ${publicInvitations(env)} WHERE slug = ?`).bind(slug).first()) {
     return json({ error: 'That subdomain is already published.' }, 409);
   }
 
@@ -760,7 +793,7 @@ async function getPublicInvitation(request, env) {
   const url = new URL(request.url);
   const slug = resolveSlug(url, env);
   if (!isValidSlug(slug)) return json({ error: 'Invitation not found.' }, 404);
-  const invitation = await env.DB.prepare("SELECT config_json, audio_key FROM invitations WHERE slug = ? AND lifecycle_status = 'active'").bind(slug).first();
+  const invitation = await env.DB.prepare(`SELECT config_json, audio_key FROM ${publicInvitations(env)} WHERE slug = ? AND lifecycle_status = 'active'`).bind(slug).first();
   if (!invitation) return json({ error: 'Invitation not found.' }, 404);
   const config = JSON.parse(invitation.config_json);
   if (invitation.audio_key) {
@@ -772,8 +805,22 @@ async function getPublicInvitation(request, env) {
   return json({ config }, 200, { 'cache-control': 'no-store' });
 }
 
+// The editor and private invitations use the same HTML shell. Replace the
+// public page metadata before adding invitation-specific link previews.
+function invitationShell(html, title, description) {
+  return html
+    .replace(/<link rel="canonical"[^>]*>/gi, '')
+    .replace(/<meta (?:property="og:[^"]+"|name="(?:robots|description|twitter:[^"]+)")[^>]*>/gi, '')
+    .replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/gi, '')
+    .replace(/<title>[^<]*<\/title>/i, () => `<title>${escapeHtml(title)}</title>
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="description" content="${escapeAttribute(description)}">
+  <meta property="og:title" content="${escapeAttribute(title)}">
+  <meta property="og:description" content="${escapeAttribute(description)}">`);
+}
+
 async function serveInvitationHtml(request, env, slug) {
-  const invitation = await env.DB.prepare("SELECT config_json, audio_key, og_image_key FROM invitations WHERE slug = ? AND lifecycle_status = 'active'").bind(slug).first();
+  const invitation = await env.DB.prepare(`SELECT config_json, audio_key, og_image_key FROM ${publicInvitations(env)} WHERE slug = ? AND lifecycle_status = 'active'`).bind(slug).first();
   if (!invitation) return new Response('This invitation is no longer available. Please contact the couple or Vowvel support.', { status: 404, headers: { 'content-type': 'text/plain; charset=utf-8' } });
 
   const config = JSON.parse(invitation.config_json);
@@ -812,7 +859,7 @@ async function serveInvitationHtml(request, env, slug) {
     : `https://${slug}.${env.PUBLIC_ROOT_DOMAIN}${doorPosterPath}`;
 
   const assetUrl = new URL('/index.html', request.url);
-  const assetResponse = await env.ASSETS.fetch(new Request(assetUrl, { headers: request.headers }));
+  const assetResponse = await env.ASSETS.fetch(new Request(assetUrl));
   if (!assetResponse.ok) return assetResponse;
   let html = await assetResponse.text();
   // Published invitation titles contain couple names, so analytics is intentionally
@@ -824,18 +871,7 @@ async function serveInvitationHtml(request, env, slug) {
   const bootPayload = JSON.stringify({ config }).replace(/</g, '\\u003c');
   const posterAttribute = escapeAttribute(doorPosterPath);
   const videoAttribute = escapeAttribute(doorVideoPath);
-  html = html
-    .replace(/<title>[^<]*<\/title>/i, `<title>${escapeHtml(title)}</title>`)
-    .replace('</head>', '<meta name="robots" content="noindex, nofollow, noarchive"></head>')
-    .replace(/<meta name="description"[^>]*>/i, `<meta name="description" content="${escapeAttribute(description)}">`)
-    .replace(/<meta property="og:title"[^>]*>/i, `<meta property="og:title" content="${escapeAttribute(title)}">`)
-    .replace(/<meta property="og:description"[^>]*>/i, `<meta property="og:description" content="${escapeAttribute(description)}">`)
-    .replace(/<meta property="og:url"[^>]*>/i, `<meta property="og:url" content="${escapeAttribute(canonicalUrl)}">`)
-    .replace(/<meta property="og:image"[^>]*>/i, `<meta property="og:image" content="${escapeAttribute(imageUrl)}">`)
-    .replace(/<meta property="og:image:alt"[^>]*>/i, `<meta property="og:image:alt" content="${escapeAttribute(occasion.label)} invitation for ${escapeAttribute(couple)}">`)
-    .replace(/<meta name="twitter:title"[^>]*>/i, `<meta name="twitter:title" content="${escapeAttribute(title)}">`)
-    .replace(/<meta name="twitter:description"[^>]*>/i, `<meta name="twitter:description" content="${escapeAttribute(description)}">`)
-    .replace(/<meta name="twitter:image"[^>]*>/i, `<meta name="twitter:image" content="${escapeAttribute(imageUrl)}">`)
+  html = invitationShell(html, title, description)
     // index.html names no door (the studio picks one client-side), so set the
     // published door's media whether or not these attributes are present.
     .replace(/<link\s[^>]*\bid="preload(?:Poster|Video)"[^>]*>\s*/gi, '')
@@ -844,10 +880,12 @@ async function serveInvitationHtml(request, env, slug) {
     .replace(/<video\s+id="doorVideo"[^>]*>/i, (tag) => tag.replace(/\s+poster="[^"]*"/i, '').replace(/^<video\s+id="doorVideo"/i, `<video id="doorVideo" poster="${posterAttribute}"`))
     .replace(/<source\s+id="videoSource"(?:\s+src="[^"]*")?/i, `<source id="videoSource" src="${videoAttribute}"`)
     .replace(/<a href="[^"]*"(?=[^>]*class="attribution-link")/i, () => `<a href="https://${escapeAttribute(env.STUDIO_HOST || 'diy.' + env.PUBLIC_ROOT_DOMAIN)}/?utm_source=guest_footer&amp;ref=${encodeURIComponent(slug)}"`)
-    .replace('</head>', `${socialMetaTags({ title, description, canonicalUrl, imageUrl, couple, occasionLabel: occasion.label })}<script>window.__INVITESTORY_INVITATION__=${bootPayload}</script></head>`)
+    .replace('</head>', () => `${socialMetaTags({ title, description, canonicalUrl, imageUrl, couple, occasionLabel: occasion.label })}<script>window.__INVITESTORY_INVITATION__=${bootPayload}</script></head>`)
     .replace(/<body(?:\s[^>]*)?>/i, '<body class="client-mode deliverable-mode">');
 
   const headers = new Headers(assetResponse.headers);
+  // The asset's validators and byte count belong to the unpersonalized shell.
+  for (const header of ['etag', 'last-modified', 'content-length', 'content-encoding']) headers.delete(header);
   headers.set('content-type', 'text/html; charset=utf-8');
   headers.set('cache-control', 'public, max-age=60');
   return new Response(html, { status: 200, headers });
@@ -857,6 +895,9 @@ const PREVIEW_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 async function createPreviewLink(request, env) {
   if (!env.DB) return json({ error: 'Preview sharing is unavailable right now.' }, 503);
+  if (env.PROJECT_MODE === 'publishing' && !(await enforceAbuseLimit(request, env, 'preview-link', 20, 3600))) {
+    return json({ error: 'Too many previews. Please try again in an hour.' }, 429);
+  }
   const body = await readJson(request, MAX_CONFIG_BYTES + 16384);
   const config = await sanitiseConfig(body?.config, env);
   if (!config) return json({ error: 'Could not read your invitation details.' }, 400);
@@ -867,7 +908,7 @@ async function createPreviewLink(request, env) {
   await env.DB.prepare('DELETE FROM preview_links WHERE expires_at < ?').bind(now).run().catch(() => {});
   await env.DB.prepare('INSERT INTO preview_links (token, config_json, created_at, expires_at) VALUES (?, ?, ?, ?)')
     .bind(token, JSON.stringify(config), now, expiresAt).run();
-  const origin = new URL(request.url).origin;
+  const origin = env.PROJECT_MODE === 'publishing' ? 'https://' + env.STUDIO_HOST : new URL(request.url).origin;
   return json({ token, url: `${origin}/preview/${token}`, expiresAt }, 201);
 }
 
@@ -884,7 +925,7 @@ async function servePreviewHtml(request, env, token) {
   const doorId = BUILTIN_DOOR_IDS.includes(requestedDoorId) ? requestedDoorId : '1';
   const doorPosterPath = `/assets/doors/${doorId}.png`;
   const doorVideoPath = `/assets/doors/${doorId}.mp4`;
-  const assetResponse = await env.ASSETS.fetch(new Request(new URL('/index.html', request.url), { headers: request.headers }));
+  const assetResponse = await env.ASSETS.fetch(new Request(new URL('/index.html', request.url)));
   if (!assetResponse.ok) return assetResponse;
   let html = await assetResponse.text();
   html = html.replace(/<!-- Google tag \(gtag\.js\) -->[\s\S]*?<!-- End Google tag -->/i, '');
@@ -894,13 +935,15 @@ async function servePreviewHtml(request, env, token) {
   const studioUrl = escapeAttribute(new URL('/?utm_source=preview_banner', request.url).toString());
   const bootPayload = JSON.stringify({ config, preview: true, previewToken: token }).replace(/</g, '\\u003c');
   const banner = `<aside class="preview-watermark-banner" role="note" aria-label="Unpublished preview"><span><strong>Unpublished preview</strong> · Not yet live</span><a href="${studioUrl}">Make yours →</a></aside>`;
-  html = html
-    .replace(/<title>[^<]*<\/title>/i, `<title>${escapeHtml(title)}</title>`)
-    .replace('</head>', `<meta name="robots" content="noindex, nofollow, noarchive"><meta property="og:title" content="${escapeAttribute(title)}"><meta property="og:description" content="${escapeAttribute(description)}"><script>window.__INVITESTORY_INVITATION__=${bootPayload}</script></head>`)
+  html = invitationShell(html, title, description)
+    .replace(/(href|src)="\.\//g, '$1="/')
+    .replace('</head>', () => `<script>window.__INVITESTORY_INVITATION__=${bootPayload}</script></head>`)
     .replace(/<img\s+id="doorPoster"(?:\s+src="[^"]*")?/i, `<img id="doorPoster" src="${escapeAttribute(doorPosterPath)}"`)
     .replace(/<source\s+id="videoSource"(?:\s+src="[^"]*")?/i, `<source id="videoSource" src="${escapeAttribute(doorVideoPath)}"`)
     .replace(/<body(?:\s[^>]*)?>/i, `<body class="client-mode deliverable-mode preview-mode">${banner}`);
   const headers = new Headers(assetResponse.headers);
+  // The asset's validators and byte count belong to the unpersonalized shell.
+  for (const header of ['etag', 'last-modified', 'content-length', 'content-encoding']) headers.delete(header);
   headers.set('content-type', 'text/html; charset=utf-8');
   headers.set('cache-control', 'private, no-store');
   return new Response(html, { status: 200, headers });
@@ -930,7 +973,7 @@ async function serveShareImage(request, env) {
   const url = new URL(request.url);
   const slug = normaliseSlug(decodeURIComponent(url.pathname.slice('/og/'.length).replace(/\.png$/i, '')));
   if (!isValidSlug(slug)) return new Response('Not found', { status: 404 });
-  const invitation = await env.DB.prepare("SELECT og_image_key FROM invitations WHERE slug = ? AND lifecycle_status = 'active'").bind(slug).first();
+  const invitation = await env.DB.prepare(`SELECT og_image_key FROM ${publicInvitations(env)} WHERE slug = ? AND lifecycle_status = 'active'`).bind(slug).first();
   if (!invitation?.og_image_key) return new Response('Not found', { status: 404 });
   const object = await env.MEDIA.get(invitation.og_image_key);
   if (!object?.body) return new Response('Not found', { status: 404 });
@@ -950,7 +993,7 @@ async function serveAudio(request, env) {
   const mediaPath = decodeURIComponent(url.pathname.slice('/media/'.length));
   const slug = normaliseSlug(mediaPath.split('/')[0].replace(/\.(mp3|wav)$/i, ''));
   if (!isValidSlug(slug)) return new Response('Not found', { status: 404 });
-  const invitation = await env.DB.prepare("SELECT audio_key FROM invitations WHERE slug = ? AND lifecycle_status = 'active'").bind(slug).first();
+  const invitation = await env.DB.prepare(`SELECT audio_key FROM ${publicInvitations(env)} WHERE slug = ? AND lifecycle_status = 'active'`).bind(slug).first();
   if (!invitation?.audio_key) return new Response('Not found', { status: 404 });
   const requestedRange = request.headers.get('range');
   const object = await env.MEDIA.get(invitation.audio_key, requestedRange ? { range: request.headers } : undefined);
@@ -1878,7 +1921,7 @@ async function adminManageInvitation(request, env, ctx) {
     const config = await sanitiseConfig(body?.config, env);
     if (!config) return json({ error: 'The invitation content is invalid.' }, 400);
     if (newSlug !== slug) {
-      const collision = await env.DB.prepare('SELECT 1 FROM invitations WHERE slug = ?').bind(newSlug).first();
+      const collision = await env.DB.prepare(`SELECT 1 FROM ${publicInvitations(env)} WHERE slug = ?`).bind(newSlug).first();
       const reserved = await env.DB.prepare("SELECT 1 FROM drafts WHERE slug = ? AND status = 'pending' AND expires_at > unixepoch()").bind(newSlug).first();
       if (collision || reserved) return json({ error: 'That subdomain is already in use.' }, 409);
     }
@@ -1923,7 +1966,7 @@ async function adminUploadInvitationShareImage(request, env) {
   if (!(await requireAdmin(request, env))) return json({ error: 'Admin sign-in required.' }, 401);
   const parts = new URL(request.url).pathname.split('/');
   const slug = normaliseSlug(decodeURIComponent(parts[4] || ''));
-  const invitation = await env.DB.prepare('SELECT og_image_key FROM invitations WHERE slug = ?').bind(slug).first();
+  const invitation = await env.DB.prepare(`SELECT og_image_key FROM ${publicInvitations(env)} WHERE slug = ?`).bind(slug).first();
   if (!invitation) return json({ error: 'Invitation not found.' }, 404);
   const bytes = await readBodyBytes(request, MAX_SHARE_IMAGE_BYTES);
   if (!bytes || !isValidSharePng(bytes)) return json({ error: 'Upload a valid PNG social preview under 3 MB.' }, 422);
@@ -2466,7 +2509,7 @@ async function sendPublishedEmail(env, recipient, invitationUrl, config, payment
       from: { email: env.EMAIL_FROM, name: 'Vowvel' },
       subject: 'Your Vowvel invitation is live',
       text: `Thank you for choosing Vowvel!\n\nYour invitation link (open or copy to share):\n${invitationUrl}\n\nPayment receipt: ${amount}. Payment ID: ${payment.paymentId || 'recorded'}. Your invitation for ${config.couple?.groom || ''} & ${config.couple?.bride || ''} is live: ${invitationUrl}. ${policy} Support: +91 82815 83882.`,
-      html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;padding:16px;background:#f8f5ef"><div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:28px;background:#fffdf8;color:#171512;border:1px solid #e8dfcb;border-radius:12px"><p style="color:#8b6b1f;font-size:12px;letter-spacing:1px;text-transform:uppercase">Vowvel · Payment receipt</p><h1 style="font-family:Georgia,serif">${couple} is live</h1><p>Thank you for choosing Vowvel to be part of your celebration.</p><p>Your cinematic ${escapeHtml(occasion.label.toLowerCase())} invitation is ready to share.</p><p><a href="${escapeAttribute(invitationUrl)}" style="display:inline-block;background:#171512;color:#fff3cf;padding:12px 18px;text-decoration:none;border-radius:6px">Open invitation</a></p><div style="padding:16px;background:#f3eddf;border-radius:8px;margin:20px 0"><p style="margin:0 0 8px;font-size:12px;color:#6c665d">YOUR INVITATION LINK · COPY &amp; SHARE</p><a href="${escapeAttribute(invitationUrl)}" style="font-size:16px;line-height:1.6;color:#624810;word-break:break-all;overflow-wrap:anywhere">${escapeHtml(invitationUrl)}</a><p style="font-size:12px;color:#6c665d;margin:8px 0 0">Select the link to copy it, or press and hold it on your phone.</p></div><table style="width:100%;border-collapse:collapse;margin:22px 0;font-size:14px"><tr><td style="padding:8px;border-bottom:1px solid #ddd">Amount paid</td><td style="padding:8px;border-bottom:1px solid #ddd;text-align:right"><strong>${escapeHtml(amount)}</strong></td></tr><tr><td style="padding:8px;border-bottom:1px solid #ddd">Payment ID</td><td style="padding:8px;border-bottom:1px solid #ddd;text-align:right">${escapeHtml(payment.paymentId || 'Recorded')}</td></tr><tr><td style="padding:8px;border-bottom:1px solid #ddd">Order ID</td><td style="padding:8px;border-bottom:1px solid #ddd;text-align:right">${escapeHtml(payment.orderId || 'Recorded')}</td></tr></table><p style="font-size:13px;color:#6c665d">${escapeHtml(policy)} Keep this email for your records.</p><p style="font-size:13px;color:#6c665d">Support: <a href="${supportUrl}">WhatsApp +91 82815 83882</a> · <a href="https://diy.invitestory.in/legal">Policies</a></p></div></body></html>`
+      html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0;padding:16px;background:#f8f5ef"><div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;padding:28px;background:#fffdf8;color:#171512;border:1px solid #e8dfcb;border-radius:12px"><p style="color:#8b6b1f;font-size:12px;letter-spacing:1px;text-transform:uppercase">Vowvel · Payment receipt</p><h1 style="font-family:Georgia,serif">${couple} is live</h1><p>Thank you for choosing Vowvel to be part of your celebration.</p><p>Your cinematic ${escapeHtml(occasion.label.toLowerCase())} invitation is ready to share.</p><p><a href="${escapeAttribute(invitationUrl)}" style="display:inline-block;background:#171512;color:#fff3cf;padding:12px 18px;text-decoration:none;border-radius:6px">Open invitation</a></p><div style="padding:16px;background:#f3eddf;border-radius:8px;margin:20px 0"><p style="margin:0 0 8px;font-size:12px;color:#6c665d">YOUR INVITATION LINK · COPY &amp; SHARE</p><a href="${escapeAttribute(invitationUrl)}" style="font-size:16px;line-height:1.6;color:#624810;word-break:break-all;overflow-wrap:anywhere">${escapeHtml(invitationUrl)}</a><p style="font-size:12px;color:#6c665d;margin:8px 0 0">Select the link to copy it, or press and hold it on your phone.</p></div><table style="width:100%;border-collapse:collapse;margin:22px 0;font-size:14px"><tr><td style="padding:8px;border-bottom:1px solid #ddd">Amount paid</td><td style="padding:8px;border-bottom:1px solid #ddd;text-align:right"><strong>${escapeHtml(amount)}</strong></td></tr><tr><td style="padding:8px;border-bottom:1px solid #ddd">Payment ID</td><td style="padding:8px;border-bottom:1px solid #ddd;text-align:right">${escapeHtml(payment.paymentId || 'Recorded')}</td></tr><tr><td style="padding:8px;border-bottom:1px solid #ddd">Order ID</td><td style="padding:8px;border-bottom:1px solid #ddd;text-align:right">${escapeHtml(payment.orderId || 'Recorded')}</td></tr></table><p style="font-size:13px;color:#6c665d">${escapeHtml(policy)} Keep this email for your records.</p><p style="font-size:13px;color:#6c665d">Support: <a href="${supportUrl}">WhatsApp +91 82815 83882</a> · <a href="https://www.vowvel.com/legal">Policies</a></p></div></body></html>`
     });
   } catch (error) {
     console.error(JSON.stringify({ event: 'email_failed', message: error?.message }));
@@ -2824,6 +2867,7 @@ async function cleanExpiredDrafts(env) {
     env.DB.prepare('DELETE FROM influencer_sessions WHERE expires_at <= unixepoch()'),
     env.DB.prepare('DELETE FROM manager_login_codes WHERE expires_at <= unixepoch()'),
     env.DB.prepare('DELETE FROM manager_sessions WHERE expires_at <= unixepoch()'),
+    env.DB.prepare('DELETE FROM preview_links WHERE expires_at < unixepoch()'),
     env.DB.prepare('DELETE FROM abuse_counters WHERE window_start < unixepoch() - 172800')
   ]);
 }
@@ -2983,7 +3027,7 @@ function sanitiseGoogleMapsUrl(value) {
 }
 
 function resolveSlug(url, env) {
-  const explicit = url.searchParams.get('invite');
+  const explicit = env.PROJECT_MODE !== 'publishing' && url.searchParams.get('invite');
   if (explicit) return normaliseSlug(explicit);
   const root = String(env.PUBLIC_ROOT_DOMAIN || '').toLowerCase();
   const host = url.hostname.toLowerCase();
@@ -3001,9 +3045,7 @@ function normaliseCouponCode(value) {
   return /^[A-Z0-9][A-Z0-9_-]{2,23}$/.test(code) ? code : '';
 }
 
-function isValidSlug(slug) {
-  return /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$/.test(slug) && !RESERVED_SLUGS.has(slug);
-}
+
 
 function isEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) && value.length <= 254;

@@ -5,15 +5,18 @@ import { readFileSync } from 'node:fs';
 import worker from '../worker/index.js';
 
 const config = JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url)));
-const env = config.vars;
+const env = { ...config.vars, PROJECT_MODE: 'standalone' };
 const call = (path, method='GET') => worker.fetch(new Request('https://'+env.STUDIO_HOST+path,{method}),env,{});
 
-test('new Worker has no shared routes, scheduled jobs, or customer bindings', async () => {
+test('Vowvel uses isolated production storage and distinct local bindings', async () => {
   assert.equal(config.name,'newweddinginvite');
-  assert.equal(config.workers_dev,true);
-  assert.equal(env.STUDIO_HOST,'newweddinginvite.amnasahmd.workers.dev');
-  assert.deepEqual(config.triggers.crons,[]);
-  for (const key of ['route','routes','d1_databases','r2_buckets','send_email']) assert.equal(config[key],undefined);
+  assert.equal(config.vars.PROJECT_MODE, 'publishing');
+  assert.equal(config.vars.PUBLIC_ROOT_DOMAIN, 'vowvel.com');
+  assert.equal(config.vars.STUDIO_HOST, 'www.vowvel.com');
+  assert.equal(config.d1_databases[0].database_name, 'vowvel-invitations');
+  assert.notEqual(config.d1_databases[0].database_id, config.env.local.d1_databases[0].database_id);
+  assert.equal(config.r2_buckets[0].bucket_name, 'vowvel-invitations-media');
+  assert.notEqual(config.r2_buckets[0].bucket_name, config.env.local.r2_buckets[0].bucket_name);
   await worker.scheduled({},env,{waitUntil(){assert.fail('Unexpected maintenance job')}});
 });
 
@@ -71,7 +74,7 @@ test('standalone autofill needs a secret and quota, and keeps checkout disabled'
 test('both public studio hosts initialize the editor and reach autofill validation', async () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const bootstrap = html.match(/<body>\s*<script>([\s\S]*?)<\/script>/)[1];
-  assert.equal(env.STUDIO_ALIAS, 'www.vowvel.com');
+  assert.equal(env.STUDIO_ALIAS, 'newweddinginvite.amnasahmd.workers.dev');
   for (const host of [env.STUDIO_HOST, env.STUDIO_ALIAS, 'guest.vowvel.com']) {
     const studio = host !== 'guest.vowvel.com';
     const classes = new Set();
@@ -97,7 +100,7 @@ test('bare Vowvel links redirect to HTTPS www without losing paths or query stri
   for (const [method, path] of [['GET', '/'], ['HEAD', '/privacy'], ['GET', '/preview/abc123?name=A%26B&ref=one&ref=two'], ['GET', '//other.example/path']]) {
     const response = await worker.fetch(new Request('http://vowvel.com' + path, { method }), env, {});
     assert.equal(response.status, 308);
-    assert.equal(response.headers.get('location'), 'https://' + env.STUDIO_ALIAS + path);
+    assert.equal(response.headers.get('location'), 'https://' + env.STUDIO_HOST + path);
   }
   for (const host of [env.STUDIO_ALIAS, env.STUDIO_HOST]) {
     const response = await worker.fetch(new Request('https://' + host + '/api/settings'), env, {});

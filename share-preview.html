@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Vowvel · Invitation previews</title>
+<link rel="icon" href="/favicon.svg">
+<style>
+@font-face{font-family:Book;src:url('/assets/type/cormorant-garamond-latin-500-normal.woff2')}
+@font-face{font-family:Sans;src:url('/assets/type/dm-sans-latin-400-normal.woff2')}
+*{box-sizing:border-box}body{margin:auto;background:#f6f3ee;color:#34251e;max-width:1560px;padding:24px 4vw 70px;font:15px Sans,sans-serif}
+header,nav,figcaption,section{display:flex;align-items:center;justify-content:space-between;gap:16px}
+header{border-bottom:1px solid #d4cbc0;padding-bottom:16px}header span{display:flex;align-items:center;gap:12px;font:36px Book;letter-spacing:-1.6px}
+small,figcaption a{font:11px Sans;letter-spacing:2px;text-transform:uppercase}
+section{margin:36px 0 26px;flex-wrap:wrap}h1{font:clamp(36px,4vw,64px)/1 Book;margin:0;letter-spacing:-.045em}
+nav{gap:0;background:#e9e4db;padding:4px;border-radius:32px}button,a{color:inherit;cursor:pointer}button{font:14px Sans;border:none;background:none;border-radius:24px;padding:9px 18px}button[aria-pressed=true]{background:#3c2028;color:white}
+main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px}
+figure{margin:0;min-width:0}figure img{width:100%;display:block;aspect-ratio:1200/630;background:#ebe6db;box-shadow:0 7px 18px #38241419}
+figcaption{margin-top:12px;font:25px Book}a{text-underline-offset:4px}main.phone{grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),360px));justify-content:center}
+main.phone figure img{border-radius:11px}
+dialog{background:#fffaf2;border:0;width:min(96%,1232px);padding:16px}dialog::backdrop{background:#1d1414d9}dialog img{width:100%;display:block}dialog button{display:block;margin-left:auto}
+@media(max-width:740px){main{grid-template-columns:1fr}small{font-size:9px}section{margin:22px 0}figcaption{font-size:22px}}
+</style>
+<header><span><img src="/favicon.svg" width="32" alt="">Vowvel</span><small><a id="cases" href="?names=long">Long names ↗</a></small></header>
+<section><h1>Invitation previews</h1><nav><button aria-pressed="true">Gallery</button><button aria-pressed="false">Phone size</button></nav></section>
+<main></main><dialog><form method="dialog"><button>Close ×</button></form><img alt=""></dialog>
+<script type="module">
+import {createClientShareImage} from './client-share.js';
+import {extraOpenings} from './extra-openings.js';
+const main=document.querySelector('main'),dialog=document.querySelector('dialog');
+const classicTitles={1:'Emerald Arch',2:'Royal Mediterranean',3:'Moroccan Emerald',4:'Gold Arabesque',6:'Blush Tree of Life'};
+const longNames = new URLSearchParams(location.search).get('names') === 'long';
+if (longNames) {
+ document.querySelector('h1').textContent='Long names';
+ const cases=document.getElementById('cases');
+ cases.href='share-preview.html';
+ cases.textContent='All 17 designs ↗';
+}
+const samples=longNames ? [
+ [7,'Mohammed Abdul Rahman','Fathima Zahra Abdullah','18','October','Villa Cimbrone, Ravello','Two full names'],
+ [10,'Venkatanarasimharajuvari','Mira','12','December','The Garden Pavilion, Jaipur','One long name'],
+ [9,'Sebastian Alexander Montgomery','Isabella Catherine Thompson','23','November','Palazzo Pisani, Venice','Three-part names'],
+ [15,'Aryan','Ananya Krishnamurthy Nair','06','February','City Palace, Udaipur','Mixed lengths'],
+ [12,'Alexander Sebastian Christopher James Montgomery-Worthington','Anastasia Elizabeth Catherine Rose Alexandra de Villeneuve','14','April','The Rosewood Estate','60-character limit']
+] : [
+ [7,'Zayd','Layla','18','October','Villa Cimbrone, Ravello'],
+ [10,'Aarav','Meera','12','December','The Garden Pavilion, Jaipur'],
+ [9,'Elias','Sofia','23','November','Palazzo Pisani, Venice'],
+ [15,'Arjun','Ananya','06','February','City Palace, Udaipur'],
+ [12,'Alexander James','Isabella Rose','14','April','The Rosewood Estate'],
+ [14,'Noah','Amélie','20','June','Château de Villette'],
+ [18,'Daniel Mathew','Anna Elizabeth','11','May','The Grand Ballroom, Kochi'],
+ [13,'Ibrahim','Noor','27','March',''],
+ [1,'Adrian','Maya','08','January','Jasmine Gardens, Goa'],
+ [2,'Luca','Elena','19','September','Villa del Balbianello, Como'],
+ [3,'Omar','Amina','07','May','Riad El Fenn, Marrakech'],
+ [4,'Kabir','Diya','28','October','The Palace, Jaipur'],
+ [6,'Rohan','Tara','16','August','The Rose Garden, Bengaluru'],
+ [8,'Julian','Clara','21','November','The Lantern Room, London'],
+ [11,'Ayaan','Zara','02','December','The Courtyard, Kochi'],
+ [16,'Theo','Léa','09','April','Villa Ephrussi, Saint-Jean-Cap-Ferrat'],
+ [17,'Ravi','Mira','22','February','Lake Palace, Udaipur']
+];
+document.querySelectorAll('nav button').forEach((button,i)=>button.onclick=()=>{
+ main.classList.toggle('phone',i===1);
+ for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',b===button);
+});
+for(const [id,groom,bride,dateNum,month,venueName,example] of samples){
+ const title=classicTitles[id] || extraOpenings.find(item=>item.id===String(id)).title;
+ const figure=document.createElement('figure');
+ const link=document.createElement('a'),img=new Image(),caption=document.createElement('figcaption'),save=document.createElement('a');
+ img.alt=title+' · '+groom+' & '+bride;
+ link.append(img);caption.append(example || title,save);figure.append(link,caption);main.append(figure);
+ try{
+ const event={dateNum,month,year:'2027',venueName,occasionLabel:id===14?'Engagement':'Wedding'};
+ const blob=await createClientShareImage({doorStyleId:id,couple:{groom,bride},event},'/assets/doors/'+id+'.png');
+ img.src=link.href=save.href=URL.createObjectURL(blob);save.download=title+'.png';save.textContent='Save PNG ↓';
+ link.onclick=e=>{e.preventDefault();dialog.querySelector('img').src=img.src;dialog.showModal()};
+ }catch(e){caption.textContent=e.message}
+}
+</script>
+</html>
